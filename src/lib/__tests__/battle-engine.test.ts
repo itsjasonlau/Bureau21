@@ -610,12 +610,14 @@ describe("resolvePvpBattle known issues (documented, not endorsed)", () => {
 
 describe("simulateWinChance", () => {
   it("reports 100% for an attacker who always one-shots first", () => {
+    fixRandom(NEUTRAL);
     const result = simulateWinChance(glassCannon({ speed: 10 }), pilot(), undefined, undefined, 25);
 
     expect(result).toEqual({ winPct: 100, avgRounds: 1, avgLfRemaining: 15 });
   });
 
   it("reports 0% and 0 remaining life force for a hopeless attacker", () => {
+    fixRandom(NEUTRAL);
     const result = simulateWinChance(pilot({ speed: 1 }), glassCannon(), undefined, undefined, 25);
 
     expect(result).toEqual({ winPct: 0, avgRounds: 1, avgLfRemaining: 0 });
