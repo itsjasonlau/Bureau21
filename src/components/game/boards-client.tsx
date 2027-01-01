@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { formatGameDate } from "@/components/format";
 import { BlockButton, BlockedPilots } from "@/components/game/player-block";
+import { ReportButton } from "@/components/game/report-button";
 import { ActionButton } from "@/components/ui/action-button";
 import { Panel } from "@/components/ui/panel";
 
@@ -262,6 +263,7 @@ export function BoardsClient({ initialPosts, currentUser, currentUserId, boardCa
                 {post.authorId !== currentUserId && (
                   <div className="mt-1 flex flex-wrap items-center gap-2">
                     <BlockButton userId={post.authorId} name={post.authorName} onChange={() => handleBlocked(post)} />
+                    <ReportButton contentType="board" contentId={post.id} name={post.authorName} />
                   </div>
                 )}
               </div>

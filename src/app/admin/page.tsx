@@ -1,6 +1,7 @@
 import { authOptions } from "@/auth";
 import { UserRoleManager } from "@/components/admin/user-role-manager";
 import { TopBar } from "@/components/layout/top-bar";
+import { actionButtonClass } from "@/components/ui/action-button";
 import { prisma } from "@/lib/prisma";
 import type { Prisma } from "@prisma/client";
 import { getServerSession } from "next-auth";
@@ -44,6 +45,8 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
   const where: Prisma.UserWhereInput = q
     ? {
         OR: [
+          // Player reports link here with the reported account's id.
+          { id: q },
           { email: { contains: q, mode: "insensitive" } },
           { name: { contains: q, mode: "insensitive" } },
         ],
@@ -87,6 +90,9 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
           <section>
             <p className="text-xs uppercase tracking-[0.35em] text-amber-300/80">Admin Clearance</p>
             <h1 className="font-display mt-2 text-4xl uppercase text-slate-100">System Control</h1>
+            <Link href="/admin/reports" className={actionButtonClass({ size: "sm", className: "mt-4" })}>
+              Player reports
+            </Link>
           </section>
 
           <form action="/admin" method="get" className="flex flex-wrap items-center gap-2">

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { formatGameTime } from "@/components/format";
 import { BlockButton, BlockedPilots } from "@/components/game/player-block";
+import { ReportButton } from "@/components/game/report-button";
 import { ActionButton } from "@/components/ui/action-button";
 import { Panel } from "@/components/ui/panel";
 
@@ -297,6 +298,7 @@ export function ChatClient({ initialMessages, initialCursor, currentUser, curren
                       name={msg.authorName}
                       onChange={() => handleBlocked(msg.authorId, msg.authorName)}
                     />
+                    <ReportButton contentType="chat" contentId={msg.id} name={msg.authorName} />
                   </div>
                 )}
               </div>

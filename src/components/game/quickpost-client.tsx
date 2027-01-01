@@ -4,6 +4,7 @@ import { useCallback, useState } from "react";
 import { useRouter } from "next/navigation";
 import { formatGameDateTime } from "@/components/format";
 import { BlockButton, BlockedPilots } from "@/components/game/player-block";
+import { ReportButton } from "@/components/game/report-button";
 
 interface ReceivedPost {
   id: string;
@@ -171,6 +172,7 @@ export function QuickPostClient({
                     name={p.from.name ?? "this pilot"}
                     onChange={() => handleBlocked(p.from)}
                   />
+                  <ReportButton contentType="quickpost" contentId={p.id} name={p.from.name ?? "this pilot"} />
                 </div>
               </div>
             ))

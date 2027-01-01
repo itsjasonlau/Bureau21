@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { BlockButton } from "@/components/game/player-block";
+import { ReportButton } from "@/components/game/report-button";
 import { Panel } from "@/components/ui/panel";
 
 interface Props {
@@ -22,6 +23,7 @@ export function ProfileSafety({ userId, callsign, initialBlocked }: Props) {
       </p>
       <div className="mt-2 flex flex-wrap items-center gap-2">
         <BlockButton userId={userId} name={callsign} blocked={blocked} onChange={setBlocked} />
+        <ReportButton contentType="profile" contentId={userId} name={callsign} />
       </div>
     </Panel>
   );
