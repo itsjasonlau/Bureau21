@@ -1,7 +1,7 @@
 "use client";
 
 import { useId } from "react";
-import { ShipMark } from "@/components/game/fleet/ship-mark";
+import { ShipBadge } from "@/components/game/fleet/art";
 import { ActionButton } from "@/components/ui/action-button";
 import { NO_SHIPS, SHIPS } from "@/lib/fleet/config";
 import { tonsOf } from "@/lib/fleet/rules";
@@ -37,7 +37,7 @@ function ShipRow({ ship, available, count, onCount }: ShipRowProps) {
   const empty = available === 0;
   return (
     <li className="flex items-center gap-3 py-2.5">
-      <ShipMark ship={ship} className={`h-8 w-8 shrink-0 ${empty ? "text-ink-faint/50" : "text-accent"}`} />
+      <ShipBadge ship={ship} className="h-11 w-11" isDim={empty} />
       <div className="min-w-0 flex-1">
         <label htmlFor={id} className="block text-sm font-semibold text-ink">
           {spec.name} <span aria-hidden="true" className="text-[12px] font-normal text-ink-muted">{spec.tons}t</span>

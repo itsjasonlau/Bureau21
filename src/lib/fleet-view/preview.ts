@@ -1,7 +1,7 @@
 /** Previews for the fleet screens. The server decides; nothing here is a rule. */
 import { LAND, NO_SHIPS, SHIPS } from "@/lib/fleet/config";
 import { battleTimeFor, orderCost, tonsOf } from "@/lib/fleet/rules";
-import { SHIP_KEYS, type FleetState, type HoldingView, type ShipCounts, type ShipKey } from "@/lib/fleet/types";
+import { SHIP_KEYS, type BuildOrderView, type FleetState, type HoldingView, type ShipCounts, type ShipKey } from "@/lib/fleet/types";
 import { formatTons } from "@/lib/fleet-view/format";
 
 export interface OrderPreview {
@@ -17,6 +17,13 @@ export function previewOrder(state: FleetState, ship: ShipKey, batches: number, 
   const cost = orderCost(ship, batches, state.buildCreditsPerAlloy);
   const queueEndsAt = Math.max(nowMs, ...state.orders.map((order) => Date.parse(order.completesAt)));
   return { ...cost, tons: cost.quantity * SHIPS[ship].tons, finishesAt: queueEndsAt + cost.buildMs };
+}
+
+/** How much of an order is built, 0 to 1. Orders run one after another, so each starts when the one before is done. */
+export function buildProgress(order: BuildOrderView, nowMs: number): number {
+  const { buildMs } = orderCost(order.ship, order.quantity / SHIPS[order.ship].batch, 0);
+  const left = Date.parse(order.completesAt) - nowMs;
+  return Math.min(1, Math.max(0, 1 - left / buildMs));
 }
 
 export interface BatchLimit {

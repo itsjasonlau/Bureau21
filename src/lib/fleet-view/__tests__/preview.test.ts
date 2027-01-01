@@ -4,6 +4,7 @@ import { tonsOf } from "@/lib/fleet/rules";
 import type { FleetState, FleetView, HoldingView } from "@/lib/fleet/types";
 import { fleetDistance, holdingStatus } from "@/lib/fleet-view/holding-status";
 import {
+  buildProgress,
   fillFleet,
   clampShips,
   landLimitAdvice,
@@ -39,6 +40,14 @@ const state = (over: Partial<FleetState> = {}): FleetState => ({
 });
 
 describe("orders", () => {
+  it("shows how far an order is, and nothing for one still waiting its turn", () => {
+    // 4 Inspectors cost 8 alloy, 2 minutes each.
+    const order = { id: "o", ship: "inspector" as const, quantity: 4, completesAt: iso(4 * 60_000) };
+    expect(buildProgress(order, NOW)).toBeCloseTo(0.75);
+    expect(buildProgress(order, NOW - HOUR)).toBe(0);
+    expect(buildProgress(order, NOW + HOUR)).toBe(1);
+  });
+
   it("queues a new order behind the last one", () => {
     const orders = [{ id: "a", ship: "clerk" as const, quantity: 10, completesAt: iso(HOUR) }];
     const order = previewOrder(state({ orders }), "inspector", 2, NOW);

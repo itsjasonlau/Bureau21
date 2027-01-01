@@ -1,11 +1,14 @@
+import { shipTopSrc } from "@/components/game/fleet/art";
 import type { ChartEntry } from "@/components/game/fleet/chart-drawing";
-import { ShipMark } from "@/components/game/fleet/ship-mark";
 import { SHIPS } from "@/lib/fleet/config";
-import { SHIP_KEYS, type FleetView, type ShipKey } from "@/lib/fleet/types";
+import { SHIP_KEYS, type FleetView, type IncomingView, type ShipKey } from "@/lib/fleet/types";
 import { fleetDistance } from "@/lib/fleet-view/holding-status";
-import { pointAlong, toPointList, type Point } from "@/lib/fleet-view/map-layout";
+import { pointAlong, toPointList, type ChartLayout, type Point } from "@/lib/fleet-view/map-layout";
 
 const LOOK_AHEAD = 0.02;
+/** Places around a holding, in degrees clockwise from up. Besiegers of your land above, your own siege below. */
+const ENEMY_POSTS = [-38, 0, 38];
+const OWN_POSTS = [142, 180, 218];
 
 /** The type that makes up most of the fleet's tonnage. */
 export function mainShip(fleet: FleetView): ShipKey {
@@ -20,30 +23,99 @@ function headingAt(route: readonly Point[], distance: number, outbound: boolean)
   return outbound ? degrees : degrees + 180;
 }
 
-/** The player's moving fleets, each on its route from the station. */
-export function FleetsOnChart({ entries, fleets, nowMs, size }: {
+/** Nose up, centred on 0,0. */
+function Sprite({ ship, size }: { ship: ShipKey; size: number }) {
+  return <image href={shipTopSrc(ship)} x={-size / 2} y={-size / 2} width={size} height={size} />;
+}
+
+function FleetInFlight({ entry, fleet, nowMs, size }: { entry: ChartEntry; fleet: FleetView; nowMs: number; size: number }) {
+  const distance = fleetDistance(fleet, entry.holding.travelSeconds, nowMs);
+  if (distance === null) return null;
+  const { route } = entry.plot;
+  const [x, y] = pointAlong(route, distance);
+  const outbound = fleet.status === "travelling";
+  const tone = outbound ? "stroke-accent" : "stroke-ink-muted";
+  return (
+    <g>
+      <polyline points={toPointList(route)} fill="none" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" className={tone} strokeOpacity="0.16" />
+      <polyline points={toPointList(route)} fill="none" strokeWidth="2" strokeDasharray="1 6" strokeLinecap="round" className={tone} />
+      <g transform={`translate(${x} ${y}) rotate(${headingAt(route, distance, outbound)})`}>
+        <circle r={size * 0.72} className="fill-[#04090d]/75" />
+        <circle r={size * 0.72} fill="none" strokeWidth="1.5" className={tone} />
+        <ellipse cy={size * 0.5} rx={size * 0.13} ry={size * 0.34} className={`fleet-breathing ${outbound ? "fill-accent" : "fill-ink-muted"}`} />
+        <Sprite ship={mainShip(fleet)} size={size} />
+      </g>
+    </g>
+  );
+}
+
+/** A raider's mark. Only its size band is known, never the ships, so it is not drawn as one. */
+function RaiderMark({ size }: { size: number }) {
+  return (
+    <path
+      d={`M0 ${size * 0.5} L${size * 0.42} ${-size * 0.45} L0 ${-size * 0.2} L${-size * 0.42} ${-size * 0.45} Z`}
+      className="fill-danger stroke-[#04090d]"
+      strokeWidth="1.5"
+      strokeLinejoin="round"
+    />
+  );
+}
+
+function Raiders({ entry, attack, radius }: { entry: ChartEntry; attack: IncomingView; radius: number }) {
+  const [x, y] = entry.plot.mark;
+  const isSieging = attack.status === "sieging";
+  const reach = radius * (isSieging ? 1.55 : 1.95);
+  return (
+    <g transform={`translate(${x} ${y})`}>
+      {(isSieging ? ENEMY_POSTS : [0]).map((post) => (
+        <g key={post} transform={`rotate(${post}) translate(0 ${-reach})`}>
+          {isSieging ? null : (
+            <line y1={-radius * 0.9} y2={-radius * 0.3} strokeWidth="2" strokeDasharray="2 4" className="stroke-danger" />
+          )}
+          <RaiderMark size={radius * 0.62} />
+        </g>
+      ))}
+    </g>
+  );
+}
+
+function OwnSiege({ entry, fleet, radius }: { entry: ChartEntry; fleet: FleetView; radius: number }) {
+  const [x, y] = entry.plot.mark;
+  return (
+    <g transform={`translate(${x} ${y})`}>
+      {OWN_POSTS.map((post) => (
+        <g key={post} transform={`rotate(${post}) translate(0 ${-radius * 1.5}) rotate(180)`}>
+          <Sprite ship={mainShip(fleet)} size={radius * 0.95} />
+        </g>
+      ))}
+    </g>
+  );
+}
+
+/** Ships on the map: yours in flight and on siege, and whoever is coming for your land. */
+export function FleetsOnChart({ chart, entries, fleets, nowMs }: {
+  chart: ChartLayout;
   entries: ChartEntry[];
   fleets: FleetView[];
   nowMs: number;
-  size: number;
 }) {
-  return fleets.map((fleet) => {
-    const entry = entries.find((e) => e.plot.key === fleet.holdingKey);
-    const distance = entry ? fleetDistance(fleet, entry.holding.travelSeconds, nowMs) : null;
-    if (!entry || distance === null) return null;
-    const route = entry.plot.route;
-    const [x, y] = pointAlong(route, distance);
-    const outbound = fleet.status === "travelling";
-    return (
-      <g key={fleet.id} className={outbound ? "stroke-accent text-accent" : "stroke-ink-muted text-ink-muted"}>
-        <polyline points={toPointList(route)} fill="none" strokeWidth="2" strokeDasharray="2 5" strokeLinecap="round" />
-        <g transform={`translate(${x} ${y}) rotate(${headingAt(route, distance, outbound)})`}>
-          <circle r={size * 0.72} className="fill-backdrop" strokeWidth="1.5" />
-          <svg x={-size / 2} y={-size / 2} width={size} height={size} stroke="none">
-            <ShipMark ship={mainShip(fleet)} className="" />
-          </svg>
+  const radius = chart.markRadius;
+  return (
+    <svg aria-hidden="true" viewBox={`0 0 ${chart.width} ${chart.height}`} className="pointer-events-none absolute inset-0 h-full w-full overflow-visible">
+      {entries.map((entry) => (
+        <g key={entry.plot.key}>
+          {fleets
+            .filter((fleet) => fleet.holdingKey === entry.plot.key)
+            .map((fleet) =>
+              fleet.status === "sieging" ? (
+                <OwnSiege key={fleet.id} entry={entry} fleet={fleet} radius={radius} />
+              ) : (
+                <FleetInFlight key={fleet.id} entry={entry} fleet={fleet} nowMs={nowMs} size={radius * 1.15} />
+              ),
+            )}
+          {entry.status.attacks[0] ? <Raiders entry={entry} attack={entry.status.attacks[0]} radius={radius} /> : null}
         </g>
-      </g>
-    );
-  });
+      ))}
+    </svg>
+  );
 }

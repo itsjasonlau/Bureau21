@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { ShipArt } from "@/components/game/fleet/art";
 import { ConfirmDialog, FormError, LossWarning, OutnumberedNote } from "@/components/game/fleet/fleet-dialog";
 import { ShipPicker } from "@/components/game/fleet/ship-picker";
 import { useFleetAction, type FleetLink } from "@/components/game/fleet/use-fleet";
@@ -9,7 +10,7 @@ import { WeaponTriangle } from "@/components/game/fleet/weapon-triangle";
 import { ActionButton } from "@/components/ui/action-button";
 import { LAND, NO_SHIPS, RAIDS, RAIDS_PER_DAY } from "@/lib/fleet/config";
 import { tonsOf } from "@/lib/fleet/rules";
-import type { BattleReportView, FleetState, RaidTier, ShipCounts } from "@/lib/fleet/types";
+import { SHIP_KEYS, type BattleReportView, type FleetState, type RaidTier, type ShipCounts } from "@/lib/fleet/types";
 import { describeShips, formatNumber, formatTons } from "@/lib/fleet-view/format";
 import { clampShips, outnumberedText, pickProblem } from "@/lib/fleet-view/preview";
 
@@ -22,22 +23,42 @@ interface RaidsProps {
   onBattle: (report: BattleReportView) => void;
 }
 
-function TierChoice({ tier, checked, onPick }: { tier: RaidTier; checked: boolean; onPick: () => void }) {
+/** One more hull for each step up. Scenery: the real mix is not known before the fight. */
+function PirateGroup({ rank }: { rank: number }) {
+  const drawn = SHIP_KEYS.slice(0, Math.min(SHIP_KEYS.length, rank + 1)).reverse();
+  return (
+    <span aria-hidden="true" className="relative h-12 w-20 shrink-0">
+      {drawn.map((ship, i) => (
+        <ShipArt
+          key={ship}
+          ship={ship}
+          pirate
+          sizes="128px"
+          className={`absolute h-auto ${["right-0 top-0 w-full", "bottom-0 left-0 w-3/5", "bottom-0 right-1 w-2/5"][i]} ${drawn.length === 1 ? "!w-3/4 !top-2" : ""}`}
+        />
+      ))}
+    </span>
+  );
+}
+
+function TierChoice({ tier, rank, checked, onPick }: { tier: RaidTier; rank: number; checked: boolean; onPick: () => void }) {
   const raid = RAIDS[tier];
   return (
     <label
-      className={`flex min-h-[56px] cursor-pointer items-center gap-3 rounded-control border px-3 py-2 transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent ${
-        checked ? "border-accent bg-accent/10" : "border-edge hover:border-edge-strong"
+      className={`fleet-target flex min-h-[72px] cursor-pointer items-center gap-3 overflow-hidden rounded-control border py-1.5 pl-3 pr-3 transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent ${
+        checked ? "fleet-target--on border-accent" : "border-transparent hover:border-edge-strong"
       }`}
     >
       <input type="radio" name="raid-tier" value={tier} checked={checked} onChange={onPick} className="h-4 w-4 shrink-0 appearance-none rounded-full border-2 border-ink-faint outline-none checked:border-[5px] checked:border-accent" />
       <span className="min-w-0 flex-1">
-        <span className="block text-sm font-semibold text-ink">{raid.name}</span>
+        <span className="block text-sm font-semibold text-ink">
+          {raid.name} <span className="whitespace-nowrap tabular-nums text-warning">{formatTons(raid.tons)}</span>
+        </span>
         <span className="block text-[12px] text-ink-muted">
           Win {formatNumber(raid.credits)} credits and {raid.ore} ore
         </span>
       </span>
-      <span className="shrink-0 text-right text-sm font-semibold tabular-nums text-ink">{formatTons(raid.tons)}</span>
+      <PirateGroup rank={rank} />
     </label>
   );
 }
@@ -54,8 +75,8 @@ function TargetPicker({ tier, onPick }: { tier: RaidTier; onPick: (tier: RaidTie
   return (
     <fieldset className="space-y-2">
       <legend className="mb-2 text-[13px] font-semibold text-ink">Target</legend>
-      {TIERS.map((key) => (
-        <TierChoice key={key} tier={key} checked={tier === key} onPick={() => onPick(key)} />
+      {TIERS.map((key, rank) => (
+        <TierChoice key={key} tier={key} rank={rank} checked={tier === key} onPick={() => onPick(key)} />
       ))}
     </fieldset>
   );
@@ -108,7 +129,7 @@ function RaidForm({ state, send, onBattle }: RaidsProps) {
     });
 
   return (
-    <div className="grid gap-5 md:grid-cols-2 md:gap-8">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-5 md:grid-cols-2 md:gap-8">
       <div className="space-y-5">
         <TargetPicker tier={tier} onPick={setTier} />
         <WeaponTriangle />

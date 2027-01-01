@@ -1,4 +1,4 @@
-import { ShipMark } from "@/components/game/fleet/ship-mark";
+import { ShipBadge } from "@/components/game/fleet/art";
 import { BATTLE, SHIPS, WEAPON_BEATS } from "@/lib/fleet/config";
 import { SHIP_KEYS, type ShipKey } from "@/lib/fleet/types";
 
@@ -14,14 +14,14 @@ export function WeaponTriangle() {
         {SHIP_KEYS.map((ship) => {
           const prey = preyOf(ship);
           return (
-            <li key={ship} className="grid grid-cols-[6.5rem_2.75rem_1fr] items-center">
+            <li key={ship} className="grid grid-cols-[7rem_2.75rem_1fr] items-center">
               <span className="flex items-center gap-2 text-ink">
-                <ShipMark ship={ship} className="h-5 w-5 shrink-0 text-accent" />
+                <ShipBadge ship={ship} className="h-7 w-7" />
                 {SHIPS[ship].name}
               </span>
               <span className="text-[12px] text-ink-muted">beats</span>
               <span className="flex items-center gap-2 text-ink-muted">
-                <ShipMark ship={prey} className="h-5 w-5 shrink-0 opacity-60" />
+                <ShipBadge ship={prey} className="h-7 w-7" />
                 {SHIPS[prey].name}
               </span>
             </li>

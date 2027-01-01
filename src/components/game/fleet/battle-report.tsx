@@ -1,5 +1,5 @@
 import { Disclosure } from "@/components/game/fleet/disclosure";
-import { ShipMark } from "@/components/game/fleet/ship-mark";
+import { ShipBadge } from "@/components/game/fleet/art";
 import { SHIPS } from "@/lib/fleet/config";
 import { SHIP_KEYS, type BattleReportView } from "@/lib/fleet/types";
 import { formatNumber, formatTons } from "@/lib/fleet-view/format";
@@ -54,7 +54,7 @@ function LossTable({ you, them }: Pick<ReportSummary, "you" | "them">) {
           <tr key={key}>
             <th scope="row" className="py-2 pr-2 text-left font-medium text-ink">
               <span className="flex items-center gap-2">
-                <ShipMark ship={key} className="h-5 w-5 shrink-0 text-accent" />
+                <ShipBadge ship={key} className="h-8 w-8" />
                 {SHIPS[key].name}
               </span>
             </th>
@@ -134,8 +134,8 @@ export function BattleReport({ report }: { report: BattleReportView }) {
     );
   }
   return (
-    <div className="mt-5 space-y-5">
-      <div className="space-y-4">
+    <div className="mt-4 space-y-5">
+      <div className="grid gap-4 sm:grid-cols-2 sm:gap-8">
         <SideBar side={you} label="You" scale={scale} />
         <SideBar side={them} label={report.kind === "raid" ? report.place : them.name} scale={scale} />
       </div>

@@ -1,9 +1,6 @@
 "use client";
 
-import { BattleReport } from "@/components/game/fleet/battle-report";
-import { FleetDialog } from "@/components/game/fleet/fleet-dialog";
 import { useServerNow } from "@/components/game/fleet/server-clock";
-import { ActionButton } from "@/components/ui/action-button";
 import type { BattleReportView } from "@/lib/fleet/types";
 import { formatMoment, formatTons } from "@/lib/fleet-view/format";
 import { summarizeReport } from "@/lib/fleet-view/report";
@@ -16,7 +13,7 @@ function ReportRow({ report, onOpen }: { report: BattleReportView; onOpen: () =>
       <button
         type="button"
         onClick={onOpen}
-        className="grid min-h-[56px] w-full grid-cols-[3.25rem_minmax(0,1fr)] items-start gap-x-3 gap-y-1 sm:grid-cols-[3.25rem_minmax(0,1fr)_auto] sm:items-center py-3 text-left transition-colors hover:bg-accent/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+        className="grid min-h-[56px] w-full grid-cols-[3.25rem_minmax(0,1fr)] items-start gap-x-3 gap-y-1 sm:grid-cols-[3.25rem_minmax(0,1fr)_auto] sm:items-center py-3 text-left transition-colors hover:bg-accent/10 active:bg-accent/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
       >
         <span
           className={`rounded-chip border px-1.5 py-1 text-center text-[12px] font-semibold ${
@@ -51,8 +48,8 @@ function ReportRow({ report, onOpen }: { report: BattleReportView; onOpen: () =>
 
 export function ReportList({ reports, onOpen }: { reports: BattleReportView[]; onOpen: (report: BattleReportView) => void }) {
   return (
-    <section id="reports" aria-labelledby="reports-title" className="ui-panel scroll-mt-28 p-4 sm:p-5">
-      <h2 id="reports-title" tabIndex={-1} className="mb-1 outline-none font-display text-sm uppercase tracking-[0.06em]">
+    <section id="reports" aria-labelledby="reports-title" className="scroll-mt-28 px-1 pt-1">
+      <h2 id="reports-title" tabIndex={-1} className="border-b border-edge pb-2 outline-none font-display text-sm uppercase tracking-[0.06em]">
         Battle reports
       </h2>
       {reports.length === 0 ? (
@@ -65,24 +62,5 @@ export function ReportList({ reports, onOpen }: { reports: BattleReportView[]; o
         </ul>
       )}
     </section>
-  );
-}
-
-export function ReportDialog({ report, onClose }: { report: BattleReportView; onClose: () => void }) {
-  const nowMs = useServerNow();
-  const { won, headline, fought } = summarizeReport(report);
-  return (
-    <FleetDialog title={headline} onClose={onClose} focusAfter="reports-title">
-      <p className="mt-1 text-[13px] text-ink-muted">
-        <span className={`font-semibold ${won ? "text-success" : "text-danger"}`}>
-          {fought ? (won ? "You won" : "You lost") : "No fight"}
-        </span>
-        {report.kind === "raid" ? ` against the ${report.place.toLowerCase()}` : ` at ${report.place}`}, {formatMoment(Date.parse(report.happenedAt), nowMs)}
-      </p>
-      <BattleReport report={report} />
-      <ActionButton block className="mt-5" onClick={onClose}>
-        Close
-      </ActionButton>
-    </FleetDialog>
   );
 }

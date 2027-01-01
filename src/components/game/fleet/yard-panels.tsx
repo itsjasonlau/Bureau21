@@ -2,16 +2,15 @@
 
 import Link from "next/link";
 import { useId, useState } from "react";
+import { ShipBadge } from "@/components/game/fleet/art";
 import { FormError } from "@/components/game/fleet/fleet-dialog";
-import { Countdown, useServerNow } from "@/components/game/fleet/server-clock";
-import { ShipMark } from "@/components/game/fleet/ship-mark";
 import { useFleetAction, type FleetLink } from "@/components/game/fleet/use-fleet";
 import { ActionButton } from "@/components/ui/action-button";
 import { toast } from "@/components/ui/toaster";
 import { SHIPS, YARD } from "@/lib/fleet/config";
 import { tonsOf } from "@/lib/fleet/rules";
 import { SHIP_KEYS, type FleetState } from "@/lib/fleet/types";
-import { formatMoment, formatNumber, formatTons } from "@/lib/fleet-view/format";
+import { formatNumber, formatTons } from "@/lib/fleet-view/format";
 import { maxSmelt } from "@/lib/fleet-view/preview";
 
 const TITLE_CLASS = "font-display text-sm uppercase tracking-[0.06em]";
@@ -115,59 +114,21 @@ export function SmeltPanel({ state, send }: { state: FleetState; send: FleetLink
   );
 }
 
-export function BuildQueue({ state }: { state: FleetState }) {
-  const nowMs = useServerNow();
-  const orders = [...state.orders].sort((a, b) => Date.parse(a.completesAt) - Date.parse(b.completesAt));
-  return (
-    <section id="queue" aria-labelledby="queue-title" className="ui-panel scroll-mt-28 p-4 sm:p-5">
-      <div className="mb-3 flex items-baseline justify-between gap-3">
-        <h2 id="queue-title" className={TITLE_CLASS}>
-          Build queue
-        </h2>
-        <p className="text-[13px] tabular-nums text-ink-muted">
-          {orders.length} of {YARD.MAX_OPEN_ORDERS} orders
-        </p>
-      </div>
-      {orders.length === 0 ? (
-        <p className="text-[13px] text-ink-muted">Nothing is being built.</p>
-      ) : (
-        <ol className="divide-y divide-edge">
-          {orders.map((order, index) => (
-            <li key={order.id} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
-              <ShipMark ship={order.ship} className={`h-8 w-8 shrink-0 ${index === 0 ? "text-accent" : "text-ink-faint"}`} />
-              <div className="min-w-0 flex-1">
-                <p className="text-sm font-semibold text-ink">
-                  {formatNumber(order.quantity)} {SHIPS[order.ship].name}
-                  {order.quantity === 1 ? "" : "s"}
-                </p>
-                <p className="text-[12px] text-ink-muted">
-                  {index === 0 ? "Building now, ready" : "Waiting, ready"} {formatMoment(Date.parse(order.completesAt), nowMs)}
-                </p>
-              </div>
-              <Countdown to={order.completesAt} done="Done" className="shrink-0 text-base font-semibold tabular-nums text-ink" />
-            </li>
-          ))}
-        </ol>
-      )}
-    </section>
-  );
-}
-
 export function HangarPanel({ state }: { state: FleetState }) {
   return (
-    <section aria-labelledby="hangar-title" className="ui-panel space-y-4 p-4 sm:p-5">
-      <div className="flex items-baseline justify-between gap-3">
+    <section aria-labelledby="hangar-title" className="space-y-4 px-1">
+      <div className="flex items-baseline justify-between gap-3 border-b border-edge pb-2">
         <h2 id="hangar-title" className={TITLE_CLASS}>
           Hangar
         </h2>
         <p className="text-[13px] tabular-nums text-ink-muted">{formatTons(tonsOf(state.hangar))} ready</p>
       </div>
-      <ul className="divide-y divide-edge">
+      <ul className="!mt-1 divide-y divide-edge">
         {SHIP_KEYS.map((ship) => (
           <li key={ship} className="flex items-center gap-3 py-2">
-            <ShipMark ship={ship} className={`h-7 w-7 shrink-0 ${state.hangar[ship] > 0 ? "text-accent" : "text-ink-faint/50"}`} />
+            <ShipBadge ship={ship} className="h-11 w-11" isDim={state.hangar[ship] === 0} />
             <span className="flex-1 text-sm text-ink">{SHIPS[ship].name}</span>
-            <span className={`text-base font-semibold tabular-nums ${state.hangar[ship] > 0 ? "text-ink" : "text-ink-faint"}`}>
+            <span className={`text-xl font-semibold tabular-nums ${state.hangar[ship] > 0 ? "text-ink" : "text-ink-faint"}`}>
               {formatNumber(state.hangar[ship])}
             </span>
           </li>

@@ -8,6 +8,8 @@ interface FleetDialogProps {
   onClose: () => void;
   /** Id of the element that takes focus when the opener is gone or disabled. */
   focusAfter?: string;
+  /** Roomier, for a battle. */
+  isWide?: boolean;
   children: ReactNode;
 }
 
@@ -22,7 +24,7 @@ function rescueFocus(id: string) {
 }
 
 /** Modal on the native dialog: focus is trapped, Escape closes it, focus returns to the opener. */
-export function FleetDialog({ title, onClose, focusAfter, children }: FleetDialogProps) {
+export function FleetDialog({ title, onClose, focusAfter, isWide = false, children }: FleetDialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
 
@@ -46,7 +48,7 @@ export function FleetDialog({ title, onClose, focusAfter, children }: FleetDialo
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
-      className="!m-auto max-h-[88dvh] w-[calc(100vw-1.5rem)] max-w-xl overflow-y-auto overscroll-contain rounded-panel border border-edge-strong bg-surface-raised p-0 text-ink backdrop:bg-black/75"
+      className={`!m-auto max-h-[92dvh] w-[calc(100vw-1.5rem)] overflow-y-auto overscroll-contain rounded-panel border border-edge-strong bg-surface-raised p-0 text-ink backdrop:bg-black/75 ${isWide ? "max-w-3xl" : "max-w-xl"}`}
     >
       <div className="p-4 sm:p-6">
         <h2 id={titleId} className="font-display text-base uppercase leading-snug tracking-[0.06em] text-ink">

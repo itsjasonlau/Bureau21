@@ -691,25 +691,3 @@ body::before {
 @media (min-width: 1024px) {
   .toaster { bottom: 1rem; }
 }
-
-/* ───────── Fleets ───────── */
-/* Owner textures for the map key, matching the patterns on the land chart. */
-.fleet-hatch {
-  background-image: repeating-linear-gradient(135deg, rgb(var(--t-ink-faint) / 0.55) 0 1px, transparent 1px 4px);
-}
-.fleet-dots {
-  background-image: radial-gradient(rgb(var(--t-warning) / 0.8) 1px, transparent 1.2px);
-  background-size: 5px 5px;
-}
-.fleet-lost {
-  background-image: repeating-linear-gradient(135deg, rgb(var(--t-danger) / 0.9) 0 2px, transparent 2px 5px);
-}
-/* Drafting lines behind the ships on order. */
-.fleet-slipway {
-  background-color: rgb(var(--t-surface-sunken) / 0.7);
-  background-image:
-    linear-gradient(rgb(var(--t-edge) / 0.6) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(var(--t-edge) / 0.6) 1px, transparent 1px);
-  background-size: 24px 24px;
-  background-position: center bottom;
-}
