@@ -24,7 +24,7 @@ export default async function ChatPage() {
               href="/lobby"
               className="inline-flex min-h-[44px] items-center rounded-chip text-[12px] text-ink-muted transition-colors hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
             >
-              ← Lobby
+              ← Bridge
             </Link>
             <span aria-hidden="true" className="text-ink-faint">/</span>
             <span className="text-[12px] font-semibold text-accent">Town Hall</span>

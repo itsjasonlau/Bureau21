@@ -222,7 +222,7 @@ export function describeLootDrop(drop: LootDrop): string {
   const tierLabel = drop.tier === 3 ? "LEGENDARY" : drop.tier === 2 ? "RARE" : "Common";
   return drop.lost
     ? ` [Inventory full, loot lost: ${tierLabel} — ${drop.name}]`
-    : ` [LOOT: ${tierLabel} — ${drop.name}!]`;
+    : ` [LOOT: ${tierLabel}, ${drop.name}!]`;
 }
 
 export function applyEquipmentBonuses(

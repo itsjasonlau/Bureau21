@@ -54,8 +54,8 @@ export function firstSessionSteps(input: FirstSessionInput): FirstSessionStep[] 
     {
       id: "contract",
       label: "Complete a contract",
-      hint: "Check the Contracts tab below for today's dailies.",
-      href: "/lobby",
+      hint: "Finish one and claim its pay.",
+      href: "/lobby#contracts",
       done: input.completedMissionCount > 0,
     },
     {

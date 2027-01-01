@@ -4,12 +4,12 @@ export type BureauNavLink = {
 };
 
 /**
- * One player-facing name per place. Top nav, lobby rail, the mobile tab bar,
+ * One player-facing name per place. Top nav, the Bridge, the mobile tab bar,
  * the "More" sheet and page breadcrumbs all read their labels from here so a
  * destination never goes by two names.
  */
 export const NAV_LABELS = {
-  lobby: "Lobby",
+  lobby: "Bridge",
   heroes: "Mechas",
   chat: "Town Hall",
   shipyard: "Shipyard",

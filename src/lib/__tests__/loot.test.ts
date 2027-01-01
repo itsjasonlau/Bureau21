@@ -68,7 +68,7 @@ describe("tryDropItem", () => {
 describe("describeLootDrop", () => {
   it("names the item and its rarity", () => {
     expect(describeLootDrop({ name: "Void Aegis Mk III", type: "shield", tier: 3, lost: false })).toBe(
-      " [LOOT: LEGENDARY — Void Aegis Mk III!]"
+      " [LOOT: LEGENDARY, Void Aegis Mk III!]"
     );
   });
 

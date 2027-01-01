@@ -12,10 +12,10 @@ export const FUEL_CAP = 10;
 export const HULL_CAP = 100;
 export const LIFE_FORCE_PER_LEVEL = 5;
 
-const FUEL_REGEN_MS = 30_000;
+export const FUEL_REGEN_MS = 30_000;
 const HULL_REGEN_MS = 60_000;
 const LIFE_FORCE_REGEN_MS = 120_000;
-const MOTIVATION_REGEN_MS = GAME_CONSTANTS.MOTIVATION_REGEN_MINUTES * 60_000;
+export const MOTIVATION_REGEN_MS = GAME_CONSTANTS.MOTIVATION_REGEN_MINUTES * 60_000;
 
 /**
  * The single source of truth for a pilot's natural Life Force maximum.

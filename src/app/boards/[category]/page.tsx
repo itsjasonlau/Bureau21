@@ -55,7 +55,7 @@ export default async function BoardCategoryPage({ params }: { params: Promise<{ 
       <main className="min-h-screen bg-black px-3 py-4">
         <div className="mx-auto max-w-3xl space-y-3">
           <Panel as="nav" padding="none" aria-label="Breadcrumb" className="flex items-center gap-2 px-4">
-            <Link href="/lobby" className={CRUMB_LINK}>← Lobby</Link>
+            <Link href="/lobby" className={CRUMB_LINK}>← Bridge</Link>
             <span aria-hidden="true" className="text-ink-faint">/</span>
             <Link href="/boards" className={CRUMB_LINK}>Boards</Link>
             <span aria-hidden="true" className="text-ink-faint">/</span>

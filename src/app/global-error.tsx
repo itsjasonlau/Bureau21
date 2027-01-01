@@ -84,7 +84,7 @@ export default function GlobalError({ error, retry, reset }: GlobalErrorProps) {
             </button>
           ) : (
             <a href="/lobby" style={{ ...button, display: "inline-block", textDecoration: "none" }}>
-              Back to lobby
+              Back to the Bridge
             </a>
           )}
           {digest ? (

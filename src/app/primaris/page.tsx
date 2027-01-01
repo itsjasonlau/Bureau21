@@ -25,7 +25,7 @@ const DISTRICTS: District[] = [
     name: "Command District:",
     color: "text-cyan-400",
     locations: [
-      { name: "Lobby", href: "/lobby", description: "Central pilot dashboard and network relay.", status: "live" },
+      { name: "Bridge", href: "/lobby", description: "Central pilot dashboard and network relay.", status: "live" },
       { name: "Character Sheet", href: "/house", description: "Your pilot profile, stats, and battle history.", status: "live" },
       { name: "Message Boards", href: "/boards", description: "Public communications and network bulletins.", status: "live" },
       { name: "Town Hall", href: "/chat", description: "Real-time pilot comms channel.", status: "live" },
