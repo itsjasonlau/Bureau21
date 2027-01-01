@@ -6,6 +6,7 @@ import { rollItemDrop } from "@/lib/item-data";
 import type { Rng } from "@/lib/secure-random";
 import { prisma } from "@/lib/prisma";
 import { DAILY_CONTRACT_TITLE_PREFIX } from "@/lib/daily-contracts";
+import { readyCooldowns } from "@/lib/new-pilot";
 import { starterGearItems } from "@/lib/starter-gear";
 
 export { applyPassiveRegeneration } from "@/lib/vitals";
@@ -28,6 +29,7 @@ export async function createPilotState(userId: string, displayName?: string | nu
       callsign,
       characterSlug: defaultStarterCharacter,
       appearanceNeedsSetup: true,
+      ...readyCooldowns(),
       // Issued at enrollment; only on first creation, so never regranted.
       inventory: { create: starterGearItems() },
     },

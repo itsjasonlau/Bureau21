@@ -22,7 +22,7 @@ export default async function DockingBayPage() {
           <span className="text-slate-300">Docking Bay</span>
         </div>
 
-        <PixelBanner scene="docking-bay" title="Docking Bay" subtitle="Accept cargo contracts, courier jobs, and classified retrieval assignments. Deploy your vessel and collect payment on return." />
+        <PixelBanner scene="docking-bay" title="Docking Bay" subtitle="Take a courier, cargo or retrieval contract. You are paid at once, and can take one contract an hour." />
 
         <DockingBayClient />
       </main>

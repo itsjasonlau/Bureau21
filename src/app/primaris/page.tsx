@@ -39,20 +39,20 @@ const DISTRICTS: District[] = [
     locations: [
       { name: "Fleet Command", href: "/war", description: "Sector map, fleets, pirate raids and battle reports.", status: "live" },
       { name: "Battle Arena", href: "/battle", description: "PVP combat against other pilots.", status: "live" },
-      { name: "Galaxy Gym", href: "/gym", description: "Train strength, speed, endurance, and confidence.", status: "live" },
-      { name: "The Academy", href: "/station/academy", description: "Advanced combat training modules.", status: "live" },
+      { name: "Galaxy Gym", href: "/gym", description: "Train strength, speed, endurance and panic control.", status: "live" },
+      { name: "The Academy", href: "/station/academy", description: "How each combat stat works, and your ATK/DEF split.", status: "live" },
       { name: "Mechas", href: "/heroes", description: "Recruit and deploy mecha units for battle bonuses.", status: "live" },
-      { name: "Training Grounds", href: "/primaris/training-grounds", description: "Sparring matches and practice drills.", status: "live" },
+      { name: "Training Grounds", href: "/primaris/training-grounds", description: "Links to every place you can train and fight.", status: "live" },
     ],
   },
   {
     name: "Commerce Row:",
     color: "text-amber-400",
     locations: [
-      { name: "Armory", href: "/station/armory", description: "Weapons, shields, and engines for sale.", status: "live" },
-      { name: "Bazaar", href: "/station/bazaar", description: "Player-driven marketplace and loot exchange.", status: "live" },
-      { name: "Bank", href: "/bank", description: "Deposit credits, earn interest, manage Sovereigns.", status: "live" },
-      { name: "Fabrication", href: "/station/fabrication", description: "Craft and upgrade equipment from salvage.", status: "live" },
+      { name: "Armory", href: "/station/armory", description: "Weapons, armor, shields and engines for sale.", status: "live" },
+      { name: "Bazaar", href: "/station/bazaar", description: "See the loot other pilots carry. Trading is not open yet.", status: "live" },
+      { name: "Bank", href: "/bank", description: "Deposit credits, buy bonds, trade Sovereigns.", status: "live" },
+      { name: "Fabrication", href: "/station/fabrication", description: "Mine ore with the drill and craft gear from it.", status: "live" },
       { name: "Inventory", href: "/inventory", description: "Manage your gear and equipment loadout.", status: "live" },
       { name: "Pawn Shop", href: "/primaris/pawn-shop", description: "Sell unwanted gear for quick credits.", status: "live" },
     ],
@@ -62,8 +62,8 @@ const DISTRICTS: District[] = [
     color: "text-purple-400",
     locations: [
       { name: "Fight Pit", href: "/primaris/fight-pit", description: "Underground bare-knuckle brawls. No rules.", status: "live" },
-      { name: "Smuggler's Den", href: "/primaris/smugglers-den", description: "Move illicit cargo for massive payouts.", status: "live" },
-      { name: "Info Broker", href: "/primaris/info-broker", description: "Buy intel on other pilots and syndicates.", status: "live" },
+      { name: "Smuggler's Den", href: "/primaris/smugglers-den", description: "Run risky cargo. You may be paid well, or fined.", status: "live" },
+      { name: "Info Broker", href: "/primaris/info-broker", description: "Buy the full stats of another pilot.", status: "live" },
     ],
   },
   {
@@ -72,10 +72,10 @@ const DISTRICTS: District[] = [
     locations: [
       { name: "Shipyard", href: "/station/shipyard", description: "Smelt ore into alloy and build warships.", status: "live" },
       { name: "Hydroponics Bay", href: "/station/hydroponics", description: "Grow alien plants and sell the harvest for credits.", status: "live" },
-      { name: "Docking Bay", href: "/station/docking-bay", description: "Ship upgrades, hull repair, and warp charting.", status: "live" },
-      { name: "Mining Rig", href: "/primaris/mining-rig", description: "Extract ore and rare minerals from asteroids.", status: "live" },
-      { name: "Refinery", href: "/primaris/refinery", description: "Process raw ore into crafting materials.", status: "live" },
-      { name: "Salvage Yard", href: "/primaris/salvage-yard", description: "Scavenge derelict ships for parts.", status: "live" },
+      { name: "Docking Bay", href: "/station/docking-bay", description: "Take one contract an hour for credits and XP.", status: "live" },
+      { name: "Mining Rig", href: "/primaris/mining-rig", description: "Dig ore out of asteroids and earn contract credits.", status: "live" },
+      { name: "Refinery", href: "/primaris/refinery", description: "Sell ore for credits.", status: "live" },
+      { name: "Salvage Yard", href: "/primaris/salvage-yard", description: "Pay to dig through wrecks for gear.", status: "live" },
     ],
   },
   {
@@ -85,7 +85,7 @@ const DISTRICTS: District[] = [
       { name: "Outer Ring", href: "/station/outer-ring", description: "Fight elite targets at or above your level. Opens on day 15, from level 15.", status: "live" },
       { name: "Fishing Hut", href: "/primaris/fishing-hut", description: "Cast lines into the void. Catch strange things.", status: "live" },
       { name: "Exploration Bay", href: "/primaris/exploration-bay", description: "Chart unknown sectors and discover anomalies.", status: "live" },
-      { name: "Outpost", href: "/primaris/outpost", description: "Establish forward bases in remote sectors.", status: "live" },
+      { name: "Outpost", href: "/primaris/outpost", description: "Collect credits and XP once a day.", status: "live" },
     ],
   },
   {
@@ -95,7 +95,7 @@ const DISTRICTS: District[] = [
       { name: "Syndicate Row", href: "/station/syndicate-row", description: "Form or join a syndicate. Guild operations.", status: "live" },
       { name: "Settings", href: "/settings", description: "Pilot preferences and account configuration.", status: "live" },
       { name: "Account", href: "/account", description: "Manage your Bureau 21 account.", status: "live" },
-      { name: "Lounge", href: "/primaris/lounge", description: "Hang out, show off gear, and socialize.", status: "live" },
+      { name: "Lounge", href: "/primaris/lounge", description: "See which pilots were on the station recently.", status: "live" },
       { name: "Tattoo Parlor", href: "/primaris/tattoo-parlor", description: "Customize your pilot's appearance and flair.", status: "live" },
       { name: "University", href: "/primaris/university", description: "Study courses to unlock station-wide benefits.", status: "live" },
     ],
@@ -134,9 +134,7 @@ export default async function PrimarisPage() {
           {/* Intro text */}
           <div className="mb-4 text-[12px] leading-relaxed text-slate-400">
             <p>
-              Here it is: Primaris Core in all its questionable glory. Clicking on a link will take you
-              to that location (obviously). Hovering your cursor over a link will pop up a description
-              of what&apos;s there.
+              Here it is: Primaris Core in all its questionable glory. Pick a name to go there.
             </p>
           </div>
 

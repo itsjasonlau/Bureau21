@@ -22,7 +22,7 @@ export default async function RefineryPage() {
             <span className="text-slate-700">/</span>
             <span className="text-[11px] text-slate-300">Refinery</span>
           </div>
-          <PixelBanner scene="refinery" title="Refinery" subtitle="Process raw ore into crafting materials." />
+          <PixelBanner scene="refinery" title="Refinery" subtitle="Sell your ore for credits." />
           <RefineryClient credits={pilot.credits} ore={pilot.ore} />
         </div>
       </main>

@@ -157,7 +157,7 @@ export function FabricationClient() {
           Asteroid Mining Drill
         </h2>
         <p className="mb-5 text-xs text-slate-500">
-          Deploy the drill for {state.cooldownMinutes} minutes to extract ore. Yields 3–8 ore per run.
+          Each run gives you 3 to 8 ore at once. Then the drill cools down for {state.cooldownMinutes} minutes.
         </p>
 
         {state.mineReady ? (
@@ -170,7 +170,7 @@ export function FabricationClient() {
           </button>
         ) : (
           <div className="text-center">
-            <p className="mb-2 text-xs text-slate-500 uppercase tracking-widest">Drill returns in</p>
+            <p className="mb-2 text-xs text-slate-500 uppercase tracking-widest">Drill ready in</p>
             <div className="font-[family-name:var(--font-orbitron)] text-4xl font-black text-orange-300 tabular-nums">
               {fmtCountdown(countdown)}
             </div>
@@ -252,9 +252,9 @@ export function FabricationClient() {
       <div className="rounded-xl border border-slate-800 bg-[#0b0f14] p-4">
         <h3 className="mb-3 text-sm font-semibold text-slate-200">Fabrication Notes</h3>
         <ul className="space-y-2 text-xs text-slate-400">
-          <li className="flex gap-2"><span className="text-orange-400">▸</span> Each mining run yields 3–8 ore. The drill has a {state.cooldownMinutes}-minute cooling period.</li>
+          <li className="flex gap-2"><span className="text-orange-400">▸</span> Each mining run yields 3 to 8 ore. The drill has a {state.cooldownMinutes}-minute cooling period.</li>
           <li className="flex gap-2"><span className="text-orange-400">▸</span> Crafted items are added directly to your Inventory and can be equipped from there.</li>
-          <li className="flex gap-2"><span className="text-orange-400">▸</span> Tier 3 items are Legendary and offer the highest stat bonuses in the game.</li>
+          <li className="flex gap-2"><span className="text-orange-400">▸</span> Tier 3 items are Legendary, the best gear this deck can make.</li>
           <li className="flex gap-2"><span className="text-orange-400">▸</span> Item type (weapon, shield, engine) is randomised within the chosen tier.</li>
         </ul>
       </div>

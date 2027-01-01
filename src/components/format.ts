@@ -49,3 +49,17 @@ export function formatGameTime(value: DateInput): string {
 export function formatGameDateTime(value: DateInput): string {
   return format(value, "shortDateTime");
 }
+
+/** Confidence moves in steps of 0.0125, so four decimals are exact. */
+const STAT_DECIMALS = 4;
+
+/** A fractional stat without floating point noise: 5.1499999999999995 reads "5.15". */
+export function formatStat(value: number): string {
+  return String(Number(value.toFixed(STAT_DECIMALS)));
+}
+
+/** The same for a change, with a plus sign on gains. */
+export function formatSignedStat(change: number): string {
+  const text = formatStat(change);
+  return Number(text) > 0 ? `+${text}` : text;
+}

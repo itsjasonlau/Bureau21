@@ -7,6 +7,7 @@ interface InventoryItem {
   name: string;
   type: string;
   tier: number;
+  tierLabel: string;
   bonusType: string;
   bonusAmt: number;
   /** Credits offered, or null when the shop will not buy it. */
@@ -21,7 +22,6 @@ export function PawnShopClient({ credits: initCredits, items: initItems }: Props
   const [loading, setLoading] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
 
-  const tierLabel: Record<number, string> = { 1: "Common", 2: "Rare", 3: "Legendary" };
   const tierColor: Record<number, string> = { 1: "text-slate-300", 2: "text-purple-300", 3: "text-amber-300" };
 
   const sell = async (itemId: string) => {
@@ -80,7 +80,7 @@ export function PawnShopClient({ credits: initCredits, items: initItems }: Props
                 <tr key={item.id} className="border-b border-slate-800/50 hover:bg-slate-900/30">
                   <td className="px-3 py-1.5">
                     <span className={`font-semibold ${tierColor[item.tier]}`}>{item.name}</span>
-                    <span className="ml-1 text-[10px] text-slate-500">({tierLabel[item.tier]})</span>
+                    <span className="ml-1 text-[10px] text-slate-500">({item.tierLabel})</span>
                   </td>
                   <td className="px-3 py-1.5 capitalize text-slate-400">{item.type}</td>
                   <td className="px-3 py-1.5 text-right font-mono text-amber-300">

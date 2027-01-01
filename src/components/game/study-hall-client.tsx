@@ -55,6 +55,7 @@ export function StudyHallClient({ courses, progress, motivation, studyCost }: Pr
     const entries = Object.entries(studyAmounts).filter(([, v]) => v > 0);
     if (entries.length === 0) return;
     const results: string[] = [];
+    const courseName = (slug: string) => courses.find((c) => c.slug === slug)?.name ?? slug;
     for (const [slug, amount] of entries) {
       setLoading(slug);
       try {
@@ -67,13 +68,13 @@ export function StudyHallClient({ courses, progress, motivation, studyCost }: Pr
         if (res.ok) {
           setProgressMap((prev) => ({ ...prev, [slug]: data.totalPoints }));
           setMot(data.motivationLeft);
-          results.push(`${data.course}: +${data.pointsGained}`);
+          results.push(`${courseName(slug)}: +${data.pointsGained} point${data.pointsGained === 1 ? "" : "s"}`);
         } else {
-          results.push(`${slug}: ${data.error}`);
+          results.push(`${courseName(slug)}: ${data.error}`);
           break;
         }
       } catch {
-        results.push(`${slug}: Network error`);
+        results.push(`${courseName(slug)}: Network error`);
         break;
       }
     }

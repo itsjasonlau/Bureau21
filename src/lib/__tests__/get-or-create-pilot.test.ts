@@ -42,6 +42,13 @@ describe("getOrCreatePilotState", () => {
     expect(create.mock.calls[0][0].data).toMatchObject({ userId: "u1", callsign: "Ace" });
   });
 
+  it("creates the pilot with the docking bay and the drill ready to use", async () => {
+    findUnique.mockResolvedValueOnce(null).mockResolvedValueOnce(PILOT);
+    create.mockResolvedValueOnce({ id: "p1" });
+    await getOrCreatePilotState("u1", "Ace");
+    expect(create.mock.calls[0][0].data).toMatchObject({ lastDockAt: new Date(0), lastFabAt: new Date(0) });
+  });
+
   it("re-reads the winner's row when a parallel request created it first (P2002)", async () => {
     findUnique.mockResolvedValueOnce(null).mockResolvedValueOnce(PILOT);
     create.mockRejectedValueOnce(uniqueViolation());

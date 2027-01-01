@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 
 interface Props { credits: number; ore: number; }
 
@@ -11,7 +12,7 @@ export function RefineryClient({ credits: initCredits, ore: initOre }: Props) {
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<string | null>(null);
 
-  const refine = async () => {
+  const sellOre = async () => {
     setLoading(true);
     setResult(null);
     try {
@@ -24,7 +25,7 @@ export function RefineryClient({ credits: initCredits, ore: initOre }: Props) {
       if (!res.ok) { setResult(data.error); return; }
       setOre(data.oreLeft);
       setCredits(data.credits);
-      setResult(`Smelted ${data.oreUsed} ore → ${data.creditsGained} credits.`);
+      setResult(`Sold ${data.oreUsed} ore for ${data.creditsGained} credits.`);
     } catch { setResult("Network error."); }
     finally { setLoading(false); }
   };
@@ -33,8 +34,15 @@ export function RefineryClient({ credits: initCredits, ore: initOre }: Props) {
     <div className="space-y-3">
       <div className="rounded-md border border-slate-800 bg-[#0a0d11] p-4">
         <p className="text-[12px] text-slate-400">
-          The Refinery converts raw ore into tradeable credits. Current exchange rate: <span className="text-cyan-300">3 credits per ore</span>.
-          Bulk smelting operations welcome.
+          The Refinery buys your ore for <span className="text-cyan-300">3 credits each</span>. The Ore Smelting course adds
+          up to 10%.
+        </p>
+        <p className="mt-2 text-[12px] text-slate-400">
+          Want to build ships? Do not sell it all. The{" "}
+          <Link href="/station/shipyard" className="text-cyan-300 underline underline-offset-2 hover:text-cyan-200">
+            Shipyard
+          </Link>{" "}
+          turns ore into alloy, and ships are built from alloy.
         </p>
         <div className="mt-3 flex gap-6 text-[11px]">
           <div><span className="text-slate-500">Ore: </span><span className="font-bold text-slate-200">{ore.toLocaleString("en-US")}</span></div>
@@ -43,9 +51,9 @@ export function RefineryClient({ credits: initCredits, ore: initOre }: Props) {
       </div>
 
       <div className="rounded-md border border-slate-800 bg-[#0a0d11] p-4">
-        <label className="text-[11px] uppercase tracking-wider text-slate-500">Ore to Smelt</label>
+        <label className="text-[11px] uppercase tracking-wider text-slate-500">Ore to sell</label>
         <div className="mt-2 flex items-center gap-3">
-          <input aria-label="Ore to smelt"
+          <input aria-label="Ore to sell"
             type="number"
             min={1}
             max={ore}
@@ -62,11 +70,11 @@ export function RefineryClient({ credits: initCredits, ore: initOre }: Props) {
       </div>
 
       <button
-        onClick={refine}
+        onClick={sellOre}
         disabled={loading || ore < 1}
         className="w-full rounded-md border border-amber-800 bg-amber-950/30 px-4 py-3 text-[12px] font-bold uppercase tracking-wider text-amber-300 transition hover:bg-amber-900/30 disabled:opacity-50"
       >
-        {loading ? "Smelting..." : "Smelt Ore"}
+        {loading ? "Selling..." : "Sell ore"}
       </button>
 
       {result && (

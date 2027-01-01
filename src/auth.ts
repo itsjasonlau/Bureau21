@@ -18,6 +18,7 @@ import {
   setCachedStanding,
   type StandingSnapshot,
 } from "@/lib/standing";
+import { readyCooldowns } from "@/lib/new-pilot";
 import { starterGearItems } from "@/lib/starter-gear";
 import { generateWalletAddress } from "@/lib/wallet";
 
@@ -86,6 +87,7 @@ async function provisionPilot(userId: string, displayName: string | null | undef
         callsign,
         characterSlug: defaultStarterCharacter,
         appearanceNeedsSetup: true,
+        ...readyCooldowns(),
         inventory: { create: starterGearItems() },
       },
     });

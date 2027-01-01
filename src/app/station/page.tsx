@@ -77,7 +77,7 @@ const DISTRICTS: District[] = [
   {
     name: "The Academy",
     href: "/station/academy",
-    description: "Advanced training modules and theory sessions to boost combat readiness.",
+    description: "Learn how each combat stat works and set your ATK/DEF split.",
     icon: "📡",
     status: "live",
     tone: "success",
@@ -85,7 +85,7 @@ const DISTRICTS: District[] = [
   {
     name: "Fabrication",
     href: "/station/fabrication",
-    description: "Craft and upgrade equipment using salvage materials from field operations.",
+    description: "Mine ore with the drill and craft weapons, shields and engines from it.",
     icon: "🔧",
     status: "live",
     tone: "neutral",
@@ -101,7 +101,7 @@ const DISTRICTS: District[] = [
   {
     name: "Docking Bay",
     href: "/station/docking-bay",
-    description: "Ship upgrades, hull augments, and long-range warp charting.",
+    description: "Take one contract an hour for credits and XP.",
     icon: "🚀",
     status: "live",
     tone: "accent",

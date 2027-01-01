@@ -3,7 +3,6 @@ export type CharacterPerk = {
   description: string;
   stat: string;
   value: string;
-  color: string;
 };
 
 export type StarterCharacter = {
@@ -13,7 +12,8 @@ export type StarterCharacter = {
   summary: string;
   image: string;
   glow: string;
-  perk: CharacterPerk;
+  /** Only for a rule the code really applies to this character. The others differ in looks alone. */
+  perk?: CharacterPerk;
 };
 
 export const defaultStarterCharacter = "base-red";
@@ -26,13 +26,6 @@ export const starterCharacters: StarterCharacter[] = [
     summary: "Obsidian shell threaded with molten fractures and a live reactor core.",
     image: "/characters/Bureau21BaseRed.webp",
     glow: "#ff4937",
-    perk: {
-      name: "Shattering Power",
-      description: "The core battle function of this unit is simple, direct damage. Start with an immediate and permanent increase to raw damage output, all sources, all types.",
-      stat: "Damage Output",
-      value: "+10%",
-      color: "#ff4937",
-    },
   },
   {
     slug: "base-green",
@@ -41,13 +34,6 @@ export const starterCharacters: StarterCharacter[] = [
     summary: "Neon poison circuits and corrosive humor from the worst decks in the station.",
     image: "/characters/Bureau21BaseGreen.webp",
     glow: "#39ff14",
-    perk: {
-      name: "Nature's Blessing",
-      description: "Passive defense is this unit's core function. Start with an immediate and permanent resistance to all incoming damage types.",
-      stat: "Damage Resistance",
-      value: "+15%",
-      color: "#39ff14",
-    },
   },
   {
     slug: "base-onyx",
@@ -56,13 +42,6 @@ export const starterCharacters: StarterCharacter[] = [
     summary: "Polished onyx chassis laced with cyan signal lines and deep-space optics.",
     image: "/characters/Bureau21BaseOnyx.webp",
     glow: "#00e5ff",
-    perk: {
-      name: "Enduring Reflexes",
-      description: "Deep space navigation grants unmatched tactical awareness. Start with an immediate and permanent bonus to all experience gained per battle.",
-      stat: "Battle EXP",
-      value: "+25%",
-      color: "#00e5ff",
-    },
   },
   {
     slug: "base-orange",
@@ -71,13 +50,6 @@ export const starterCharacters: StarterCharacter[] = [
     summary: "Brass-plated drifter threaded with refinery heat and old station signal marks.",
     image: "/characters/Bureau21BaseOrange.webp",
     glow: "#ff9d4d",
-    perk: {
-      name: "Psionic Swiftness",
-      description: "Swift, mobile actions are this unit's specialty. Start with an immediate and permanent boost to movement and attack/action speed.",
-      stat: "Action Speed",
-      value: "+10%",
-      color: "#ff9d4d",
-    },
   },
   {
     slug: "base-purple",
@@ -86,13 +58,6 @@ export const starterCharacters: StarterCharacter[] = [
     summary: "Midnight medical chassis with violet repair seams and surgical patience.",
     image: "/characters/Bureau21BasePurple.webp",
     glow: "#b07dff",
-    perk: {
-      name: "Assassin's Precision",
-      description: "Precise strikes are essential. Start with an immediate and permanent bonus to critical hit chance.",
-      stat: "Crit Chance",
-      value: "+15%",
-      color: "#b07dff",
-    },
   },
   {
     slug: "base-white",
@@ -101,13 +66,6 @@ export const starterCharacters: StarterCharacter[] = [
     summary: "Marble-white frame with faint cryo filaments and archival precision.",
     image: "/characters/Bureau21BaseWhite.webp",
     glow: "#b0e0ff",
-    perk: {
-      name: "Crushing Finality",
-      description: "High-stakes damage is this unit's focus. Start with an immediate and permanent bonus to critical hit damage.",
-      stat: "Crit Damage",
-      value: "+25%",
-      color: "#b0e0ff",
-    },
   },
   {
     slug: "base-yellow",
@@ -118,10 +76,9 @@ export const starterCharacters: StarterCharacter[] = [
     glow: "#ffd866",
     perk: {
       name: "Mastered Focus",
-      description: "A versatile starting boost. This unit enters every battle with bonus Confidence and a doubled max Confidence cap (100 instead of 50), giving a dominant edge before the first round.",
+      description: "Confidence can grow to 100 instead of 50. The critical hit bonus at full Confidence is the same as for everyone else.",
       stat: "Confidence",
-      value: "+10 Start / 100 Max",
-      color: "#ffd866",
+      value: "100 max",
     },
   },
 ];
