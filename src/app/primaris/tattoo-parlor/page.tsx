@@ -43,8 +43,8 @@ export default async function TattooParlor() {
           <div className="rounded-md border border-slate-800 bg-[#0a0d11] p-4">
             <p className="text-[12px] text-slate-400">
               Want a new look? The Tattoo Parlor can reshape your entire chassis. Each transformation costs{" "}
-              <span className="text-amber-300">{TATTOO_COST} credits</span>. Your
-              look does not change how you fight, except that Unit 627 can grow Confidence to 100 instead of 50.
+              <span className="text-amber-300">{TATTOO_COST} credits</span>. Only
+              Unit 627 changes how you fight.
             </p>
             <p className="mt-2 text-[11px] text-slate-500">
               Current appearance: <span className="font-bold text-cyan-300">{currentChar?.name || pilot.characterSlug}</span>

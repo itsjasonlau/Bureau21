@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { Db } from "@/lib/economy";
+import { secureInt } from "@/lib/secure-random";
 
 /**
  * Callsigns identify pilots to other players (transfers, quickposts, PVP
@@ -16,8 +17,7 @@ export const CALLSIGN_MIN = 2;
 export const CALLSIGN_MAX = 24;
 export const CALLSIGN_PATTERN = /^[a-zA-Z0-9 _-]+$/;
 
-const FALLBACK_CALLSIGN = "Pilot";
-const SUFFIX_ATTEMPTS = 6;
+const PLACEHOLDER_ATTEMPTS = 6;
 
 /** Trim and collapse inner whitespace so "Nova  21" and "Nova 21" are one name. */
 export function normalizeCallsign(raw: string): string {
@@ -72,28 +72,15 @@ export async function claimCallsign(tx: Db, callsign: string, exceptUserId?: str
   if (await isCallsignTaken(tx, callsign, exceptUserId)) throw new CallsignTakenError();
 }
 
-/** Strip a free-form display name (e.g. from Google) down to a legal callsign. */
-function sanitizeCallsign(raw: string | null | undefined): string {
-  const cleaned = normalizeCallsign((raw ?? "").replace(/[^a-zA-Z0-9 _-]/g, "")).slice(0, CALLSIGN_MAX).trim();
-  return cleaned.length >= CALLSIGN_MIN ? cleaned : FALLBACK_CALLSIGN;
-}
-
 /**
- * Derive a legal, unused callsign from a display name and reserve it for the
- * transaction. Adds a numeric suffix when the plain name is taken.
+ * Reserve an unused neutral name for a pilot whose player has not picked one.
+ * Callsigns are public, so never build one from a Google name or an email.
  */
-export async function claimAvailableCallsign(
-  tx: Db,
-  displayName: string | null | undefined,
-  exceptUserId?: string
-): Promise<string> {
-  const base = sanitizeCallsign(displayName);
-
-  for (let attempt = 0; attempt < SUFFIX_ATTEMPTS; attempt++) {
-    const suffix = attempt === 0 ? "" : `-${Math.floor(1000 + Math.random() * 9000)}`;
-    const candidate = `${base.slice(0, CALLSIGN_MAX - suffix.length).trim()}${suffix}`;
+export async function claimPlaceholderCallsign(tx: Db): Promise<string> {
+  for (let attempt = 0; attempt < PLACEHOLDER_ATTEMPTS; attempt++) {
+    const candidate = `Pilot-${secureInt(100_000, 999_999)}`;
     await lockCallsign(tx, candidate);
-    if (!(await isCallsignTaken(tx, candidate, exceptUserId))) return candidate;
+    if (!(await isCallsignTaken(tx, candidate))) return candidate;
   }
 
   throw new CallsignTakenError();

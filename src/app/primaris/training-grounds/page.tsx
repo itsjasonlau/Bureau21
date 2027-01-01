@@ -19,7 +19,7 @@ export default async function TrainingGroundsPage() {
             <span className="text-slate-700">/</span>
             <span className="text-[11px] text-red-400">Training Grounds</span>
           </div>
-          <PixelBanner scene="training-grounds" title="Training Grounds" subtitle="Everywhere you can train and fight, in one place." />
+          <PixelBanner scene="training-grounds" title="Training Grounds" subtitle="The main places to train and fight." />
 
           <div className="rounded-md border border-slate-800 bg-[#0a0d11] p-4">
             <p className="text-[12px] text-slate-400">

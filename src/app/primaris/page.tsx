@@ -42,7 +42,7 @@ const DISTRICTS: District[] = [
       { name: "Galaxy Gym", href: "/gym", description: "Train strength, speed, endurance and panic control.", status: "live" },
       { name: "The Academy", href: "/station/academy", description: "How each combat stat works, and your ATK/DEF split.", status: "live" },
       { name: "Mechas", href: "/heroes", description: "Recruit and deploy mecha units for battle bonuses.", status: "live" },
-      { name: "Training Grounds", href: "/primaris/training-grounds", description: "Links to every place you can train and fight.", status: "live" },
+      { name: "Training Grounds", href: "/primaris/training-grounds", description: "The main places to train and fight.", status: "live" },
     ],
   },
   {

@@ -1,5 +1,6 @@
 import type { Mission, Prisma } from "@prisma/client";
 import { isUniqueViolation } from "@/lib/prisma-errors";
+import { CALLSIGN_MAX, claimPlaceholderCallsign } from "@/lib/callsign";
 import { GAME_CONSTANTS, INVENTORY_CAP, xpForLevel } from "@/lib/constants";
 import { defaultStarterCharacter } from "@/lib/starter-characters";
 import { rollItemDrop } from "@/lib/item-data";
@@ -17,23 +18,32 @@ export type PilotInclude = Pick<Prisma.PilotStateInclude, "inventory" | "mission
 export type PilotWith<I extends PilotInclude> = Prisma.PilotStateGetPayload<{ include: I }>;
 
 /**
- * Create the pilot row for a user. The ONE place a pilot is created lazily, so
- * anything that must happen on creation (starter gear, contracts) hooks here.
- * Throws P2002 when another request created the pilot first.
+ * Create the pilot row for a user who has none: at Google sign-up, or lazily on
+ * the first game request. Throws P2002 when another request created it first.
+ *
+ * `displayName` is used only for password accounts, where the player typed it as
+ * their pilot name. Anyone else gets a neutral name: theirs may be a real name.
  */
 export async function createPilotState(userId: string, displayName?: string | null): Promise<void> {
-  const callsign = (displayName?.trim() || "Rookie Pilot").slice(0, 24);
-  await prisma.pilotState.create({
-    data: {
-      userId,
-      callsign,
-      characterSlug: defaultStarterCharacter,
-      appearanceNeedsSetup: true,
-      ...readyCooldowns(),
-      // Issued at enrollment; only on first creation, so never regranted.
-      inventory: { create: starterGearItems() },
-    },
-    select: { id: true },
+  const user = await prisma.user.findUnique({ where: { id: userId }, select: { hashedPassword: true } });
+  const chosenName = user?.hashedPassword ? displayName?.trim().slice(0, CALLSIGN_MAX) : undefined;
+
+  await prisma.$transaction(async (tx) => {
+    const callsign = chosenName || (await claimPlaceholderCallsign(tx));
+    // Chat, boards and quickposts show User.name, so it must match.
+    if (!chosenName) await tx.user.update({ where: { id: userId }, data: { name: callsign } });
+    await tx.pilotState.create({
+      data: {
+        userId,
+        callsign,
+        characterSlug: defaultStarterCharacter,
+        appearanceNeedsSetup: true,
+        ...readyCooldowns(),
+        // Issued at enrollment; only on first creation, so never regranted.
+        inventory: { create: starterGearItems() },
+      },
+      select: { id: true },
+    });
   });
 }
 

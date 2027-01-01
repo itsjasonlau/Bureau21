@@ -124,14 +124,10 @@ export function OperatorShowcase({
             <h3>{operator.title}</h3>
             <p>{operator.summary}</p>
           </div>
-          {operator.perk && (
-            <div className={styles.perk}>
-              <span>PASSIVE PERK</span>
-              <h4>{operator.perk.name}</h4>
-              <div>
-                <strong>{operator.perk.value}</strong>
-                <span>{operator.perk.stat}</span>
-              </div>
+          {operator.difference && (
+            <div className={styles.difference}>
+              <h4>{operator.difference.label}</h4>
+              <p>{operator.difference.detail}</p>
             </div>
           )}
           <div className={styles.controls}>

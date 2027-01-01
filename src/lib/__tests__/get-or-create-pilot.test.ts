@@ -2,7 +2,15 @@ import { Prisma } from "@prisma/client";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { findUnique, create } = vi.hoisted(() => ({ findUnique: vi.fn(), create: vi.fn() }));
-vi.mock("@/lib/prisma", () => ({ prisma: { pilotState: { findUnique, create } } }));
+// A password account: its display name is the pilot name typed at sign-up.
+vi.mock("@/lib/prisma", () => {
+  const prisma = {
+    pilotState: { findUnique, create },
+    user: { findUnique: vi.fn(async () => ({ hashedPassword: "hash" })) },
+    $transaction: (run: (tx: unknown) => unknown) => run(prisma),
+  };
+  return { prisma };
+});
 
 import { getOrCreatePilotState } from "@/lib/game-state";
 

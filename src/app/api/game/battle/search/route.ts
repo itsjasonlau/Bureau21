@@ -11,7 +11,8 @@ import { requireUser } from "@/lib/require-user";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
-const querySchema = z.string().trim().min(ARENA_SEARCH_MIN).max(ARENA_SEARCH_MAX);
+/** No control characters: Postgres rejects NUL, and no callsign holds the others. */
+const querySchema = z.string().trim().min(ARENA_SEARCH_MIN).max(ARENA_SEARCH_MAX).regex(/^\P{Cc}*$/u);
 
 const PUBLIC_FIELDS = { id: true, userId: true, callsign: true, level: true } as const;
 

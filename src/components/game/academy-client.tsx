@@ -41,7 +41,7 @@ const STAT_CARDS = [
     icon: "🔥",
     color: "emerald",
     description:
-      "Raises your critical hit chance, by up to 8% at full Confidence. Stat points raise it for good, up to 50 (100 for Unit 627). Wins add 0.05 and losses take 0.0125, and those battle changes reset each midnight, Hong Kong time.",
+      "Raises your critical hit chance, by up to 8% at full Confidence. Stat points raise it for good, up to 50. Unit 627 can reach 100, but needs all of it for the full 8%. Wins add 0.05 and losses take 0.0125, and those battle changes reset each midnight, Hong Kong time.",
     tip: "Battle wins can add less than 1 point a day. Stat points do the real work.",
   },
   {

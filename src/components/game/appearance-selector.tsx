@@ -117,10 +117,14 @@ export function AppearanceSelector({
                 type="text"
                 value={callsign}
                 onChange={(e) => setCallsign(e.target.value)}
-                placeholder="Enter your callsign"
+                placeholder="Make up a pilot name"
+                aria-describedby="callsign-hint"
                 maxLength={24}
                 className="mt-1.5 w-full rounded-lg border border-slate-700/80 bg-black/40 px-4 py-3 text-base sm:text-sm text-slate-100 outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70 transition placeholder:text-slate-500 focus:border-cyan-500 focus:shadow-[0_0_12px_rgba(34,211,238,0.1)]"
               />
+              <p id="callsign-hint" className="mt-1 text-[12px] text-slate-300">
+                Every player can see this. Do not use your real name.
+              </p>
               <p className="mt-1 text-[10px] text-slate-400">{callsign.length}/24 characters</p>
             </label>
           ) : (
@@ -181,12 +185,12 @@ export function AppearanceSelector({
                 </div>
                 <p className="text-base font-bold text-slate-200">{character.name}</p>
                 <p className="text-[11px] uppercase tracking-[0.15em] text-slate-500">{character.title}</p>
-                {character.perk && (
+                {character.difference && (
                   <p
                     className="mt-auto pt-1.5 text-[10px] font-semibold uppercase tracking-[0.12em]"
                     style={{ color: character.glow }}
                   >
-                    {character.perk.name}
+                    {character.difference.label}
                   </p>
                 )}
               </button>
@@ -274,7 +278,7 @@ function CharacterStatsOverlay({
     return () => window.removeEventListener("keydown", handleKey);
   }, [onClose]);
 
-  const { glow, perk } = character;
+  const { difference, glow } = character;
 
   return (
     <div
@@ -328,44 +332,12 @@ function CharacterStatsOverlay({
             </p>
           </div>
 
-          {perk && (
-            <div
-              className="rounded-xl border p-4"
-              style={{
-                borderColor: `${glow}40`,
-                background: `${glow}08`,
-              }}
-            >
-              <div className="mb-1 flex items-center gap-2">
-                <span
-                  className="inline-block h-2 w-2 rounded-full"
-                  style={{ backgroundColor: glow, boxShadow: `0 0 8px ${glow}` }}
-                />
-                <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-500">
-                  Passive Perk
-                </p>
-              </div>
-
-              <h4 className="font-display text-lg font-bold" style={{ color: glow }}>
-                {perk.name}
+          {difference && (
+            <div className="rounded-xl border p-4" style={{ borderColor: `${glow}40`, background: `${glow}08` }}>
+              <h4 className="font-display text-base font-bold" style={{ color: glow }}>
+                {difference.label}
               </h4>
-
-              <p className="mt-1 text-sm leading-relaxed text-slate-300">
-                {perk.description}
-              </p>
-
-              {/* Stat bar */}
-              <div className="mt-3 flex items-center justify-between rounded-lg border border-slate-800 bg-black/40 px-3 py-2">
-                <span className="text-xs uppercase tracking-[0.15em] text-slate-500">
-                  {perk.stat}
-                </span>
-                <span
-                  className="font-display text-lg font-bold"
-                  style={{ color: glow }}
-                >
-                  {perk.value}
-                </span>
-              </div>
+              <p className="mt-1 text-sm leading-relaxed text-slate-300">{difference.detail}</p>
             </div>
           )}
         </div>

@@ -1,4 +1,5 @@
 import type { Prisma } from "@prisma/client";
+import { FINDABLE_PILOT } from "@/lib/pilot-visibility";
 
 /** Arena target search: by part of a callsign, or by the pilot ID the scanner shows. */
 
@@ -25,8 +26,6 @@ export interface ArenaMatch {
 }
 
 export interface ArenaSearchResult {
-  /** Set when exactly one pilot has the typed name, so the fight can start at once. */
-  exactUserId: string | null;
   matches: ArenaMatch[];
   hasMore: boolean;
 }
@@ -37,7 +36,7 @@ function escapeLike(text: string): string {
 }
 
 export function arenaSearchWhere(searcherUserId: string, query: string) {
-  const visible = { userId: { not: searcherUserId }, user: { suspended: false } };
+  const visible = { userId: { not: searcherUserId }, ...FINDABLE_PILOT };
   const name = escapeLike(query);
   const byId = PILOT_ID_PATTERN.test(query) ? [{ id: { endsWith: query.toLowerCase() } }] : [];
   return {
@@ -49,7 +48,6 @@ export function arenaSearchWhere(searcherUserId: string, query: string) {
 export function arenaSearchResult(exact: ArenaSearchRow[], partial: ArenaSearchRow[]): ArenaSearchResult {
   const unique = [...new Map([...exact, ...partial].map((row) => [row.userId, row])).values()];
   return {
-    exactUserId: exact.length === 1 ? exact[0].userId : null,
     matches: unique.slice(0, ARENA_SEARCH_LIMIT).map(({ id, userId, callsign, level }) => ({
       userId,
       callsign,

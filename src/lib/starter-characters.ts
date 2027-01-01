@@ -1,8 +1,7 @@
-export type CharacterPerk = {
-  name: string;
-  description: string;
-  stat: string;
-  value: string;
+/** How a character plays differently. */
+export type CharacterDifference = {
+  label: string;
+  detail: string;
 };
 
 export type StarterCharacter = {
@@ -13,7 +12,7 @@ export type StarterCharacter = {
   image: string;
   glow: string;
   /** Only for a rule the code really applies to this character. The others differ in looks alone. */
-  perk?: CharacterPerk;
+  difference?: CharacterDifference;
 };
 
 export const defaultStarterCharacter = "base-red";
@@ -74,11 +73,10 @@ export const starterCharacters: StarterCharacter[] = [
     summary: "Cathedral-grade comms construct laced with gold static and halo interference.",
     image: "/characters/Bureau21BaseYellow.webp",
     glow: "#ffd866",
-    perk: {
-      name: "Mastered Focus",
-      description: "Confidence can grow to 100 instead of 50. The critical hit bonus at full Confidence is the same as for everyone else.",
-      stat: "Confidence",
-      value: "100 max",
+    difference: {
+      label: "Slower Confidence bonus",
+      detail:
+        "Confidence can grow to 100 instead of 50, but the critical hit bonus is only full at 100. Until then, the same Confidence gives half the bonus other units get.",
     },
   },
 ];

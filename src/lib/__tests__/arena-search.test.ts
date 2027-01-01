@@ -12,9 +12,13 @@ function row(n: number, callsign: string) {
 }
 
 describe("arenaSearchWhere", () => {
-  it("never returns the searcher or a suspended player", () => {
+  it("never returns the searcher, a suspended player or an unfinished sign-up", () => {
     for (const where of Object.values(arenaSearchWhere("me", "nova"))) {
-      expect(where).toMatchObject({ userId: { not: "me" }, user: { suspended: false } });
+      expect(where).toMatchObject({
+        userId: { not: "me" },
+        appearanceNeedsSetup: false,
+        user: { suspended: false },
+      });
     }
   });
 
@@ -35,12 +39,6 @@ describe("arenaSearchWhere", () => {
 });
 
 describe("arenaSearchResult", () => {
-  it("picks the target only when one pilot has exactly that name", () => {
-    expect(arenaSearchResult([row(1, "Nova")], [row(1, "Nova"), row(2, "Nova Two")]).exactUserId).toBe("u1");
-    expect(arenaSearchResult([row(1, "Nova"), row(2, "NOVA")], []).exactUserId).toBeNull();
-    expect(arenaSearchResult([], [row(2, "Nova Two")]).exactUserId).toBeNull();
-  });
-
   it("lists exact names first, once each, and caps the list", () => {
     const partial = Array.from({ length: ARENA_SEARCH_LIMIT + 1 }, (_, i) => row(i + 2, `A Nova ${i}`));
     const result = arenaSearchResult([row(1, "Nova")], [...partial, row(1, "Nova")]);
@@ -69,6 +67,11 @@ describe("GET /api/game/battle/search", () => {
   it("refuses a search that is too short or too long", async () => {
     expect((await search(" a ")).status).toBe(400);
     expect((await search("a".repeat(41))).status).toBe(400);
+    expect(mocks.findMany).not.toHaveBeenCalled();
+  });
+
+  it("refuses control characters, which the database cannot store", async () => {
+    expect((await search("no\u0000va")).status).toBe(400);
     expect(mocks.findMany).not.toHaveBeenCalled();
   });
 

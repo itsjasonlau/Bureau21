@@ -65,7 +65,7 @@ export async function POST(request: Request) {
   if (elapsedMinutes < COOLDOWN_MINUTES) {
     const remaining = Math.ceil(COOLDOWN_MINUTES - elapsedMinutes);
     return NextResponse.json(
-      { error: `You are already on assignment. Return in ${remaining} minute${remaining === 1 ? "" : "s"}.` },
+      { error: `You have already taken a contract. You can pick the next one in ${remaining} minute${remaining === 1 ? "" : "s"}.` },
       { status: 429 }
     );
   }
@@ -95,7 +95,7 @@ export async function POST(request: Request) {
   );
   if (!paid) {
     return NextResponse.json(
-      { error: "You are already on assignment." },
+      { error: "You have already taken a contract." },
       { status: 429 }
     );
   }

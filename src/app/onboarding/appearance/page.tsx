@@ -12,8 +12,7 @@ export default async function AppearanceOnboardingPage() {
   const pilot = await getOrCreatePilotState(session.user.id, session.user.name);
   if (!pilot.appearanceNeedsSetup) redirect("/lobby");
 
-  // Email sign-up already asked for the pilot name. Google sign-in did not:
-  // that name was made from the Google profile, so offer it for editing here.
+  // Email sign-up already asked for the pilot name. Google sign-in did not.
   const user = await prisma.user.findUnique({
     where: { id: session.user.id },
     select: { hashedPassword: true },
@@ -39,7 +38,7 @@ export default async function AppearanceOnboardingPage() {
           currentSlug={pilot.characterSlug}
           initialCredits={pilot.credits}
           initialSelections={pilot.appearanceSelections}
-          initialCallsign={pilot.callsign}
+          initialCallsign={askCallsign ? "" : pilot.callsign}
           setupMode
           askCallsign={askCallsign}
         />

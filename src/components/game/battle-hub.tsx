@@ -37,7 +37,6 @@ export function BattleHub({ initialLogs, pilotLevel, watchlistCount, initialTarg
   const [found, setFound] = useState<ArenaSearchResult | null>(null);
   const [logs, setLogs] = useState(initialLogs);
 
-  /** A full callsign starts the fight; anything else lists the pilots it could mean. */
   async function handleSearch(e: React.FormEvent) {
     e.preventDefault();
     if (!callsign.trim() || loading) return;
@@ -54,11 +53,6 @@ export function BattleHub({ initialLogs, pilotLevel, watchlistCount, initialTarg
         return;
       }
       const result = data as ArenaSearchResult;
-      const exact = result.matches.find((m) => m.userId === result.exactUserId);
-      if (exact) {
-        await fight(exact);
-        return;
-      }
       if (result.matches.length === 0) {
         setError("No pilot matches that callsign or pilot ID.");
         return;
@@ -158,8 +152,8 @@ export function BattleHub({ initialLogs, pilotLevel, watchlistCount, initialTarg
       <Panel variant="danger" glow>
         <SectionHeader level={2} tone="danger" title="Engage a Pilot" />
         <p className="mt-2 text-[12px] leading-relaxed text-ink-muted">
-          Combat is a way of life on Bureau 21. Enter a full callsign to fight that pilot at once, or
-          part of a callsign or a pilot ID to search for targets.{" "}
+          Combat is a way of life on Bureau 21. Enter a callsign, part of one, or a pilot ID, then pick
+          who to fight.{" "}
           (Change <Link href="/battle/settings" className={LINK_CLASS}>combat settings</Link>).{" "}
           If you&apos;re not quite ready to fight, pay a visit to the{" "}
           <Link href="/battle/simulator" className={LINK_CLASS}>Combat Simulator</Link>{" "}
@@ -182,13 +176,12 @@ export function BattleHub({ initialLogs, pilotLevel, watchlistCount, initialTarg
           />
           <ActionButton
             type="submit"
-            variant="danger"
             disabled={!callsign.trim()}
             loading={loading}
-            loadingLabel="Engaging"
+            loadingLabel="Please wait"
             className="w-full sm:w-auto"
           >
-            Fight
+            Search
           </ActionButton>
         </form>
 
