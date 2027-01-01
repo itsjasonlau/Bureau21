@@ -57,7 +57,7 @@ const STAT_CARDS = [
     icon: "❤️",
     color: "rose",
     description:
-      "Your combat HP. Reaching 0 means defeat. Restores slowly over time, via Hydroponics harvests, or Blue Herb consumables.",
+      "Your combat HP. Reaching 0 means defeat. Restores slowly over time, or at once with a Blue Herb.",
     tip: "Never enter a hard fight below 50% Life Force — opponent crits can end a battle in two hits.",
   },
 ];
@@ -66,7 +66,7 @@ const BATTLE_TIPS = [
   { icon: "🎯", title: "Know your target", body: "Check an opponent's level requirement before fighting. Enemies 3+ levels above you deal proportionally more damage." },
   { icon: "📈", title: "Win streaks matter", body: "Back-to-back victories compound your Confidence bonus, making each subsequent fight easier. Chain easy targets first." },
   { icon: "🛡️", title: "Gear fills the gap", body: "Even a Tier 1 weapon or shield provides a flat ATK/DEF bonus that can flip a borderline fight in your favour." },
-  { icon: "⏱️", title: "Timing your heals", body: "Life Force restores 1 point every 2 minutes passively. Use Hydroponics harvests to accelerate recovery before important fights." },
+  { icon: "⏱️", title: "Timing your heals", body: "Life Force restores 1 point every 2 minutes passively. Use a Blue Herb to recover faster before important fights." },
   { icon: "🔄", title: "Split is situational", body: "Use a high ATK split (70+) against fragile targets for fast kills. Flip to higher DEF (40 ATK / 60 DEF) when tanking strong bosses." },
 ];
 

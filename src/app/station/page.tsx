@@ -85,7 +85,7 @@ const DISTRICTS: District[] = [
   {
     name: "Hydroponics Bay",
     href: "/station/hydroponics",
-    description: "Grow supplies, Blue Herbs, and consumables for revival and buff effects.",
+    description: "Grow alien plants and sell the harvest for credits.",
     icon: "🌿",
     status: "live",
     tone: "success",
@@ -101,7 +101,7 @@ const DISTRICTS: District[] = [
   {
     name: "Outer Ring",
     href: "/station/outer-ring",
-    description: "Frontier contracts, deep-space scouting, and access to restricted sectors.",
+    description: "Fight elite targets at or above your level. Opens on day 15, from level 15.",
     icon: "🌌",
     status: "live",
     tone: "neutral",

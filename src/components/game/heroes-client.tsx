@@ -42,27 +42,23 @@ interface PackResult {
 
 interface Props {
   initialHeroes: HeroRecord[];
-  freePackAvailable: boolean;
   freePackCooldownMs: number;
 }
 
 // ─── Countdown helper ────────────────────────────────────────────────────────
 
+/** Counts down to 0, and restarts from any value passed to `restart`. */
 function useCooldownTimer(initialMs: number) {
   const [remaining, setRemaining] = useState(initialMs);
+  const isRunning = remaining > 0;
 
   useEffect(() => {
-    if (initialMs <= 0) return; // remaining is already 0 (initialised from initialMs)
-    const id = setInterval(() => {
-      setRemaining((r) => {
-        if (r <= 1000) { clearInterval(id); return 0; }
-        return r - 1000;
-      });
-    }, 1000);
+    if (!isRunning) return;
+    const id = setInterval(() => setRemaining((ms) => Math.max(0, ms - 1000)), 1000);
     return () => clearInterval(id);
-  }, [initialMs]);
+  }, [isRunning]);
 
-  return remaining;
+  return { remaining, restart: setRemaining };
 }
 
 function formatMs(ms: number) {
@@ -231,7 +227,6 @@ function PackReveal({ result, onDismiss }: { result: PackResult; onDismiss: () =
 
 export default function HeroesClient({
   initialHeroes,
-  freePackAvailable,
   freePackCooldownMs,
 }: Props) {
   const [heroes, setHeroes] = useState<HeroRecord[]>(initialHeroes);
@@ -241,8 +236,7 @@ export default function HeroesClient({
   const [toggling, setToggling] = useState<string | null>(null);
   const [toggleError, setToggleError] = useState<string | null>(null);
   const [releaseError, setReleaseError] = useState<string | null>(null);
-  const [packUsed, setPackUsed] = useState(!freePackAvailable);
-  const cooldownMs = useCooldownTimer(packUsed ? freePackCooldownMs : 0);
+  const { remaining: cooldownMs, restart: restartCooldown } = useCooldownTimer(freePackCooldownMs);
 
   const activeHeroes = heroes.filter((h) => h.active);
   const inactiveHeroes = heroes.filter((h) => !h.active);
@@ -261,7 +255,7 @@ export default function HeroesClient({
         setRipError(data.error ?? "Pack rip failed");
         return;
       }
-      setPackUsed(true);
+      restartCooldown(PACK_FREE_COOLDOWN_HOURS * 60 * 60 * 1000);
 
       const heroWithTpl: HeroRecord = { ...data.hero, template: data.template };
       setHeroes((prev) => {
@@ -279,7 +273,7 @@ export default function HeroesClient({
     } finally {
       setRipLoading(false);
     }
-  }, []);
+  }, [restartCooldown]);
 
   const toggleActive = useCallback(async (heroId: string, active: boolean) => {
     setToggling(heroId);
@@ -327,7 +321,7 @@ export default function HeroesClient({
     }
   }, []);
 
-  const freeOnCooldown = packUsed && cooldownMs > 0;
+  const freeOnCooldown = cooldownMs > 0;
 
   return (
     <div className="space-y-6">

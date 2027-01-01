@@ -69,7 +69,7 @@ const DISTRICTS: District[] = [
     name: "Industrial Sector:",
     color: "text-slate-400",
     locations: [
-      { name: "Hydroponics Bay", href: "/station/hydroponics", description: "Grow herbs, consumables, and bio-fuel.", status: "live" },
+      { name: "Hydroponics Bay", href: "/station/hydroponics", description: "Grow alien plants and sell the harvest for credits.", status: "live" },
       { name: "Docking Bay", href: "/station/docking-bay", description: "Ship upgrades, hull repair, and warp charting.", status: "live" },
       { name: "Mining Rig", href: "/primaris/mining-rig", description: "Extract ore and rare minerals from asteroids.", status: "live" },
       { name: "Refinery", href: "/primaris/refinery", description: "Process raw ore into crafting materials.", status: "live" },
@@ -80,7 +80,7 @@ const DISTRICTS: District[] = [
     name: "Frontier:",
     color: "text-emerald-400",
     locations: [
-      { name: "Outer Ring", href: "/station/outer-ring", description: "Deep-space contracts and frontier scouting.", status: "live" },
+      { name: "Outer Ring", href: "/station/outer-ring", description: "Fight elite targets at or above your level. Opens on day 15, from level 15.", status: "live" },
       { name: "Fishing Hut", href: "/primaris/fishing-hut", description: "Cast lines into the void. Catch strange things.", status: "live" },
       { name: "Exploration Bay", href: "/primaris/exploration-bay", description: "Chart unknown sectors and discover anomalies.", status: "live" },
       { name: "Outpost", href: "/primaris/outpost", description: "Establish forward bases in remote sectors.", status: "live" },
