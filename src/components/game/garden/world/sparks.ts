@@ -49,6 +49,13 @@ export class Sparks {
     }
   }
 
+  /** One falling drop or seed, thrown a little way along `push`. */
+  drip(at: THREE.Vector3, push: THREE.Vector3, color: THREE.Color, size: number): void {
+    if (this.sparks.length >= MAX_SPARKS) return;
+    const loose = () => (this.random() - 0.5) * 0.5;
+    this.sparks.push({ x: at.x, y: at.y, z: at.z, vx: push.x + loose(), vy: push.y, vz: push.z + loose(), age: 0, life: 0.5, size, drop: 1, color });
+  }
+
   /** Sends pieces of a crop to the store, one after another. */
   send(cropId: string, from: THREE.Vector3, pieces: number, to: () => THREE.Vector3, onLand: () => void): void {
     const geometry = this.produce.get(cropId) ?? cropLook(cropId).produce();

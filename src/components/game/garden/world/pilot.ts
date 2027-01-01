@@ -34,7 +34,7 @@ export type ClipName = "idle" | "walk" | "plant" | "water" | "harvest" | "cheer"
 export interface Job { plotId: string; clip: ClipName; onDone: () => void }
 interface Active { job: Job; route: Point[]; speed: number; work: number }
 
-interface Body { root: THREE.Object3D; play: (clip: ClipName, seconds?: number) => void; update: (dt: number) => void; dispose: () => void }
+interface Body { root: THREE.Object3D; play: (clip: ClipName, seconds?: number) => void; update: (dt: number) => void; find: (part: string) => THREE.Object3D | undefined; dispose: () => void }
 
 function standIn(): Body {
   const material = createMaterial();
@@ -71,6 +71,7 @@ function standIn(): Body {
       root.children.forEach((c) => { c.userData.lift ??= c.position.y; });
       body.position.y = 0.66 + (clip === "walk" ? Math.abs(Math.sin(t * 11)) * 0.05 : Math.sin(t * 2) * 0.008);
     },
+    find: () => undefined,
     dispose: () => { root.children.forEach((c) => (c as THREE.Mesh).geometry.dispose()); material.dispose(); },
   };
 }
@@ -80,7 +81,7 @@ function addRimLight(material: THREE.Material): void {
   material.onBeforeCompile = (shader) => {
     shader.fragmentShader = shader.fragmentShader.replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
       float edge = pow(1.0 - abs(dot(normalize(vNormal), normalize(vViewPosition))), 3.0);
-      totalEmissiveRadiance += vec3(0.45, 1.0, 0.94) * edge * 0.4 + diffuseColor.rgb * 0.45 + vec3(0.02, 0.03, 0.035);`);
+      totalEmissiveRadiance += vec3(0.45, 1.0, 0.94) * edge * 0.4 + diffuseColor.rgb * 0.5;`);
   };
   material.customProgramCacheKey = () => "pilot-rim";
 }
@@ -138,7 +139,36 @@ function animated(scene: THREE.Object3D, clips: THREE.AnimationClip[]): Body {
       }
     });
   };
-  return { root: scene, play, update, dispose };
+  return { root: scene, play, update, find: (part) => scene.getObjectByName(part), dispose };
+}
+
+/** What leaves the pilot's hands while working. */
+export interface Dropping { kind: "water" | "seed"; at: THREE.Vector3; push: THREE.Vector3 }
+
+/** From the handle of the can to its rose, in the size of the model. */
+const SPOUT = { ahead: 0.33, up: -0.1 };
+const DROPS_A_SECOND = 70;
+const SEEDS_A_SECOND = 45;
+/** The part of the planting clip where the left hand opens over the soil. */
+const SOWING = [0.48, 0.74] as const;
+/** Further than this the pilot beams over and walks only the last steps, so the feet never have to slide. */
+const LONG_WALK = 17;
+const LAST_STEPS = 4;
+
+/** The end of a route, `length` units of it, with the point where it starts. */
+function lastSteps(start: Point, route: readonly Point[], length: number): { from: Point; route: Point[] } {
+  const points = [start, ...route];
+  let left = length;
+  for (let i = points.length - 1; i > 0; i--) {
+    const [a, b] = [points[i - 1], points[i]];
+    const span = Math.hypot(b.x - a.x, b.z - a.z);
+    if (span >= left) {
+      const t = left / span;
+      return { from: { x: b.x + (a.x - b.x) * t, z: b.z + (a.z - b.z) * t }, route: points.slice(i) };
+    }
+    left -= span;
+  }
+  return { from: start, route: [...route] };
 }
 
 export class Pilot {
@@ -155,6 +185,11 @@ export class Pilot {
   private isGone = false;
   /** A growing bed to water while nothing else is going on. It is only for show; the sprinklers do the real work. */
   findThirsty: () => string | null = () => null;
+
+  /** Water or seeds leaving the hands, and a jump across the garden. */
+  onDrop: (drop: Dropping) => void = () => undefined;
+  onBeam: (from: THREE.Vector3, to: THREE.Vector3) => void = () => undefined;
+  private owed = 0;
 
   constructor(start: Stand, private readonly slug: string, private readonly onModel: () => void) {
     this.stand = start;
@@ -228,8 +263,16 @@ export class Pilot {
     const goal = standFor(job.plotId);
     // Where the pilot is now, which may be halfway to somewhere else.
     const here: Stand = { ...this.stand };
-    const route = walkRoute(here, goal);
-    const speed = walkSpeed(routeLength(here, route)) * (1.25 + Math.min(1.5, this.jobs.length * 0.25));
+    const whole = walkRoute(here, goal);
+    const isFar = routeLength(here, whole) > LONG_WALK;
+    const { from, route } = isFar ? lastSteps(here, whole, LAST_STEPS) : { from: here, route: whole };
+    if (isFar) {
+      const left = this.group.position.clone();
+      this.group.position.set(from.x, GROUND, from.z);
+      this.onBeam(left, this.group.position.clone());
+    }
+    const wanted = walkSpeed(routeLength(from, route)) * (1.25 + Math.min(1.5, this.jobs.length * 0.25));
+    const speed = Math.min(wanted, FASTEST_STEP * this.group.scale.x);
     this.active = { job, route, speed, work: 0 };
     this.stand = goal;
     this.cheer = 0;
@@ -245,13 +288,14 @@ export class Pilot {
       if (this.cheer > 0) this.body.play("cheer", CHEER_SECONDS);
       else this.body.play("idle");
     } else if (active.route.length > 0) {
-      this.body.play("walk", WALK_CLIP_SECONDS / Math.min(FASTEST_STEP, active.speed / PILOT_SCALE));
+      this.body.play("walk", WALK_CLIP_SECONDS / (active.speed / this.group.scale.x));
       this.walk(active, dt);
     } else {
       const seconds = this.isTending ? TEND_SECONDS : this.jobs.length > 0 ? HURRY_SECONDS : PLANT_SECONDS;
       this.body.play(active.job.clip, seconds);
       this.heading = Math.PI;
       active.work += dt;
+      this.drop(active.job.clip, active.work / seconds, dt);
       if (active.work >= seconds) {
         this.active = null;
         active.job.onDone();
@@ -260,6 +304,24 @@ export class Pilot {
     const turn = Math.atan2(Math.sin(this.heading - this.group.rotation.y), Math.cos(this.heading - this.group.rotation.y));
     this.group.rotation.y += turn * Math.min(1, dt * TURN_SPEED);
     this.body.update(dt);
+  }
+
+  /** Lets water out of the tilted can and seeds out of the open hand. */
+  private drop(clip: ClipName, done: number, dt: number): void {
+    const isWater = clip === "water";
+    const hand = this.body.find(isWater ? "tool-can" : "handL");
+    if (!hand || (!isWater && clip !== "plant")) return;
+    const { elements: m } = hand.matrixWorld;
+    const grip = new THREE.Vector3(m[12], m[13], m[14]);
+    const up = new THREE.Vector3(m[4], m[5], m[6]);
+    const ahead = new THREE.Vector3(m[8], m[9], m[10]);
+    const isOpen = isWater ? hand.scale.x > 0.9 && ahead.y < -0.35 * ahead.length() : done > SOWING[0] && done < SOWING[1];
+    if (!isOpen) { this.owed = 0; return; }
+    this.owed += dt * (isWater ? DROPS_A_SECOND : SEEDS_A_SECOND);
+    for (; this.owed >= 1; this.owed--) {
+      if (isWater) this.onDrop({ kind: "water", at: grip.clone().addScaledVector(ahead, SPOUT.ahead).addScaledVector(up, SPOUT.up), push: ahead.clone().setY(0).multiplyScalar(1.7).setY(0.9) });
+      else this.onDrop({ kind: "seed", at: grip.clone(), push: new THREE.Vector3(0.5, 2.3, -2.6) });
+    }
   }
 
   private tend(): void {

@@ -30,6 +30,8 @@ import { PAD_RADIUS } from "@/lib/garden/layout";
 const FRESH_PLANTING_MS = 6_000;
 const MAX_PIECES = 9;
 const WATER_REACH = 9;
+const WATER = new THREE.Color("#9fe9ff");
+const SEED = new THREE.Color("#ffd98a");
 const MANY_DOMES = 3;
 const FULL_BEDS_WITHIN = 70;
 /** On a phone the sides of a very wide garden run off the screen, so the domes stay big enough to enjoy. */
@@ -90,6 +92,8 @@ export class GardenWorld {
     this.sparks = new Sparks(this.pixels);
     this.pilot = new Pilot(standFor("p1_1"), options.pilot, () => this.sun.refresh());
     this.pilot.findThirsty = () => this.thirstyBed();
+    this.pilot.onDrop = ({ kind, at, push }) => this.sparks.drip(at, push, kind === "water" ? WATER : SEED, kind === "water" ? 0.1 : 0.13);
+    this.pilot.onBeam = (from, to) => [from, to].forEach((at) => this.sparks.burst(at.setY(1.2), ["#7dfff0", "#ffffff"], 26, 2.4, 0.1));
     this.pad = this.buildPad();
     this.scene.add(this.pad, this.beds.group, this.robots.group, this.pilot.group, this.sparks.group, this.fill.group);
   }

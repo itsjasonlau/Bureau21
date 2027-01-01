@@ -35,6 +35,18 @@ src/app/api/game/hydroponics/route.ts — GET (load+offline) / POST (save+credit
 prisma/schema.prisma — HydroponicsData model (pilotId, gameState JSON)
 ```
 
+### The 3D garden (`/garden`)
+The same save, actions and engine, shown as a place. `/station/hydroponics` still works and is the plain version.
+
+- `src/lib/garden/`: pure, tested logic. Where things stand, walking routes, growth stages, optimistic results, the request queue, notebook entries and the first minute's guide.
+- `src/components/game/garden/`: React panels and labels over the canvas. Everything in the 3D view that can be tapped also has a real button.
+- `src/components/game/garden/world/`: the three.js scene, loaded only on this page. All models are made in code except the pilot (`docs/pilots.md`).
+- The server decides. An action shows at once and is undone with the server's reason if it is refused. On a 429 the queue waits for `Retry-After` and carries on.
+- A player's very first planting grows in one minute (`first-planting.ts`, applied in `server-actions.ts`). It can happen once per save.
+- `growthProgress`, prices and odds are never recalculated in the garden; it calls `engine.ts`.
+- Equipment, staff roles and research that the engine ignores are listed in `effects.ts` and are not sold in the garden. If one starts to work, take it off that list.
+- Notebook facts and their sources: `docs/garden-science.md`. Decorations are an unbuilt idea: `docs/garden-decorations-proposal.md`.
+
 ## Key Game Systems
 
 ### Properties (15 tiers)
