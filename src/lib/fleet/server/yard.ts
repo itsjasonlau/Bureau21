@@ -41,6 +41,11 @@ export async function smelt(who: Commander, input: { ore: number; requestKey: st
   });
 }
 
+/** Order rows are never removed while the pilot exists. To act on this, hold the Shipyard lock. */
+export async function hasNeverOrdered(db: Db, pilotId: string): Promise<boolean> {
+  return (await db.shipOrder.findFirst({ where: { pilotId }, select: { id: true } })) === null;
+}
+
 /** Tons taken up by docked ships, ships being built and ships away. */
 async function dockTons(tx: Db, pilotId: string, openOrders: readonly { shipKey: string; quantity: number }[]) {
   const hangar = await tx.hangarStack.findMany({ where: { pilotId } });
@@ -55,7 +60,7 @@ export async function build(
   await yardCommand(who, async ({ tx, now, pilotId, userId }) => {
     if (await findRequest(tx, pilotId, "build", input.requestKey)) return;
     const perks = await loadPerks(tx, pilotId);
-    const cost = orderCost(input.ship, input.batches, perks.creditsPerAlloy);
+    const cost = orderCost(input.ship, input.batches, perks.creditsPerAlloy, await hasNeverOrdered(tx, pilotId));
     const open = await tx.shipOrder.findMany({ where: { pilotId, deliveredAt: null } });
     if (open.length >= YARD.MAX_OPEN_ORDERS) {
       throw new EconomyError(`The yard is full. It can hold ${YARD.MAX_OPEN_ORDERS} orders at a time.`);
