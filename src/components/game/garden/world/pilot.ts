@@ -4,23 +4,33 @@
  */
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { defaultStarterCharacter, starterCharacters } from "@/lib/starter-characters";
 import type { Point } from "@/lib/garden/layout";
 import { routeLength, standFor, walkRoute, walkSpeed, type Stand } from "@/lib/garden/path";
 import { ball, block, box, cylinder, finish, merge } from "./geo";
 import { createMaterial } from "./materials";
+import { MeshoptPlain } from "./meshopt";
 
 const MODEL_URL = "/game/world/pilots/pilot.glb";
-const PLANT_SECONDS = 0.62;
-const HURRY_SECONDS = 0.3;
+const PLANT_SECONDS = 1.35;
+const HURRY_SECONDS = 0.42;
+/** The model walks one unit a second at normal speed. Faster than this its legs blur. */
+const FASTEST_STEP = 3.4;
+const CHEER_SECONDS = 1.9;
+const TEND_AFTER_SECONDS = 7;
+const TEND_SECONDS = 3.4;
 const TURN_SPEED = 12;
 const FADE = 0.16;
 const GROUND = 0.14;
+const WALK_CLIP_SECONDS = 0.8;
+/** A little larger than life, so the player can find themselves on a phone. */
+const PILOT_SCALE = 1.32;
 export type ClipName = "idle" | "walk" | "plant" | "water" | "harvest" | "cheer";
 
 export interface Job { plotId: string; clip: ClipName; onDone: () => void }
 interface Active { job: Job; route: Point[]; speed: number; work: number }
 
-interface Body { root: THREE.Object3D; play: (clip: ClipName) => void; update: (dt: number) => void; dispose: () => void }
+interface Body { root: THREE.Object3D; play: (clip: ClipName, seconds?: number) => void; update: (dt: number) => void; dispose: () => void }
 
 function standIn(): Body {
   const material = createMaterial();
@@ -61,20 +71,45 @@ function standIn(): Body {
   };
 }
 
+/** Shows the player's own pilot out of the seven in the file. */
+function choosePilot(scene: THREE.Object3D, slug: string): void {
+  const wanted = scene.getObjectByName(slug) ? slug : defaultStarterCharacter;
+  for (const c of starterCharacters) {
+    const version = scene.getObjectByName(c.slug);
+    if (version) version.visible = c.slug === wanted;
+  }
+  const vest = scene.getObjectByName("wear-trainee-vest");
+  if (vest) vest.visible = false;
+}
+
 function animated(scene: THREE.Object3D, clips: THREE.AnimationClip[]): Body {
   const mixer = new THREE.AnimationMixer(scene);
   const actions = new Map(clips.map((c) => [c.name, mixer.clipAction(c)]));
   scene.traverse((o) => { if (o instanceof THREE.Mesh) { o.castShadow = true; o.frustumCulled = false; } });
   let playing: THREE.AnimationAction | undefined;
-  const play = (name: ClipName) => {
+  const play = (name: ClipName, seconds?: number) => {
     const next = actions.get(name) ?? actions.get("idle");
-    if (!next || next === playing) return;
+    if (!next) return;
+    // Work clips are played to fit the job; the walk keeps its feet in step with the ground.
+    if (seconds) next.timeScale = next.getClip().duration / seconds;
+    if (next === playing) return;
     next.reset().play();
     if (playing) next.crossFadeFrom(playing, FADE, false);
     playing = next;
   };
   play("idle");
-  return { root: scene, play, update: (dt) => mixer.update(dt), dispose: () => mixer.stopAllAction() };
+  const dispose = () => {
+    mixer.stopAllAction();
+    scene.traverse((o) => {
+      if (!(o instanceof THREE.Mesh)) return;
+      o.geometry.dispose();
+      for (const material of [o.material].flat() as THREE.MeshStandardMaterial[]) {
+        for (const map of [material.map, material.emissiveMap, material.normalMap, material.roughnessMap]) map?.dispose();
+        material.dispose();
+      }
+    });
+  };
+  return { root: scene, play, update: (dt) => mixer.update(dt), dispose };
 }
 
 export class Pilot {
@@ -86,12 +121,17 @@ export class Pilot {
   private stand: Stand;
   private cheer = 0;
   private heading = 0.6;
+  private rested = 0;
+  private isGone = false;
+  /** A growing bed to water while nothing else is going on. It is only for show; the sprinklers do the real work. */
+  findThirsty: () => string | null = () => null;
 
-  constructor(start: Stand, private readonly onModel: () => void) {
+  constructor(start: Stand, private readonly slug: string, private readonly onModel: () => void) {
     this.stand = start;
     this.shade = new THREE.Mesh(new THREE.CircleGeometry(0.42, 20).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: "#10251c", transparent: true, opacity: 0.32, depthWrite: false }));
     this.shade.position.y = 0.03;
     this.group.add(this.body.root, this.shade);
+    this.group.scale.setScalar(PILOT_SCALE);
     this.group.position.set(start.x, GROUND, start.z);
     this.group.rotation.y = this.heading;
   }
@@ -99,7 +139,16 @@ export class Pilot {
   async loadModel(): Promise<boolean> {
     const found = await fetch(MODEL_URL, { method: "HEAD" }).then((r) => r.ok).catch(() => false);
     if (!found) return false;
-    const gltf = await new GLTFLoader().loadAsync(MODEL_URL);
+    // The loader only calls decodeGltfBuffer; its type asks for the whole WebAssembly module.
+    const loader = new GLTFLoader().setMeshoptDecoder(MeshoptPlain as unknown as Parameters<GLTFLoader["setMeshoptDecoder"]>[0]);
+    loader.register((parser) => {
+      // The default loader fetches blob addresses, which the security policy refuses. An image element may use them.
+      parser.textureLoader = new THREE.TextureLoader();
+      return { name: "image-element-textures" };
+    });
+    const gltf = await loader.loadAsync(MODEL_URL);
+    if (this.isGone) return false;
+    choosePilot(gltf.scene, this.slug);
     this.group.remove(this.body.root);
     this.body.dispose();
     this.body = animated(gltf.scene, gltf.animations);
@@ -109,22 +158,27 @@ export class Pilot {
   }
 
   get busy(): boolean { return this.active !== null || this.jobs.length > 0 || this.cheer > 0; }
+  private get isTending(): boolean { return this.active?.job.clip === "water"; }
   get position(): THREE.Vector3 { return this.group.position; }
 
-  add(job: Job): void { this.jobs.push(job); }
+  add(job: Job): void {
+    if (this.isTending) this.active = null;
+    this.jobs.push(job);
+  }
 
   cancel(plotId: string): void {
     this.jobs = this.jobs.filter((j) => j.plotId !== plotId);
     if (this.active?.job.plotId === plotId) this.active = null;
   }
 
-  celebrate(): void { if (!this.busy) this.cheer = 1.3; }
+  celebrate(): void { if (!this.busy || this.isTending) { this.active = null; this.cheer = CHEER_SECONDS; } }
 
   /** Goes to a bed at once without working, as when the player picks by hand. */
   private begin(): void {
     const job = this.jobs.shift();
     if (!job) return;
     const goal = standFor(job.plotId);
+    // Where the pilot is now, which may be halfway to somewhere else.
     const here: Stand = { ...this.stand };
     const route = walkRoute(here, goal);
     const speed = walkSpeed(routeLength(here, route)) * (1 + Math.min(1.5, this.jobs.length * 0.25));
@@ -135,18 +189,22 @@ export class Pilot {
 
   update(dt: number): void {
     if (!this.active) this.begin();
+    this.rested = this.busy ? 0 : this.rested + dt;
+    if (this.rested > TEND_AFTER_SECONDS) this.tend();
     const { active } = this;
     if (!active) {
       this.cheer = Math.max(0, this.cheer - dt);
-      this.body.play(this.cheer > 0 ? "cheer" : "idle");
+      if (this.cheer > 0) this.body.play("cheer", CHEER_SECONDS);
+      else this.body.play("idle");
     } else if (active.route.length > 0) {
-      this.body.play("walk");
+      this.body.play("walk", WALK_CLIP_SECONDS / Math.min(FASTEST_STEP, active.speed / PILOT_SCALE));
       this.walk(active, dt);
     } else {
-      this.body.play(active.job.clip);
+      const seconds = this.isTending ? TEND_SECONDS : this.jobs.length > 0 ? HURRY_SECONDS : PLANT_SECONDS;
+      this.body.play(active.job.clip, seconds);
       this.heading = Math.PI;
       active.work += dt;
-      if (active.work >= (this.jobs.length > 0 ? HURRY_SECONDS : PLANT_SECONDS)) {
+      if (active.work >= seconds) {
         this.active = null;
         active.job.onDone();
       }
@@ -154,6 +212,12 @@ export class Pilot {
     const turn = Math.atan2(Math.sin(this.heading - this.group.rotation.y), Math.cos(this.heading - this.group.rotation.y));
     this.group.rotation.y += turn * Math.min(1, dt * TURN_SPEED);
     this.body.update(dt);
+  }
+
+  private tend(): void {
+    this.rested = 0;
+    const plotId = this.findThirsty();
+    if (plotId) this.jobs.push({ plotId, clip: "water", onDone: () => undefined });
   }
 
   private walk(active: Active, dt: number): void {
@@ -173,6 +237,7 @@ export class Pilot {
   }
 
   dispose(): void {
+    this.isGone = true;
     this.body.dispose();
     this.shade.geometry.dispose();
     (this.shade.material as THREE.Material).dispose();

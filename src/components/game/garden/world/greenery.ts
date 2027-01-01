@@ -69,11 +69,17 @@ export function scatter(dome: DomeSpot, keepClear: readonly (Point & { radius: n
       || (d > dome.walkRadius && doors.some((a) => Math.abs(Math.atan2(Math.sin(angle - a), Math.cos(angle - a))) * d < 1.1 + room));
   };
   const towardsCamera = (x: number, z: number) => (x * Math.sin(CAMERA_YAW) + z * Math.cos(CAMERA_YAW)) / dome.radius;
+  const patch = (x: number, z: number, shift: number) => {
+    const wave = Math.sin(x * 0.9 + shift + dome.tier) + Math.sin(z * 1.1 - shift * 2) + Math.sin((x + z) * 0.6 + shift * 3);
+    return THREE.MathUtils.smoothstep(wave, -0.3, 1.3) + 0.04;
+  };
   const put = (kind: GreenKind, count: number, room: number, from: number, back: number) => {
-    for (let i = 0, tries = 0; i < count && tries < count * 14; tries++) {
+    for (let i = 0, tries = 0; i < count && tries < count * 20; tries++) {
       const a = random() * TAU;
       const r = from + (edge - from) * Math.sqrt(random());
       const [x, z] = [Math.cos(a) * r, Math.sin(a) * r];
+      // Flowers and grass grow in patches, with open lawn between them.
+      if (room < 0.1 && random() > patch(x, z, kind === "flower" ? 2.1 : 0)) continue;
       if (blocked(x, z, room) || towardsCamera(x, z) > back) continue;
       if (room > 0.2 && out.some((g) => g.kind !== "grass" && g.kind !== "flower" && Math.hypot(g.x - x, g.z - z) < room * 2.2)) continue;
       out.push({ kind, x, z, turn: random() * TAU, scale: 0.8 + random() * 0.5, shade: random() });
@@ -83,12 +89,12 @@ export function scatter(dome: DomeSpot, keepClear: readonly (Point & { radius: n
   const size = dome.radius;
   put("puff", Math.round(size * 0.75), 0.6, dome.walkRadius, -0.3);
   put("spire", Math.round(size * 0.6), 0.34, dome.walkRadius, 0.1);
-  put("bush", Math.round(size * 1.6), 0.42, dome.walkRadius, 0.95);
+  put("bush", Math.round(size * 2.1), 0.42, dome.walkRadius, 0.95);
   put("rock", Math.round(size * 0.6), 0.34, dome.walkRadius, 1);
   put("cap", Math.round(size * 0.8), 0.2, dome.walkRadius, 1);
-  put("flower", Math.round(size * size * 0.9), 0.04, 0, 1);
-  put("grass", Math.round(size * size * 2.6), 0, 0, 1);
-  for (const c of dome.spareCells) out.push({ kind: "puff", x: c.x - dome.x, z: c.z - dome.z, turn: random() * TAU, scale: 1, shade: random() });
+  put("flower", Math.round(size * size * 1.3), 0.04, 0, 1);
+  put("grass", Math.round(size * size * 3.4), 0, 0, 1);
+  for (const c of dome.spareCells) out.push({ kind: towardsCamera(c.x - dome.x, c.z - dome.z) > 0 ? "bush" : "puff", x: c.x - dome.x, z: c.z - dome.z, turn: random() * TAU, scale: 1, shade: random() });
   return out;
 }
 

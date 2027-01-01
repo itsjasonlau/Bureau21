@@ -28,8 +28,10 @@ import { PAD_RADIUS } from "@/lib/garden/layout";
 
 const FRESH_PLANTING_MS = 6_000;
 const MAX_PIECES = 9;
+const WATER_REACH = 9;
 const INTRO_SECONDS = 4.6;
-const INTRO_ROOM = 1.55;
+const INTRO_ROOM = 1.75;
+const VISIT_ROOM = 1.1;
 
 export interface WorldEvents {
   /** Some produce reached the store. */
@@ -66,14 +68,15 @@ export class GardenWorld {
   private time = 0;
   private calm = false;
 
-  constructor(canvas: HTMLCanvasElement, private readonly events: WorldEvents, lowPower: boolean) {
+  constructor(canvas: HTMLCanvasElement, private readonly events: WorldEvents, options: { lowPower: boolean; pilot: string }) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance", stencil: false });
     this.renderer.autoClear = false;
     this.renderer.toneMapping = THREE.NoToneMapping;
-    this.sun.attach(this.renderer, this.scene, lowPower);
+    this.sun.attach(this.renderer, this.scene, options.lowPower);
     this.sky.add(this.backdrop.mesh);
     this.sparks = new Sparks(this.pixels);
-    this.pilot = new Pilot(standFor("p1_1"), () => this.sun.refresh());
+    this.pilot = new Pilot(standFor("p1_1"), options.pilot, () => this.sun.refresh());
+    this.pilot.findThirsty = () => this.thirstyBed();
     this.pad = this.buildPad();
     this.scene.add(this.pad, this.beds.group, this.robots.group, this.pilot.group, this.sparks.group, this.fill.group);
   }
@@ -154,6 +157,14 @@ export class GardenWorld {
     this.rig.setBounds(gardenBounds(this.shownDomes()));
   }
 
+  /** A bed near the pilot that is still growing. */
+  private thirstyBed(): string | null {
+    if (this.calm) return null;
+    const at = this.pilot.position;
+    const near = [...this.beds.visuals.values()].filter((b) => b.plot.cropId && b.stage < 3 && Math.hypot(b.x - at.x, b.z - at.z) < WATER_REACH);
+    return near.length > 0 ? near[Math.floor(Math.random() * near.length)].plot.id : null;
+  }
+
   /** A crop appeared. New ones are planted by the pilot, restored ones are simply there again. */
   private welcome(bed: BedVisual, now: number): void {
     const age = now - (bed.plot.plantedAt ?? now);
@@ -209,6 +220,15 @@ export class GardenWorld {
   show(propertyId: string, seconds = 1.1, room = 1): void {
     const f = this.rig.framing(domeFor(propertyId), room);
     this.rig.glideTo(f.x, f.z, f.distance, this.calm ? 0 : seconds);
+  }
+
+  /** Brings an object into view while keeping its dome on screen. */
+  visit(id: Landmark["id"], seconds: number): void {
+    const mark = this.landmarks.find((l) => l.id === id);
+    if (!mark) return;
+    const dome = domeFor(mark.propertyId);
+    const f = this.rig.framing(dome, VISIT_ROOM);
+    this.rig.glideTo(dome.x + (mark.x - dome.x) * 0.5, dome.z + (mark.z - dome.z) * 0.5, f.distance, this.calm ? 0 : seconds);
   }
 
   /** Pulls back until every dome is in view. */

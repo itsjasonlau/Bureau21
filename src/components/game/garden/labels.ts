@@ -31,7 +31,9 @@ export function placeLabels(world: GardenWorld, nodes: LabelNodes): void {
   const yard = nodes.get("yard");
   if (yard) {
     const at = world.outside.screenSpot();
-    put(yard, at.x, at.y + 0.13, true);
+    const under = world.rig.groundAt(at.x * 2 - 1, 1 - at.y * 2);
+    const isHidden = under && world.shownDomes().some((d) => Math.hypot(d.x - under.x, d.z - under.z) < d.radius + 1);
+    put(yard, at.x, at.y + 0.13, !isHidden);
   }
   const bubble = nodes.get("bed");
   const bed = world.beds.visuals.get(bubble?.dataset.plot ?? "");

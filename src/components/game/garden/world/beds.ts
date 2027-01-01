@@ -204,7 +204,7 @@ export class Beds {
       bed.popAge += bed.waiting ? 0 : dt;
       if (!isVisible(plot.propertyId)) continue;
       const lamp = plot.plotType === "indoor";
-      const invited = this.inviting.has(plot.id);
+      const invited = this.inviting.has(plot.id) || bed.waiting;
       const beat = invited ? 0.5 + Math.sin(time * 3.4) * 0.5 : 0;
       const hover = (this.hovered === plot.id ? 1.16 : 1) + (invited ? 0.3 + beat * 0.35 : 0);
       this.add(this.batch(lamp ? "lamp" : "sun", () => bedGeometry(lamp), this.still, true), bed.x, 0, bed.z, [1, 1, 1], 0, [0, 1, hover]);
@@ -216,7 +216,7 @@ export class Beds {
         const size = 1 + beat * 0.07;
         this.rings.setMatrixAt(rings++, this.matrix.makeScale(size, 1, size).setPosition(bed.x, 0.2, bed.z));
       }
-      if (invited && !plot.cropId) {
+      if (invited && (!plot.cropId || bed.waiting)) {
         haloAt.setXYZ(halos, bed.x, SOIL_TOP + 0.25, bed.z);
         light.set(INVITE).multiplyScalar(0.55 + beat * 0.5);
         haloColor.setXYZ(halos++, light.r, light.g, light.b);

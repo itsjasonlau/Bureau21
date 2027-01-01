@@ -25,15 +25,20 @@ function sprinklers(dome: DomeSpot, level: number): THREE.BufferGeometry[] {
   ]);
 }
 
-/** A hoop of pink light over each bed. More levels, more hoops. */
+const LAMP_HEIGHT = 2.05;
+const LAMP_LENGTH = 1.9;
+const MAX_LAMP_LEVEL = 5;
+
+/** A bar of pink light behind each bed, where it never hides the plant. More levels light more of the bar. */
 function lamps(dome: DomeSpot, level: number): THREE.BufferGeometry[] {
+  const step = LAMP_LENGTH / MAX_LAMP_LEVEL;
   return dome.beds.flatMap((b) => {
-    const [x, z] = [b.x - dome.x, b.z - dome.z];
-    const back = z - BED_SIZE / 2 - 0.1;
+    const [x, z] = [b.x - dome.x, b.z - dome.z - BED_SIZE / 2 - 0.02];
     return [
-      tube([[x, 0.1, back], [x, 2.2, back - 0.05], [x, 2.72, back + 0.35], [x, 2.78, z - 0.1]], 0.045, { color: WHITE }, 12, 6),
-      ...Array.from({ length: level }, (_, i) => finish(new THREE.TorusGeometry(0.86 - i * 0.26, 0.05, 5, 26).rotateX(Math.PI / 2), { color: "#ff8fd0", glow: 1 }).translate(x, 2.72 + i * 0.07, z)),
-      box(0.05, 0.04, 1.7, { color: WHITE }).translate(x, 2.76, z),
+      ...[-1, 1].map((s) => tube([[x + s * 0.86, 0.3, z - 0.06], [x + s * 0.86, 1.5, z - 0.1], [x + s * 0.8, LAMP_HEIGHT, z + 0.1]], 0.04, { color: WHITE }, 7, 5)),
+      box(LAMP_LENGTH + 0.1, 0.09, 0.24, { color: WHITE }).translate(x, LAMP_HEIGHT + 0.05, z + 0.14),
+      ...Array.from({ length: MAX_LAMP_LEVEL }, (_, i) => box(step - 0.06, 0.1, 0.16, i < level ? { color: "#ff9fd6", glow: 1 } : { color: "#8a8f96" })
+        .translate(x - LAMP_LENGTH / 2 + step * (i + 0.5), LAMP_HEIGHT - 0.03, z + 0.18)),
     ];
   });
 }
@@ -74,11 +79,14 @@ export function fittingsGeometry(dome: DomeSpot, equipment: Readonly<Record<stri
   return parts.length > 0 ? merge(parts) : null;
 }
 
-/** Faint pink cones under the lamps. */
+/** Faint pink light falling from each bar to the soil. */
 export function lampLight(dome: DomeSpot, level: number): THREE.Mesh {
-  const cones = dome.beds.map((b) => {
-    const cone = new THREE.CylinderGeometry(0.82, 1.06, 2.2, 18, 1, true).translate(b.x - dome.x, 1.6, b.z - dome.z);
-    return finish(cone, { color: "#ff8fd0", glow: (_x, y) => (y - 0.5) / 2.2 });
+  const sheets = dome.beds.map((b) => {
+    const sheet = new THREE.CylinderGeometry(0.72, 1.35, 1.55, 4, 1, true).rotateY(Math.PI / 4).translate(0, 1.22, 0);
+    const at = sheet.attributes.position;
+    // The top edge starts at the bar behind the bed and spreads over the soil.
+    for (let i = 0; i < at.count; i++) if (at.getY(i) > 1.2) at.setXYZ(i, Math.sign(at.getX(i)) * LAMP_LENGTH * 0.5, LAMP_HEIGHT - 0.06, -BED_SIZE / 2 + 0.16 + Math.sign(at.getZ(i)) * 0.07);
+    return finish(sheet.translate(b.x - dome.x, 0, b.z - dome.z), { color: "#ff8fd0", glow: (_x, y) => (y - 0.45) / 1.6 });
   });
   const material = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
@@ -86,7 +94,7 @@ export function lampLight(dome: DomeSpot, level: number): THREE.Mesh {
     vertexShader: "attribute vec2 aGlowSway; varying float vFade; void main(){ vFade = aGlowSway.x; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }",
     fragmentShader: "varying float vFade; uniform float uLevel; void main(){ gl_FragColor = vec4(1.0,0.42,0.75, vFade*vFade*uLevel); }",
   });
-  const mesh = new THREE.Mesh(merge(cones), material);
+  const mesh = new THREE.Mesh(merge(sheets), material);
   mesh.renderOrder = 4;
   return mesh;
 }

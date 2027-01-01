@@ -39,7 +39,7 @@ void main() {
   float near = gl_FrontFacing ? 1.0 : 0.0;
   float sheen = smoothstep(0.965, 1.0, dot(dir, normalize(vec3(-0.5, 0.75, -0.42))));
   vec3 tint = mix(vec3(0.55, 0.95, 1.0), vec3(0.28, 0.48, 0.75), uCold);
-  float alpha = ribs * mix(0.5, 0.13, near) + rim * 0.34 + sheen * 0.16 * near + 0.02;
+  float alpha = ribs * mix(0.62, 0.17, near) + rim * 0.5 + sheen * 0.3 * near + 0.03;
   alpha *= mix(1.0, 0.75, uCold);
   gl_FragColor = vec4(tint + vec3(0.9, 0.7, 0.4) * ribs * uFlash, min(alpha + uFlash * (ribs * 0.6 + 0.12), 1.0));
   #include <colorspace_fragment>

@@ -43,11 +43,11 @@ export class Rig {
   framing(dome: DomeSpot, room = 1): { x: number; z: number; distance: number } {
     const half = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
     const tall = this.camera.aspect < 0.9;
-    const across = dome.radius * (tall ? 0.72 : 1.5) * room;
-    const upright = dome.radius * (tall ? 1.0 : 0.94) * room;
+    const across = dome.radius * (tall ? 0.62 : 1.2) * room;
+    const upright = dome.radius * (tall ? 0.8 : 0.76) * room;
     const distance = Math.max(MIN_DISTANCE, across / (half * this.camera.aspect), upright / half);
     // Look a little past the middle, so the glass and the sky above it stay in frame.
-    const ahead = tall ? 0.4 : 1.2;
+    const ahead = tall ? 1.1 : 1.5;
     return { x: dome.x - Math.sin(CAMERA_YAW) * ahead, z: dome.z - Math.cos(CAMERA_YAW) * ahead, distance };
   }
 

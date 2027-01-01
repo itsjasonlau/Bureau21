@@ -16,7 +16,7 @@ export function guideStep(state: HydroponicsGameState, now: number): GuideStep |
 
 export const GUIDE_TEXT: Readonly<Record<GuideStep, string>> = {
   plant: "Tap the glowing bed",
-  watch: "Your first plant grows in about a minute",
+  watch: "Your first plant grows in about a minute. Plant the other beds too",
   pick: "It is ready. Tap it",
   sell: "Tap the shuttle to sell your harvest",
 };

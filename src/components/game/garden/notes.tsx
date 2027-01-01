@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import type { OfflineReport } from "@/lib/hydroponics/engine";
 import { cropDisplayName } from "@/lib/hydroponics/display";
 import type { JournalEntry } from "@/lib/garden/journal";
@@ -9,7 +9,7 @@ import { CropPicture } from "./crop-picture";
 import { Act, money } from "./sheet";
 
 const REFUSAL_MS = 5200;
-const DISCOVERY_MS = 9000;
+const DISCOVERY_MS = 8000;
 const HOUR_MS = 3_600_000;
 const FOOT = "absolute inset-x-0 bottom-[max(1rem,env(safe-area-inset-bottom))] z-20 flex justify-center px-3";
 
@@ -48,16 +48,21 @@ function Card({ children, label }: { children: ReactNode; label: string }) {
 }
 
 export function Discovery({ entry, onRead, onClose }: { entry: JournalEntry; onRead: () => void; onClose: () => void }) {
+  const close = useRef(onClose);
+  useEffect(() => { close.current = onClose; });
   useEffect(() => {
-    const id = setTimeout(onClose, DISCOVERY_MS);
+    const id = setTimeout(() => close.current(), DISCOVERY_MS);
     return () => clearTimeout(id);
-  }, [entry, onClose]);
+  }, [entry]);
   return (
-    <Card label="New notebook page">
-      <p className="text-xs font-semibold text-[#1e6b52]">New page in your notebook</p>
-      <p className="mt-0.5 text-lg font-bold leading-snug">{entry.title}</p>
-      <div className="mt-3 flex gap-2"><Act onClick={onRead}>Read it</Act><Act quiet onClick={onClose}>Later</Act></div>
-    </Card>
+    <div className="pointer-events-none absolute inset-x-0 top-[4.5rem] z-20 flex justify-center px-3 md:top-5">
+      <button type="button" onClick={onRead} className="garden-rise pointer-events-auto flex min-h-11 items-center gap-3 rounded-full bg-[#fdf6e6] py-1.5 pl-2 pr-4 text-left text-[#1f3b33] shadow-[0_10px_30px_rgba(4,20,24,0.4)] transition-transform hover:-translate-y-0.5 active:scale-95 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-[#ffd27a]">
+        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#1e6b52] text-white" aria-hidden="true">
+          <svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round"><path d="M10 5C8 3.6 5.4 3.4 2.5 4v11c2.900-.6 5.500-.4 7.500 1 2-1.400 4.600-1.600 7.500-1V4C14.600 3.400 12 3.600 10 5zM10 5v11" /></svg>
+        </span>
+        <span><span className="block text-xs text-[#4b665b]">New page in your notebook</span><span className="block text-sm font-bold leading-tight">{entry.title}</span></span>
+      </button>
+    </div>
   );
 }
 

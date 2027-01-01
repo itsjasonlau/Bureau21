@@ -51,10 +51,10 @@ export class GardenStage {
   /** Recent milliseconds between drawn frames, for measuring. */
   readonly frameTimes: number[] = [];
 
-  constructor(private readonly canvas: HTMLCanvasElement, private readonly events: StageEvents, options: { calm: boolean }) {
+  constructor(private readonly canvas: HTMLCanvasElement, private readonly events: StageEvents, options: { calm: boolean; pilot: string }) {
     const phone = window.matchMedia("(pointer: coarse)").matches;
     this.ratio = Math.min(window.devicePixelRatio || 1, phone ? 1.6 : 2);
-    this.world = new GardenWorld(canvas, { ...events, onFrame: () => events.onFrame(this.world) }, phone);
+    this.world = new GardenWorld(canvas, { ...events, onFrame: () => events.onFrame(this.world) }, { lowPower: phone, pilot: options.pilot });
     this.calm = options.calm;
     this.world.setCalm(options.calm);
     this.pictures = cropPictures(this.world.renderer);

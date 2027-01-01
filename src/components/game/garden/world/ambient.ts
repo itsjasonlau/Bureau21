@@ -23,6 +23,8 @@ export const SEASON_LOOKS: Readonly<Record<string, SeasonLook>> = {
 };
 export const LAMP_LOOK: SeasonLook = { tint: [1, 1, 1], flowers: "#fff0b0", flake: "#b8ffe0", fall: -0.08, size: 0.08 };
 
+const MOTH_SIZE = 0.6;
+
 const VERTEX = /* glsl */ `
 attribute vec3 aSeed; uniform float uTime, uPixels, uFall, uTop, uRadius, uSize; varying float vA;
 void main() {
@@ -67,7 +69,7 @@ export function moths(dome: DomeSpot): THREE.Mesh {
     const s = [random(), random(), random()];
     for (const side of [-1, 1]) {
       for (const [x, z] of [[0, -0.12], [0.3, -0.2], [0.24, 0.17], [0, -0.12], [0.24, 0.17], [0, 0.1]]) {
-        position.push(x * side, 0, z);
+        position.push(x * side * MOTH_SIZE, 0, z * MOTH_SIZE);
         seed.push(...s);
       }
     }
@@ -87,7 +89,7 @@ export function moths(dome: DomeSpot): THREE.Mesh {
         float side = sign(position.x); float w = abs(position.x);
         vec3 p = vec3(side * w * cos(flap), w * sin(flap), position.z);
         float turn = t * 1.3; p.xz = mat2(cos(turn), -sin(turn), sin(turn), cos(turn)) * p.xz;
-        vTip = w * 3.3; gl_Position = projectionMatrix * modelViewMatrix * vec4(c + p, 1.0);
+        vTip = w * 5.5; gl_Position = projectionMatrix * modelViewMatrix * vec4(c + p, 1.0);
       }`,
     fragmentShader: "varying float vTip; void main(){ gl_FragColor = vec4(mix(vec3(1.0,0.97,0.75), vec3(0.45,0.95,1.0), vTip), 0.92); }",
   }));

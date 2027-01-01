@@ -3,16 +3,20 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { GardenView } from "@/lib/garden/predict";
 import { placeLabels, type LabelNodes } from "./labels";
+import type { LandmarkId } from "./world/landmarks";
 import type { GardenStage, StageEvents } from "./world/stage";
 
 const SEEN_KEY = "garden-seen";
 const QUICK_REVEAL_S = 1.6;
 const OVERVIEW_S = 1.3;
+const VISIT_S = 1.8;
 
 interface StageInput extends Omit<StageEvents, "onFrame"> {
   view: GardenView | null;
   clockOffset: number;
   isSowing: boolean;
+  /** Which of the seven pilots this player is. */
+  pilot: string;
 }
 
 /** Loads the 3D garden after the page is up, and keeps it in step with the save. */
@@ -38,14 +42,14 @@ export function useStage(input: StageInput) {
       ((...args: unknown[]) => (latest.current[name] as (...a: unknown[]) => void)(...args)) as StageEvents[K];
 
     import("./world/stage").then(({ GardenStage: Stage }) => {
-      const { view: current, clockOffset: offset } = latest.current;
+      const { view: current, clockOffset: offset, pilot } = latest.current;
       if (!isCurrent || !current) return;
       made = new Stage(node, {
         onBed: call("onBed"), onSweepPick: call("onSweepPick"), onSweepSow: call("onSweepSow"), onLandmark: call("onLandmark"),
         onNextDome: call("onNextDome"), onYard: call("onYard"), onNothing: call("onNothing"), onLanded: call("onLanded"),
         onPlanted: call("onPlanted"), onRipe: call("onRipe"),
         onFrame: (world) => placeLabels(world, labels),
-      }, { calm });
+      }, { calm, pilot });
       made.sync(current.state, offset);
       const isFirst = window.localStorage.getItem(SEEN_KEY) === null;
       window.localStorage.setItem(SEEN_KEY, "1");
@@ -82,5 +86,11 @@ export function useStage(input: StageInput) {
     stage.wake();
   }, [stage]);
 
-  return { canvas, stage, isReady, hasFailed, labels, pictures: stage?.pictures ?? {}, setInviting, overview };
+  const visit = useCallback((id: LandmarkId) => {
+    if (!stage) return;
+    stage.world.visit(id, VISIT_S);
+    stage.wake();
+  }, [stage]);
+
+  return { canvas, stage, isReady, hasFailed, labels, pictures: stage?.pictures ?? {}, setInviting, overview, visit };
 }

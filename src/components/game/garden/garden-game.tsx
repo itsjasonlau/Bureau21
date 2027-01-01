@@ -25,7 +25,7 @@ const SECOND_MS = 1000;
 const SOUND_KEY = "garden-sound";
 const FIRST_BED = "p1_1";
 
-export function GardenGame({ isDecorPreview }: { isDecorPreview: boolean }) {
+export function GardenGame({ pilot, isDecorPreview }: { pilot: string; isDecorPreview: boolean }) {
   const garden = useGarden();
   const { view, act, refuse, clockOffset } = garden;
   const [panel, setPanel] = useState<Panel | null>(null);
@@ -96,7 +96,7 @@ export function GardenGame({ isDecorPreview }: { isDecorPreview: boolean }) {
   const close = useCallback(() => setPanel(null), []);
 
   const { canvas, ...stage } = useStage({
-    view, clockOffset,
+    view, clockOffset, pilot,
     isSowing: seed !== null,
     onBed: tapBed,
     onSweepPick: pick,
@@ -128,6 +128,10 @@ export function GardenGame({ isDecorPreview }: { isDecorPreview: boolean }) {
     return seed ? view.state.properties.flatMap((p) => p.plots).filter((p) => !p.cropId).map((p) => p.id) : [];
   }, [guide, seed, trayFor, view]);
   useEffect(() => setInviting(inviting), [inviting, setInviting, stage.isReady]);
+
+  // The shuttle stands outside the dome, so bring it into view when it is time to use it.
+  const visit = stage.visit;
+  useEffect(() => { if (guide === "sell") visit("market"); }, [guide, visit]);
 
   const sheetAct = useCallback((action: HydroponicsAction) => {
     if (action.action === "sell") chime("sell");
@@ -176,7 +180,7 @@ export function GardenGame({ isDecorPreview }: { isDecorPreview: boolean }) {
           {guide && !isBusy && !seed && <Hint text={GUIDE_TEXT[guide]} />}
           <GardenSheets panel={shown} view={view} now={now} pictures={stage.pictures} next={next?.propertyId ?? null} act={sheetAct} onBed={tapBed} onClose={close} />
           {garden.away && !isBusy && <AwayNote report={garden.away} onClose={garden.closeAway} />}
-          {found && !isBusy && !garden.away && <Discovery entry={found} onRead={() => { setFound(null); open({ kind: "notebook" }); }} onClose={() => setFound(null)} />}
+          {found && !shown && !garden.away && <Discovery entry={found} onRead={() => { setFound(null); open({ kind: "notebook" }); }} onClose={() => setFound(null)} />}
           {isDecorPreview && stage.isReady && <DecorPreview stage={stage.stage} />}
         </>
       )}

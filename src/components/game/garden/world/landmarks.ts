@@ -43,7 +43,7 @@ export const MARKET: Landmark = { id: "market", label: "Market shuttle", height:
 const MODELS: Record<Exclude<LandmarkId, "market">, () => THREE.BufferGeometry> = {
   store: () => merge([
     cylinder(1.05, 1.15, 0.35, { color: WHITE }, 20).translate(0, 0.3, 0),
-    cylinder(0.98, 0.98, 0.12, { color: TEAL, glow: 0.8 }, 20).translate(0, 0.52, 0),
+    cylinder(0.98, 0.98, 0.12, { color: "#d8b383" }, 20).translate(0, 0.5, 0),
     cylinder(1.0, 1.0, 0.16, { color: WHITE }, 20).translate(0, 2.16, 0),
     finish(new THREE.SphereGeometry(0.98, 18, 7, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.55, 1), { color: RUST }).translate(0, 2.22, 0),
     ball(0.15, { color: "#ffd27a", glow: 1 }, 0).translate(0, 2.84, 0),
