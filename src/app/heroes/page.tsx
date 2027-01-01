@@ -1,13 +1,17 @@
 import { authOptions } from "@/auth";
 import { TopBar } from "@/components/layout/top-bar";
 import { getOrCreatePilotState } from "@/lib/game-state";
-import { HERO_TEMPLATES, PACK_FREE_COOLDOWN_HOURS } from "@/lib/hero-data";
+import { HERO_TEMPLATES } from "@/lib/hero-data";
+import { hktDayStart, isSameHktDay } from "@/lib/hkt";
+import { mechaOffer } from "@/lib/mecha-offer";
 import { prisma } from "@/lib/prisma";
 import { getServerSession } from "next-auth";
 import { Breadcrumb } from "@/components/ui/breadcrumb";
 import { redirect } from "next/navigation";
 import HeroesClient from "@/components/game/heroes-client";
 import { PixelBanner } from "@/components/layout/pixel-banner";
+
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 export default async function HeroesPage() {
   const session = await getServerSession(authOptions);
@@ -26,12 +30,8 @@ export default async function HeroesPage() {
     template: HERO_TEMPLATES.find((t) => t.slug === h.heroSlug) ?? null,
   }));
 
-  const cooldownMs = PACK_FREE_COOLDOWN_HOURS * 60 * 60 * 1000;
-  const lastAt = pilot.lastPackAt?.getTime() ?? 0;
-  const now = new Date().getTime();
-  const elapsed = now - lastAt;
-  const freePackAvailable = elapsed >= cooldownMs;
-  const freePackCooldownMs = freePackAvailable ? 0 : cooldownMs - elapsed;
+  const now = new Date();
+  const msUntilNextOffer = hktDayStart(now).getTime() + DAY_MS - now.getTime();
 
   return (
     <>
@@ -43,7 +43,9 @@ export default async function HeroesPage() {
 
           <HeroesClient
             initialHeroes={heroes}
-            freePackCooldownMs={freePackCooldownMs}
+            offer={mechaOffer(now)}
+            pickedToday={pilot.lastPackAt !== null && isSameHktDay(pilot.lastPackAt, now)}
+            msUntilNextOffer={msUntilNextOffer}
           />
         </div>
       </main>

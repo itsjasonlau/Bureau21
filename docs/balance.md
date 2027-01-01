@@ -30,7 +30,9 @@ The simulator pays credits or XP only. Its 1% level gamble was removed.
 
 The casino (crash, slots, blackjack, dice, coin flip), the Underbelly dice and
 the paid 300 credit mecha pack are gone, with their payout tables and routes.
-The free daily mecha pack stays. Old `CasinoBet` rows are kept untouched.
+The free daily mecha pack is now a choice: three mechas of one rarity a day
+(`src/lib/mecha-offer.ts`), pick one. The rarity shares are the old pack's:
+30 Common, 14 Rare, 5 Epic and 1 Legendary day in every 50. Old `CasinoBet` rows are kept untouched.
 
 ### PvP combat (`src/lib/battle-engine.ts`)
 

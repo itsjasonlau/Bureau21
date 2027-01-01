@@ -2,7 +2,7 @@
 
 import { STAFF_ROLES, STAFF_UNLOCK_TIER, PROPERTIES, STAFF_MAX_SKILL, type StaffRole } from "@/lib/hydroponics/config";
 import type { StaffMember, OwnedProperty, HydroponicsGameState } from "@/lib/hydroponics/types";
-import { generateStaffName, getHireCost, getMaxStaff, calcWagePerHour, getTechEffect } from "@/lib/hydroponics/engine";
+import { generateStaffName, getHireCost, getMaxStaff, calcWagePerHour, getTechEffect, staffOnShift } from "@/lib/hydroponics/engine";
 import { useState } from "react";
 
 interface Props {
@@ -25,6 +25,8 @@ export function StaffPanel({ state, credits, onHire, onFire, onAssign, onClose }
   const canHire = maxTier >= STAFF_UNLOCK_TIER && state.staff.length < maxStaff;
   const hireCost = getHireCost(hireSkill);
   const wageDiscount = getTechEffect(state.techUnlocked, "wageDiscount");
+  const workingIds = new Set(staffOnShift(state.staff, credits, wageDiscount).map((s) => s.id));
+  const isAnyoneResting = workingIds.size < state.staff.length;
 
   return (
     <div className="space-y-4">
@@ -112,6 +114,7 @@ export function StaffPanel({ state, credits, onHire, onFire, onAssign, onClose }
                   <p className="text-[10px] text-slate-500">
                     {roleDef?.label} · Skill {s.skillLevel} · {wage} cr/hr
                   </p>
+                  {!workingIds.has(s.id) && <p className="text-[11px] text-amber-300">Resting until you can pay</p>}
                 </div>
                 <select
                   value={s.assignedPropertyId ?? ""}
@@ -145,6 +148,11 @@ export function StaffPanel({ state, credits, onHire, onFire, onAssign, onClose }
             {state.staff.reduce((s, st) => s + calcWagePerHour(st, wageDiscount), 0)} cr/hr
           </span>
           {wageDiscount > 0 && <span className="text-emerald-500 ml-1">(-{Math.round(wageDiscount * 100)}% discount)</span>}
+          <p className="mt-1 text-slate-400">
+            {isAnyoneResting
+              ? "Resting staff do no work and cost nothing. They start again when you have enough credits for an hour of wages."
+              : "If you run out of credits, staff rest until you can pay them. They never leave and you never owe them."}
+          </p>
         </div>
       )}
     </div>

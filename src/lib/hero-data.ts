@@ -1,5 +1,3 @@
-import { securePick, secureRandom, type Rng } from "./secure-random";
-
 export type HeroBonusType =
   | "atk_pct"
   | "def_pct"
@@ -33,13 +31,6 @@ export interface HeroBonuses {
   xpPct: number;
 }
 
-export const RARITY_WEIGHTS: Record<HeroRarity, number> = {
-  legendary: 2,
-  epic: 10,
-  rare: 28,
-  common: 60,
-};
-
 export const RARITY_DISPLAY: Record<
   HeroRarity,
   { label: string; color: string; border: string; badge: string }
@@ -59,7 +50,8 @@ export const BONUS_LABELS: Record<HeroBonusType, string> = {
   xp_pct:           "XP Gain",
 };
 
-export const PACK_FREE_COOLDOWN_HOURS = 24;
+/** XP for picking a mecha the pilot already has. */
+export const HERO_DUPLICATE_XP = 30;
 export const HERO_MAX_ACTIVE = 3;
 export const HERO_MAX_ROSTER = 15;
 export const HERO_MAX_LEVEL = 20;
@@ -121,23 +113,6 @@ export function computeHeroBonuses(
     }
   }
   return result;
-}
-
-/** Roll a random hero from the pack pool. */
-export function rollHeroPack(rng: Rng = secureRandom): HeroTemplate {
-  const roll = rng() * 100;
-  let rarity: HeroRarity;
-  if (roll < RARITY_WEIGHTS.legendary) {
-    rarity = "legendary";
-  } else if (roll < RARITY_WEIGHTS.legendary + RARITY_WEIGHTS.epic) {
-    rarity = "epic";
-  } else if (roll < RARITY_WEIGHTS.legendary + RARITY_WEIGHTS.epic + RARITY_WEIGHTS.rare) {
-    rarity = "rare";
-  } else {
-    rarity = "common";
-  }
-  const pool = HERO_TEMPLATES.filter((h) => h.rarity === rarity);
-  return securePick(pool, rng);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -309,7 +284,7 @@ export const HERO_TEMPLATES: HeroTemplate[] = [
     soul: "Echo-00",
     hull: "Phantom Frame",
     rarity: "epic",
-    description: "An echo-class AI from a destroyed warship — aggressive and relentless.",
+    description: "An echo-class AI from a destroyed warship, aggressive and relentless.",
     bonusType: "atk_pct",
     bonusBase: 8,
     bonusPerLevel: 0.8,

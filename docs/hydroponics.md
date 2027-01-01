@@ -83,7 +83,7 @@ prisma/schema.prisma — HydroponicsData model (pilotId, gameState JSON)
 ### Offline Progress
 - 24h base cap (extendable via tech)
 - Auto-harvests completed crops, auto-replants if gardener assigned
-- Wages deducted, highest-paid fired first if broke
+- Wages deducted. Staff who cannot be paid rest for that absence: no work, no charge, no debt. They stay hired
 - Market caught up (capped at 200 ticks)
 
 ## Tuning Balance Numbers
