@@ -8,7 +8,7 @@ import { defaultStarterCharacter, starterCharacters } from "@/lib/starter-charac
 import type { Point } from "@/lib/garden/layout";
 import { routeLength, standFor, walkRoute, walkSpeed, type Stand } from "@/lib/garden/path";
 import { ball, block, box, cylinder, finish, merge } from "./geo";
-import { createMaterial } from "./materials";
+import { createMaterial, shared } from "./materials";
 import { MeshoptPlain } from "./meshopt";
 
 const MODEL_URL = "/game/world/pilots/pilot.glb";
@@ -25,6 +25,8 @@ const GROUND = 0.14;
 const WALK_CLIP_SECONDS = 0.8;
 /** A little larger than life, so the player can find themselves on a phone. */
 const PILOT_SCALE = 1.5;
+/** Materials of the cracks, the heart and the lit gear. */
+const GLOWING = /^(skin|glow|gear)-/;
 export type ClipName = "idle" | "walk" | "plant" | "water" | "harvest" | "cheer";
 
 export interface Job { plotId: string; clip: ClipName; onDone: () => void }
@@ -76,7 +78,7 @@ function addRimLight(material: THREE.Material): void {
   material.onBeforeCompile = (shader) => {
     shader.fragmentShader = shader.fragmentShader.replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
       float edge = pow(1.0 - abs(dot(normalize(vNormal), normalize(vViewPosition))), 3.0);
-      totalEmissiveRadiance += vec3(0.45, 1.0, 0.94) * edge * 0.4 + diffuseColor.rgb * 0.9 + vec3(0.035, 0.05, 0.06);`);
+      totalEmissiveRadiance += vec3(0.45, 1.0, 0.94) * edge * 0.4 + diffuseColor.rgb * 0.45 + vec3(0.02, 0.03, 0.035);`);
   };
   material.customProgramCacheKey = () => "pilot-rim";
 }
@@ -101,6 +103,16 @@ function animated(scene: THREE.Object3D, clips: THREE.AnimationClip[]): Body {
     o.frustumCulled = false;
     for (const material of [o.material].flat() as THREE.Material[]) addRimLight(material);
   });
+  const lights = new Map<THREE.MeshStandardMaterial, number>();
+  scene.traverse((o) => {
+    if (!(o instanceof THREE.Mesh)) return;
+    for (const m of [o.material].flat() as THREE.MeshStandardMaterial[]) if (GLOWING.test(m.name)) lights.set(m, m.emissiveIntensity);
+  });
+  const update = (dt: number) => {
+    mixer.update(dt);
+    const beat = 1 + 0.15 * shared.uWind.value * Math.sin(shared.uTime.value * 2.2);
+    lights.forEach((base, m) => { m.emissiveIntensity = base * beat; });
+  };
   let playing: THREE.AnimationAction | undefined;
   const play = (name: ClipName, seconds?: number) => {
     const next = actions.get(name) ?? actions.get("idle");
@@ -124,7 +136,7 @@ function animated(scene: THREE.Object3D, clips: THREE.AnimationClip[]): Body {
       }
     });
   };
-  return { root: scene, play, update: (dt) => mixer.update(dt), dispose };
+  return { root: scene, play, update, dispose };
 }
 
 export class Pilot {

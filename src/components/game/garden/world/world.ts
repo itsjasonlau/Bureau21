@@ -114,6 +114,11 @@ export class GardenWorld {
     shared.uWind.value = calm ? 0 : 1;
   }
 
+  /** For things that are not part of the save, such as the decoration preview. */
+  addExtra(group: THREE.Group): void { this.scene.add(group); }
+  removeExtra(group: THREE.Group): void { this.scene.remove(group); }
+  refreshShadows(): void { this.sun.refresh(); }
+
   /** Every dome on screen, owned first, then the next one for sale. */
   shownDomes(): DomeSpot[] {
     return [...this.domes.values()].map((d) => d.dome);
@@ -225,7 +230,7 @@ export class GardenWorld {
   }
 
   /** The newest dome: the pilot starts there, and so does the camera. */
-  private get homeId(): string { return this.state?.properties.at(-1)?.id ?? DOMES[0].propertyId; }
+  get homeId(): string { return this.state?.properties.at(-1)?.id ?? DOMES[0].propertyId; }
 
   /** Opens wide with the glass and the planet in view, then drifts in. */
   reveal(seconds = INTRO_SECONDS): void {

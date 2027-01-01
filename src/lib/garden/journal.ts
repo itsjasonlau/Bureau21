@@ -35,7 +35,7 @@ function hasPickedPremium(s: HydroponicsGameState): boolean {
 export const JOURNAL: readonly JournalEntry[] = [
   {
     id: "thirsty-seeds", title: "A seed wakes up by drinking",
-    fact: "A dry seed swells as it soaks up water, until its coat splits and the first root pushes out. Drown it and it fails, because it needs oxygen too.",
+    fact: "A dry seed swells as it soaks up water, until its coat splits and the first root pushes out. Most seeds fail if they are drowned, because they need oxygen too.",
     garden: "Every bed here starts the same way: seed in, water on, sprout up.",
     hint: "Plant your first seed.",
     source: { name: "University of Minnesota", url: "https://open.lib.umn.edu/horticulture/chapter/9-2-seed-physiology/" },
@@ -70,13 +70,13 @@ export const JOURNAL: readonly JournalEntry[] = [
     fact: "Roots pull water in, it travels up the stem, and it leaves as vapour through tiny holes in the leaves called stomata.",
     garden: "Each sprinkler level cuts growing time by 5% in its dome.",
     hint: "Fit sprinklers in any dome.",
-    source: { name: "US Geological Survey", url: "https://www.usgs.gov/water-science-school/science/evapotranspiration-and-water-cycle" },
+    source: { name: "NOAA", url: "https://www.noaa.gov/education/resource-collections/freshwater/water-cycle" },
     isFound: (s) => hasEquipment(s, "irrigation"),
   },
   {
     id: "pink-light", title: "Why space gardens glow pink",
     fact: "Leaves bounce back green light and soak up more red and blue. NASA tunes its plant lamps to red and blue, so the chamber glows pink.",
-    garden: "Each grow lamp level improves your odds of a high quality harvest.",
+    garden: "In lamp beds, each grow lamp level improves the odds of a high quality harvest.",
     hint: "Fit grow lamps in any dome.",
     source: { name: "NASA", url: "https://www.nasa.gov/content/growing-plants-in-space" },
     isFound: (s) => hasEquipment(s, "grow_lights"),
@@ -122,8 +122,8 @@ export const JOURNAL: readonly JournalEntry[] = [
     isFound: (s) => hasGrown(s, "coca"),
   },
   {
-    id: "golden-angle", title: "The sunflower's favourite angle",
-    fact: "Measure the turn from one sunflower seed to the next and you get about 137.5 degrees. It packs them into spirals. Why plants settle on it is still argued about.",
+    id: "golden-angle", title: "The angle most plants agree on",
+    fact: "Look down on a growing tip. In most plants each new leaf starts about 137.5 degrees round from the last one. Why plants settled on that angle is still argued about.",
     garden: "Look down on an Emberbloom. Its petals are set at that angle.",
     hint: "Pick an Emberbloom.",
     source: { name: "Scientific Reports", url: "https://www.nature.com/articles/srep15358" },
