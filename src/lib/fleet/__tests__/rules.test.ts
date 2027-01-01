@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { DOCK_UPGRADES, LAND, NO_SHIPS, YARD } from "@/lib/fleet/config";
 import {
   accrueCapacity, capacityPerDay, dockTonsAt, dockUpgradeFrom, piratesGoFirst, activeDefenceHour, addShips, battleTimeFor, isEmpty, landConditions, launchBlock, mineOreReady, nextDefenceSlot,
-  carriedPirateAttack, keepPirateDay, nextPirateAttack, orderCost, pickBesieger, pirateAttackTons, pirateFleet, sizeBand, subtractShips, tonsOf,
+  arePiratesCarried, carriedPirateAttack, keepPirateDay, nextPirateAttack, orderCost, pickBesieger, pirateAttackTons, pirateFleet, sizeBand, subtractShips, tonsOf,
   type LandTenure, type YardClock,
 } from "@/lib/fleet/rules";
 import { hktHour } from "@/lib/hkt";
@@ -242,6 +242,17 @@ describe("pirate attacks", () => {
 
   it("come at the land's usual strength when nobody is there", () => {
     expect(pirateAttackTons(0, 300)).toBe(300);
+  });
+
+  it("count as carried over only when they come sooner than a week after the capture", () => {
+    const taken = hkt(1, "20:00");
+    expect(arePiratesCarried(taken, hkt(2, "20:00"))).toBe(true);
+    expect(arePiratesCarried(taken, hkt(7, "20:00"))).toBe(true);
+    expect(arePiratesCarried(taken, hkt(8, "20:00"))).toBe(false);
+    // A new defence hour moves them within their day. They are still not carried over.
+    const moved = keepPirateDay(hours(20, 3, hkt(5, "00:00")), nextPirateAttack({ ...hours(20), protectedUntil: null }, taken, taken), hkt(2, "00:00"));
+    expect(moved).toEqual(hkt(8, "03:00"));
+    expect(arePiratesCarried(taken, moved)).toBe(false);
   });
 
   it("fight before a smaller siege, and after an equal or bigger one", () => {

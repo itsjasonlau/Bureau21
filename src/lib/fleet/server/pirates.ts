@@ -7,15 +7,16 @@ import { holdingSpec } from "@/lib/fleet/server/holdings";
 import { flyBack, passOver } from "@/lib/fleet/server/moves";
 import { returnToPirates } from "@/lib/fleet/server/ownership";
 import { besiegersDue, garrisonOf, piratesDue, type Site, type SiteFleet } from "@/lib/fleet/server/site";
-import { nextDefenceSlot, nextPirateAttack, pirateAttackTons, pirateFleet, piratesGoFirst } from "@/lib/fleet/rules";
+import { arePiratesCarried, nextDefenceSlot, nextPirateAttack, pirateAttackTons, pirateFleet, piratesGoFirst } from "@/lib/fleet/rules";
 
 export const piratesComing = (holdingKey: string, garrisonTons: number): number =>
   pirateAttackTons(garrisonTons, holdingSpec(holdingKey).pirateTons);
 
-/** Are pirates due at `at` too, with a larger force than the besieger whose turn it is? */
+/** Are pirates due at `at` too, and either carried over from an earlier owner or larger than the besieger whose turn it is? */
 export function piratesFightFirst(site: Site, besieger: SiteFleet, at: Date): boolean {
   const due = piratesDue(site.holding);
   if (!due || due > at) return false;
+  if (site.holding.capturedAt && arePiratesCarried(site.holding.capturedAt, due)) return true;
   return piratesGoFirst(piratesComing(site.holding.key, garrisonOf(site)?.tons ?? 0), besieger.tons);
 }
 

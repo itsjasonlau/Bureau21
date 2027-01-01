@@ -23,6 +23,11 @@ const TIMING: Record<FleetStatus, [caption: string, doneCaption: string]> = {
   garrison: ["", ""],
 };
 
+const WAITING: Record<NonNullable<FleetView["waitedFor"]>, string> = {
+  pirates: "Pirates attacked first, so your fleet waits for the next battle. You can call it home.",
+  fleet: "Another fleet fought first, so yours waits for the next battle. You can call it home.",
+};
+
 function FleetTiming({ fleet }: { fleet: FleetView }) {
   const nowMs = useServerNow();
   const due = fleet.status === "returning" ? fleet.returnsAt : fleet.status === "sieging" ? fleet.battleAt : fleet.arrivesAt;
@@ -55,6 +60,9 @@ function FleetRow({ fleet, place, send }: { fleet: FleetView; place: string; sen
             </p>
           </div>
         </div>
+        {fleet.waitedFor && fleet.canRecall ? (
+          <p className="pl-14 text-[13px] leading-relaxed text-ink-muted">{WAITING[fleet.waitedFor]}</p>
+        ) : null}
         <div className="flex items-center justify-between gap-4 pl-14">
           <FleetTiming fleet={fleet} />
           {fleet.canRecall ? (

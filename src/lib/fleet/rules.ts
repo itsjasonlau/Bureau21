@@ -1,7 +1,7 @@
 import { DOCK_UPGRADES, LAND, NO_SHIPS, PIRATE_ATTACK, SHIPS, YARD } from "@/lib/fleet/config";
 import { seededRandom } from "@/lib/fleet/random";
 import { SHIP_KEYS, type LandCondition, type ShipCounts, type ShipKey, type SizeBand } from "@/lib/fleet/types";
-import { hktDayStart, hktHour, isSameHktDay } from "@/lib/hkt";
+import { hktDayNumber, hktDayStart, hktHour, isSameHktDay } from "@/lib/hkt";
 
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
@@ -166,6 +166,14 @@ export function pirateAttackTons(garrisonTons: number, landTons: number): number
   const wanted = Math.max(garrisonTons * PIRATE_ATTACK.GARRISON_SHARE, landTons * PIRATE_ATTACK.LAND_SHARE);
   return Math.min(LAND.BATTLE_LIMIT_TONS, Math.floor(wanted));
 }
+
+/**
+ * Did these pirates come with land taken from another player? Otherwise they
+ * come a week after the capture at the soonest. Compared by day, because a new
+ * defence hour can move them within theirs.
+ */
+export const arePiratesCarried = (capturedAt: Date, attackAt: Date): boolean =>
+  hktDayNumber(attackAt) < hktDayNumber(new Date(capturedAt.getTime() + PIRATE_ATTACK.EVERY_MS));
 
 /** When a siege and pirates are due in the same hour the larger force fights. A tie goes to the pilot. */
 export const piratesGoFirst = (pirateTons: number, besiegerTons: number): boolean => pirateTons > besiegerTons;
