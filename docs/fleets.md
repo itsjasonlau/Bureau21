@@ -13,7 +13,7 @@ Swarm beats Lance, Lance beats Screen, Screen beats Swarm. 1 alloy builds 10 ton
 - Dock space counts every ship a pilot has: docked, being built, and away.
 
 ## Pirate raids
-Ships go out from the station and the battle settles at once. Losses are permanent. Three raids per HKT day. A win pays credits and a little ore. Winning one raid is required before taking land.
+Ships go out from the station and the battle settles at once. Losses are permanent. Three raids per HKT day, at most 3,000 tons each. A win pays credits and a little ore. Winning one raid is required before taking land.
 
 ## Land
 - 12 holdings in 4 inner sectors, each 1 hour away. Pirates hold all of them at first.

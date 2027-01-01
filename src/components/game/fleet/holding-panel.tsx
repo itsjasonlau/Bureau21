@@ -52,7 +52,7 @@ function LandRules({ blockedReason }: { blockedReason: string | null }) {
         <li>
           <strong className="block text-ink">After a battle</strong>
           Land that changes hands is protected for {DAY_HOURS(LAND.PROTECTION_MS)} hours, or{" "}
-          {DAY_HOURS(LAND.PROTECTION_UNDEFENDED_MS)} if nobody defended it.
+          {DAY_HOURS(LAND.PROTECTION_UNDEFENDED_MS)} if it was barely defended.
         </li>
       </ol>
     </Panel>

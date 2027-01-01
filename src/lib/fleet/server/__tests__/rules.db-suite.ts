@@ -44,7 +44,7 @@ describe.skipIf(!hasTestDb)("fleet rules (real Postgres)", { timeout: 60_000 }, 
 
   it("pays a raid, repeats it for the same key, and stops after three until midnight in Hong Kong", async () => {
     const pilot = await makePilot({ ore: 0, credits: 0, ships: { inspector: 200 } });
-    const order = { tier: "picket" as const, ships: ships({ inspector: 200 }), requestKey: key() };
+    const order = { tier: "picket" as const, ships: ships({ inspector: 150 }), requestKey: key() };
     const first = await raid(pilot, order);
     expect((await raid(pilot, order)).id).toBe(first.id);
     await raid(pilot, { ...order, ships: ships({ inspector: 50 }), requestKey: key() });
@@ -67,14 +67,14 @@ describe.skipIf(!hasTestDb)("fleet rules (real Postgres)", { timeout: 60_000 }, 
     expect(await openFleetState(pilot)).toMatchObject({ raidsLeft: 2, landBlockedReason: expect.any(String) });
     await expect(launch(pilot, { ...attack, requestKey: key() })).rejects.toMatchObject({ status: 403 });
 
-    expect((await go(200, "picket")).winner).toBe("attacker");
+    expect((await go(150, "picket")).winner).toBe("attacker");
     expect(await openFleetState(pilot)).toMatchObject({ raidsLeft: 1, landBlockedReason: null });
     await launch(pilot, { ...attack, requestKey: key() });
   });
 
   it("caps raid pay at the largest stored number", async () => {
     const pilot = await makePilot({ credits: INT32_MAX - 5, ore: INT32_MAX - 1, alloy: INT32_MAX, ships: { inspector: 200 } });
-    const battle = await raid(pilot, { tier: "flotilla", ships: ships({ inspector: 200 }), requestKey: key() });
+    const battle = await raid(pilot, { tier: "flotilla", ships: ships({ inspector: 150 }), requestKey: key() });
     expect(battle).toMatchObject({ credits: 5, ore: 1, attackerAlloy: 0 });
   });
 

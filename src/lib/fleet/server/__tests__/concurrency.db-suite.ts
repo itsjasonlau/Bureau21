@@ -32,6 +32,14 @@ describe.skipIf(!hasTestDb)("fleet commands in parallel (real Postgres)", { time
   afterEach(expectLedgerBalances);
   afterAll(() => prisma.$disconnect());
 
+  it("refuses a raid over the tonnage limit without using up a raid", async () => {
+    const pilot = await makePilot({ ships: { inspector: 200 } });
+    const tooBig = raid(pilot, { tier: "picket", ships: ships({ inspector: 151 }), requestKey: key() });
+    await expect(tooBig).rejects.toThrow("at most 3,000 tons");
+    await raid(pilot, { tier: "picket", ships: ships({ inspector: 150 }), requestKey: key() });
+    expect(await prisma.shipyard.findUnique({ where: { pilotId: pilot.pilotId } })).toMatchObject({ raidsToday: 1 });
+  });
+
   it("gives one result when 50 requests settle the same battle", async () => {
     const [owner, attacker, bystander] = [await makePilot(), await makePilot(), await makePilot()];
     await giveHolding(owner, "tithe-mine", { clerk: 100 });

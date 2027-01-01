@@ -2,7 +2,7 @@ import { randomUUID } from "crypto";
 import type { FleetBattle, Prisma } from "@prisma/client";
 import { EconomyError } from "@/lib/economy";
 import { resolveBattle, salvage } from "@/lib/fleet/battle";
-import { BATTLE, RAIDS, RAIDS_PER_DAY } from "@/lib/fleet/config";
+import { BATTLE, LAND, RAIDS, RAIDS_PER_DAY } from "@/lib/fleet/config";
 import { yardCommand, type CommandContext, type Commander } from "@/lib/fleet/server/command";
 import { RaceLostError } from "@/lib/fleet/server/db";
 import { PIRATES } from "@/lib/fleet/server/holdings";
@@ -10,7 +10,7 @@ import { newSeed } from "@/lib/fleet/server/invasion";
 import {
   findRequest, grantRewards, grantSalvage, recordShips, rememberRequest, takeFromHangar, toCounts,
 } from "@/lib/fleet/server/store";
-import { isEmpty, pirateFleet, subtractShips } from "@/lib/fleet/rules";
+import { isEmpty, pirateFleet, subtractShips, tonsOf } from "@/lib/fleet/rules";
 import type { RaidTier, ShipCounts } from "@/lib/fleet/types";
 import { isSameHktDay } from "@/lib/hkt";
 
@@ -65,6 +65,9 @@ export function raid(
     const earlier = await findRequest(tx, pilotId, "raid", input.requestKey);
     if (earlier) return tx.fleetBattle.findUniqueOrThrow({ where: { id: earlier } });
     if (isEmpty(input.ships)) throw new EconomyError("Choose some ships to send.");
+    if (tonsOf(input.ships) > LAND.BATTLE_LIMIT_TONS) {
+      throw new EconomyError(`A raid can have at most ${LAND.BATTLE_LIMIT_TONS.toLocaleString("en-US")} tons of ships.`);
+    }
     const hangar = toCounts(await tx.hangarStack.findMany({ where: { pilotId } }));
     if (!subtractShips(hangar, input.ships)) throw new EconomyError("You do not have those ships docked.");
 
