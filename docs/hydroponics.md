@@ -84,6 +84,8 @@ prisma/schema.prisma — HydroponicsData model (pilotId, gameState JSON)
 - 24h base cap (extendable via tech)
 - Auto-harvests completed crops, auto-replants if gardener assigned
 - Wages deducted. Staff who cannot be paid rest for that absence: no work, no charge, no debt. They stay hired
+- While playing, a botanist only helps if the balance covers an hour of wages
+- Known gap: wages are only charged for time away. Time spent playing is free, and very short gaps round down to 0, so a pilot who banks every credit before leaving keeps staff unpaid while playing. Charging for active play is a balance decision, left open
 - Market caught up (capped at 200 ticks)
 
 ## Tuning Balance Numbers
