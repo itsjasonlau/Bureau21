@@ -78,10 +78,14 @@ export async function POST(req: Request) {
     }
   }
 
-  const updated = await prisma.playerHero.update({
-    where: { id: parsed.data.heroId },
+  // Scoped to the pilot; no row means the hero was released in the meantime.
+  const [updated] = await prisma.playerHero.updateManyAndReturn({
+    where: { id: parsed.data.heroId, pilotId: pilot.id },
     data: { active: parsed.data.active },
   });
+  if (!updated) {
+    return NextResponse.json({ error: "Hero not found" }, { status: 404 });
+  }
 
   return NextResponse.json({
     hero: { ...updated, createdAt: updated.createdAt.toISOString() },

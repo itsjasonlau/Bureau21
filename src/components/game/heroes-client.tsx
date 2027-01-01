@@ -4,6 +4,7 @@ import {
   BONUS_LABELS,
   HERO_MAX_ACTIVE,
   HERO_MAX_LEVEL,
+  HERO_MAX_ROSTER,
   HERO_TEMPLATES,
   PACK_CREDIT_COST,
   PACK_FREE_COOLDOWN_HOURS,
@@ -90,11 +91,14 @@ const RARITY_ODDS = { common: "60%", rare: "28%", epic: "10%", legendary: "2%" }
 function HeroCard({
   record,
   onToggle,
+  onRelease,
   activeCount,
   toggling,
 }: {
   record: HeroRecord;
   onToggle: (id: string, active: boolean) => void;
+  /** Only given for reserve mechas: an active one must be deactivated first. */
+  onRelease?: (record: HeroRecord, name: string) => void;
   activeCount: number;
   toggling: string | null;
 }) {
@@ -151,6 +155,18 @@ function HeroCard({
       >
         {isToggling ? "…" : record.active ? "Deactivate" : activeCount >= HERO_MAX_ACTIVE ? "Squad Full" : "Activate"}
       </ActionButton>
+      {onRelease && (
+        <ActionButton
+          onClick={() => onRelease(record, template.name)}
+          disabled={isToggling}
+          variant="danger"
+          size="sm"
+          block
+          aria-label={`Release ${template.name}`}
+        >
+          Release
+        </ActionButton>
+      )}
     </article>
   );
 }
@@ -228,6 +244,7 @@ export default function HeroesClient({
   const [ripError, setRipError] = useState<string | null>(null);
   const [toggling, setToggling] = useState<string | null>(null);
   const [toggleError, setToggleError] = useState<string | null>(null);
+  const [releaseError, setReleaseError] = useState<string | null>(null);
   const [packUsed, setPackUsed] = useState(!freePackAvailable);
   const cooldownMs = useCooldownTimer(packUsed ? freePackCooldownMs : 0);
 
@@ -287,6 +304,29 @@ export default function HeroesClient({
       setHeroes((prev) => prev.map((h) => (h.id === heroId ? updated : h)));
     } catch {
       setToggleError("Connection error.");
+    } finally {
+      setToggling(null);
+    }
+  }, []);
+
+  const releaseHero = useCallback(async (record: HeroRecord, name: string) => {
+    if (!confirm(`Release ${name} (level ${record.level})? It leaves your roster for good, along with its level and XP.`)) return;
+    setToggling(record.id);
+    setReleaseError(null);
+    try {
+      const res = await fetch("/api/game/heroes/release", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ heroId: record.id }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setReleaseError(data.error ?? "Could not release this mecha.");
+        return;
+      }
+      setHeroes((prev) => prev.filter((h) => h.id !== record.id));
+    } catch {
+      setReleaseError("Connection error. Reload the page to check your roster.");
     } finally {
       setToggling(null);
     }
@@ -401,13 +441,22 @@ export default function HeroesClient({
       {/* ── Full Roster ─────────────────────────────────────────────── */}
       {inactiveHeroes.length > 0 && (
         <section aria-labelledby="reserve-title" className="space-y-3">
-          <SectionHeader id="reserve-title" level={2} eyebrow="Hangar" title={`Roster — Reserve (${inactiveHeroes.length})`} />
+          <SectionHeader id="reserve-title" level={2} eyebrow="Hangar" title={`Reserve Roster (${inactiveHeroes.length})`} />
+          {heroes.length >= HERO_MAX_ROSTER && (
+            <p className="text-[12px] text-warning">
+              Your roster is full ({heroes.length}/{HERO_MAX_ROSTER}). Release a reserve mecha to make room for a new one.
+            </p>
+          )}
+          {releaseError && (
+            <p role="alert" className="text-[12px] text-danger">{releaseError}</p>
+          )}
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {inactiveHeroes.map((hero) => (
               <HeroCard
                 key={hero.id}
                 record={hero}
                 onToggle={toggleActive}
+                onRelease={releaseHero}
                 activeCount={activeHeroes.length}
                 toggling={toggling}
               />
