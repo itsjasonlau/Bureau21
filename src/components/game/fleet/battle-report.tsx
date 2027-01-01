@@ -106,6 +106,7 @@ function Gains({ report }: { report: BattleReportView }) {
   const reward = [
     report.creditsGained > 0 ? `${formatNumber(report.creditsGained)} credits` : null,
     report.oreGained > 0 ? `${formatNumber(report.oreGained)} ore` : null,
+    report.alloyGained ? `${formatNumber(report.alloyGained)} alloy` : null,
   ].filter(Boolean);
   if (reward.length === 0 && report.alloyRecovered === 0) {
     return <p className="text-[13px] text-ink-muted">You brought nothing back.</p>;

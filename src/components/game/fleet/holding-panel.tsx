@@ -14,7 +14,7 @@ import type { FleetLink } from "@/components/game/fleet/use-fleet";
 import { Panel } from "@/components/ui/panel";
 import { LAND, YARD } from "@/lib/fleet/config";
 import type { FleetState, HoldingKind, HoldingView } from "@/lib/fleet/types";
-import { formatDuration, formatHour, formatTons } from "@/lib/fleet-view/format";
+import { formatDuration, formatHour, formatMoment, formatTons } from "@/lib/fleet-view/format";
 import { holdingStatus, type HoldingStatus } from "@/lib/fleet-view/holding-status";
 import { landLimitAdvice } from "@/lib/fleet-view/preview";
 
@@ -43,12 +43,40 @@ function Fact({ label, isWide, children }: { label: string; isWide?: boolean; ch
   );
 }
 
+const GARRISON_LABEL: Record<NonNullable<HoldingView["garrisonSize"]>, string> = {
+  none: "None",
+  small: "Small",
+  medium: "Medium",
+  large: "Large",
+};
+
+/** What can be seen of another pilot's land before sending a fleet. */
+function ScoutedFacts({ holding }: { holding: HoldingView }) {
+  const { garrisonSize, rivalFleets } = holding;
+  if (!holding.owner || holding.owner.isYou) return null;
+  return (
+    <>
+      {garrisonSize ? <Fact label="Garrison">{GARRISON_LABEL[garrisonSize]}</Fact> : null}
+      {typeof rivalFleets === "number" ? (
+        <Fact label="Other attackers">{rivalFleets === 0 ? "None" : `${rivalFleets} ${rivalFleets === 1 ? "fleet" : "fleets"}`}</Fact>
+      ) : null}
+    </>
+  );
+}
+
 function HoldingFacts({ holding, status }: { holding: HoldingView; status: HoldingStatus }) {
+  const nowMs = useServerNow();
   return (
     <dl className="mt-4 grid grid-cols-2 gap-x-5 gap-y-3 border-y border-edge py-4">
       <Fact label="Held by" isWide={holding.owner !== null && !holding.owner.isYou}>{holding.owner?.isYou ? "You" : status.holderLabel}</Fact>
       {holding.pirateTons !== null ? <Fact label="Pirate strength">{formatTons(holding.pirateTons)}</Fact> : null}
       {holding.owner && !holding.owner.isYou ? <Fact label="Defence hour">{formatHour(holding.defenceHour)} HKT</Fact> : null}
+      <ScoutedFacts holding={holding} />
+      {holding.nextPirateAttackAt ? (
+        <Fact label="Pirates attack next" isWide>
+          {formatMoment(Date.parse(holding.nextPirateAttackAt), nowMs)}
+        </Fact>
+      ) : null}
       <Fact label="Travel time">{formatDuration(holding.travelSeconds * 1000)}</Fact>
       {status.isSafe && holding.protectedUntil ? (
         <Fact label="Protected for">
@@ -167,6 +195,7 @@ export function HoldingPanel({ state, holding, visit, send, onSelect }: HoldingP
       <PlaceHeader holding={holding} headingRef={headingRef} />
       <div className="p-5 sm:p-6">
         <p className="text-[15px] font-semibold leading-snug text-ink">{KIND_BENEFIT[holding.kind]}</p>
+        <p className="mt-1 text-[13px] text-ink-muted">Every place also adds {YARD.CAPACITY_PER_HOLDING_PER_DAY} a day to yard capacity.</p>
         <HoldingFacts holding={holding} status={status} />
         {status.attacks.length > 0 ? <IncomingList attacks={status.attacks} holdings={state.holdings} className="mt-4" /> : null}
         <div className="mt-5">

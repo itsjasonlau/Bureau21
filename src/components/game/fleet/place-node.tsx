@@ -45,7 +45,7 @@ function PlaceText({ name, status }: { name: string; status: HoldingStatus }) {
       {isAttacked ? (
         <span className="mt-0.5 inline-flex items-center gap-1 whitespace-nowrap text-[12px] font-semibold text-danger">
           <AlarmMark className="h-3 w-3 shrink-0" />
-          Under attack
+          {status.attacks.every((attack) => attack.isPirates) ? "Pirates coming" : "Under attack"}
         </span>
       ) : (
         <span className={`mt-0.5 block max-w-full truncate text-[12px] font-medium ${HOLDER_TEXT[status.holder]}`}>{status.holderLabel}</span>

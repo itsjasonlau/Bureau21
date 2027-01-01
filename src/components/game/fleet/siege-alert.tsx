@@ -11,6 +11,7 @@ interface Alert {
   place: string;
   battleAt: string;
   others: number;
+  isPirates: boolean;
   offsetMs: number;
 }
 
@@ -21,6 +22,7 @@ function toAlert(state: FleetState): Alert | null {
     place: state.holdings.find((holding) => holding.key === first.holdingKey)?.name ?? "Your land",
     battleAt: first.battleAt,
     others: rest.length,
+    isPirates: first.isPirates ?? false,
     offsetMs: Date.parse(state.now) - Date.now(),
   };
 }
@@ -76,7 +78,7 @@ export function SiegeAlert() {
         className="ui-panel ui-panel--danger mx-auto mb-3 flex min-h-[44px] w-full max-w-7xl flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5 text-[13px] text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
       >
         <AlarmMark className="h-4 w-4 shrink-0 text-danger" />
-        <span className="font-semibold">{alert.place} is under attack.</span>
+        <span className="font-semibold">{alert.isPirates ? `Pirates are coming for ${alert.place}.` : `${alert.place} is under attack.`}</span>
         <span className="text-ink-muted">
           <Countdown to={alert.battleAt} lead="Battle in" done="The battle is due now" className="font-semibold tabular-nums text-danger" />
           {alert.others > 0 ? `, and ${alert.others} more coming` : ""}

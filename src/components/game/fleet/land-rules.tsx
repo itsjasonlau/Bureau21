@@ -2,7 +2,7 @@ import { PlaceArt } from "@/components/game/fleet/art";
 import { Disclosure } from "@/components/game/fleet/disclosure";
 import { LandConditions } from "@/components/game/fleet/land-conditions";
 import { ActionButton } from "@/components/ui/action-button";
-import { LAND } from "@/lib/fleet/config";
+import { LAND, PIRATE_ATTACK } from "@/lib/fleet/config";
 import type { FleetState, HoldingView } from "@/lib/fleet/types";
 import { formatTons } from "@/lib/fleet-view/format";
 import { landLimitAdvice } from "@/lib/fleet-view/preview";
@@ -49,6 +49,11 @@ function HowItWorks() {
           <strong className="block text-ink">After a battle</strong>
           Land that changes hands is protected for {inHours(LAND.PROTECTION_MS)} hours, or{" "}
           {inHours(LAND.PROTECTION_UNDEFENDED_MS)} if it was barely defended.
+        </li>
+        <li>
+          <strong className="block text-ink">Keeping it</strong>
+          Pirates attack every place you hold about once every {inHours(PIRATE_ATTACK.EVERY_MS) / 24} days, at its defence hour. Empty
+          land falls to them without a fight.
         </li>
       </ul>
     </Disclosure>

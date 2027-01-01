@@ -35,6 +35,7 @@ function summarizeSide(report: BattleReportView, side: Side): SideSummary {
 
 function headlineFor(report: BattleReportView, won: boolean): string {
   if (report.kind === "raid") return won ? "Raid won" : "Raid lost";
+  if (report.isPirateAttack) return won ? `You held off pirates at ${report.place}` : `Pirates took back ${report.place}`;
   if (report.you === "attacker") return won ? `You took ${report.place}` : `${report.place} held against you`;
   return won ? `You held ${report.place}` : `You lost ${report.place}`;
 }

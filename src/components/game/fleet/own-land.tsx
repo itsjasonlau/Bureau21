@@ -23,6 +23,7 @@ const CHANGE_DAYS = LAND.DEFENCE_HOUR_CHANGE_MS / (24 * 60 * 60 * 1000);
 export function Garrison({ state, holding, send }: OwnLandProps) {
   const [leavingId, setLeavingId] = useState<string | null>(null);
   const { busy, error, run, clearError } = useFleetAction(send);
+  const nowMs = useServerNow();
   const tons = holding.garrison ? tonsOf(holding.garrison) : 0;
   const stationed = state.fleets.find((f) => f.holdingKey === holding.key && f.status === "garrison" && f.canRecall);
 
@@ -41,7 +42,7 @@ export function Garrison({ state, holding, send }: OwnLandProps) {
         </p>
       ) : (
         <p className="mt-1 text-[13px] font-semibold text-danger">
-          No ships are guarding this place. An attacker would take it without a fight.
+          No ships are guarding this place. Pirates or another pilot would take it without a fight.
         </p>
       )}
       {stationed ? (
@@ -62,7 +63,13 @@ export function Garrison({ state, holding, send }: OwnLandProps) {
           <p className="text-ink">
             All {formatTons(tons)} leave {holding.name}.
           </p>
-          <p>Until you send more ships, nobody guards it. An attacker would take it without a fight.</p>
+          <p>
+            <strong className="text-ink">Empty land falls to pirates without a fight.</strong> Until you send more ships, nobody guards it, and
+            another pilot could take it the same way.
+          </p>
+          {holding.nextPirateAttackAt ? (
+            <p>Pirates attack next {formatMoment(Date.parse(holding.nextPirateAttackAt), nowMs)}.</p>
+          ) : null}
         </ConfirmDialog>
       ) : null}
     </div>

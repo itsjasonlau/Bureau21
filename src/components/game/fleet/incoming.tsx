@@ -26,16 +26,16 @@ function AttackRow({ attack, place, onDefend }: { attack: IncomingView; place: s
     <li className="flex flex-col gap-3 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between">
       <div className="min-w-0">
         <p className="break-words text-sm font-semibold text-ink">
-          {attack.attackerName} {attack.status === "sieging" ? "is besieging" : "is flying to"} {place}
+          {attack.isPirates ? "Pirates are coming for" : `${attack.attackerName} ${attack.status === "sieging" ? "is besieging" : "is flying to"}`} {place}
         </p>
         <p className="mt-0.5 text-[13px] leading-relaxed text-ink-muted">
           {SIZE_LABEL[attack.size]}.{" "}
-          {attack.status === "travelling" ? (
+          {attack.status === "travelling" && !attack.isPirates ? (
             <>
               <Countdown to={attack.arrivesAt} lead="Arrives in" done="Arriving now" className="tabular-nums text-ink" />.{" "}
             </>
           ) : null}
-          Battle {formatMoment(Date.parse(attack.battleAt), nowMs)}.
+          {attack.isPirates ? "They attack" : "Battle"} {formatMoment(Date.parse(attack.battleAt), nowMs)}.
         </p>
       </div>
       <div className="flex shrink-0 items-center justify-between gap-4">
@@ -76,7 +76,7 @@ export function IncomingAlert({ attacks, holdings, onDefend }: Omit<IncomingList
     <section aria-labelledby="incoming-title" className="ui-panel ui-panel--danger p-4 sm:p-5">
       <h2 id="incoming-title" className="mb-3 flex items-center gap-2 font-display text-sm uppercase tracking-[0.06em] text-danger">
         <AlarmMark className="h-5 w-5 shrink-0" />
-        Your land is under attack
+        {attacks.every((attack) => attack.isPirates) ? "Pirates are coming for your land" : "Your land is under attack"}
       </h2>
       <IncomingList attacks={attacks} holdings={holdings} onDefend={onDefend} />
     </section>

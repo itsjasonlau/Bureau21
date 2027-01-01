@@ -8,14 +8,13 @@ import { ShipPicker } from "@/components/game/fleet/ship-picker";
 import { useFleetAction, type FleetLink } from "@/components/game/fleet/use-fleet";
 import { WeaponTriangle } from "@/components/game/fleet/weapon-triangle";
 import { ActionButton } from "@/components/ui/action-button";
-import { LAND, NO_SHIPS, RAIDS, RAIDS_PER_DAY } from "@/lib/fleet/config";
+import { LAND, NO_SHIPS, RAIDS, RAIDS_PER_DAY, type RaidSpec } from "@/lib/fleet/config";
 import { tonsOf } from "@/lib/fleet/rules";
-import { SHIP_KEYS, type BattleReportView, type FleetState, type RaidTier, type ShipCounts } from "@/lib/fleet/types";
+import { RAID_TIERS, type BattleReportView, type FleetState, type RaidTier, type ShipCounts, type ShipKey } from "@/lib/fleet/types";
 import { describeShips, formatNumber, formatTons } from "@/lib/fleet-view/format";
 import { clampShips, outnumberedText, pickProblem } from "@/lib/fleet-view/preview";
 
 const SURVIVORS = "The rest fly home, win or lose.";
-const TIERS = Object.keys(RAIDS) as RaidTier[];
 
 interface RaidsProps {
   state: FleetState;
@@ -23,22 +22,29 @@ interface RaidsProps {
   onBattle: (report: BattleReportView) => void;
 }
 
-/** One more hull for each step up. Scenery: the real mix is not known before the fight. */
+/** Bigger groups for bigger raids. Scenery: the real mix is not known before the fight. */
+const GROUPS: { ship: ShipKey; at: string }[][] = [
+  [{ ship: "clerk", at: "right-2 top-3 w-3/5" }],
+  [{ ship: "bailiff", at: "right-0 top-0 w-4/5" }, { ship: "clerk", at: "bottom-0 left-0 w-2/5" }],
+  [{ ship: "inspector", at: "right-0 top-0 w-full" }, { ship: "clerk", at: "bottom-0 left-1 w-2/5" }],
+  [{ ship: "inspector", at: "right-0 -top-2 w-full" }, { ship: "bailiff", at: "-bottom-1 left-1 w-3/5" }, { ship: "clerk", at: "bottom-0 right-0 w-2/5" }],
+  [{ ship: "inspector", at: "right-3 -top-3 w-4/5" }, { ship: "inspector", at: "right-0 top-1 w-full" }, { ship: "inspector", at: "-bottom-3 left-0 w-3/4" }],
+];
+
 function PirateGroup({ rank }: { rank: number }) {
-  const drawn = SHIP_KEYS.slice(0, Math.min(SHIP_KEYS.length, rank + 1)).reverse();
   return (
     <span aria-hidden="true" className="relative h-12 w-20 shrink-0">
-      {drawn.map((ship, i) => (
-        <ShipArt
-          key={ship}
-          ship={ship}
-          pirate
-          sizes="128px"
-          className={`absolute h-auto ${["right-0 top-0 w-full", "bottom-0 left-0 w-3/5", "bottom-0 right-1 w-2/5"][i]} ${drawn.length === 1 ? "!w-3/4 !top-2" : ""}`}
-        />
+      {GROUPS[Math.min(rank, GROUPS.length - 1)].map(({ ship, at }) => (
+        <ShipArt key={at} ship={ship} pirate sizes="128px" className={`absolute h-auto ${at}`} />
       ))}
     </span>
   );
+}
+
+/** "250 credits and 2 ore", with the alloy prize when there is one. */
+function prizeOf({ credits, ore, alloy }: RaidSpec): string {
+  const prizes = [`${formatNumber(credits)} credits`, `${formatNumber(ore)} ore`];
+  return alloy > 0 ? `${prizes.join(", ")} and ${formatNumber(alloy)} alloy` : prizes.join(" and ");
 }
 
 function TierChoice({ tier, rank, checked, onPick }: { tier: RaidTier; rank: number; checked: boolean; onPick: () => void }) {
@@ -55,7 +61,7 @@ function TierChoice({ tier, rank, checked, onPick }: { tier: RaidTier; rank: num
           {raid.name} <span className="whitespace-nowrap tabular-nums text-warning">{formatTons(raid.tons)}</span>
         </span>
         <span className="block text-[12px] text-ink-muted">
-          Win {formatNumber(raid.credits)} credits and {raid.ore} ore
+          Win {prizeOf(raid)}
         </span>
       </span>
       <PirateGroup rank={rank} />
@@ -75,7 +81,7 @@ function TargetPicker({ tier, onPick }: { tier: RaidTier; onPick: (tier: RaidTie
   return (
     <fieldset className="space-y-2">
       <legend className="mb-2 text-[13px] font-semibold text-ink">Target</legend>
-      {TIERS.map((key, rank) => (
+      {RAID_TIERS.map((key, rank) => (
         <TierChoice key={key} tier={key} rank={rank} checked={tier === key} onPick={() => onPick(key)} />
       ))}
     </fieldset>

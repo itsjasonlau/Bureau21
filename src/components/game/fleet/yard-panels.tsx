@@ -107,7 +107,8 @@ export function SmeltPanel({ state, send }: { state: FleetState; send: FleetLink
       </dl>
       <Gauge label="Yard capacity" used={state.capacity} max={state.capacityMax} unit="ready" />
       <p className="text-[12px] leading-relaxed text-ink-muted">
-        Capacity grows by {YARD.CAPACITY_PER_DAY} a day and saves up to {state.capacityMax}.
+        Capacity grows by {state.capacityPerDay ?? YARD.CAPACITY_PER_DAY} a day and saves up to {state.capacityMax}. Each place you hold adds{" "}
+        {YARD.CAPACITY_PER_HOLDING_PER_DAY} a day.
       </p>
       <SmeltForm state={state} send={send} />
     </section>
