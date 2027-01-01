@@ -115,7 +115,7 @@ export async function grantRewards(
 
 /* Request keys: a zero ledger row remembers what a key already did. */
 
-export type RequestKind = "smelt" | "build" | "raid" | "launch";
+export type RequestKind = "smelt" | "build" | "raid" | "launch" | "dock";
 const requestUniqueKey = (pilotId: string, requestKey: string) => `request:${pilotId}:${requestKey}`;
 
 /** What this key already produced, or null the first time. */

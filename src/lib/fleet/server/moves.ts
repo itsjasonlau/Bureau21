@@ -26,6 +26,14 @@ export function turnAround(tx: Db, fleet: Pick<SiteFleet, "id" | "status" | "dep
   return turnHome(tx, fleet, now, now.getTime() - fleet.departedAt.getTime());
 }
 
+/** The fleets sat out a defence hour. Their arrival order stays, and from now on they may leave. */
+export async function passOver(tx: Db, fleets: readonly SiteFleet[], battleAt: Date): Promise<void> {
+  if (fleets.length === 0) return;
+  await tx.fleet.updateMany({
+    where: { id: { in: fleets.map((fleet) => fleet.id) } }, data: { battleAt, passedOver: { increment: 1 } },
+  });
+}
+
 /** Ships join their pilot's garrison, or fly back when it has no room. Returns the garrison as it is now. */
 export async function joinGarrison(
   tx: Db,

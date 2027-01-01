@@ -66,11 +66,12 @@ describe("pilotsInvolved", () => {
 
 describe("land perks and raids", () => {
   it("adds dock space per dock, and the best travel time and price once", () => {
-    expect(perksOf([])).toEqual({
+    expect(perksOf([], 0)).toEqual({
       dockMax: YARD.DOCK_TONS, creditsPerAlloy: YARD.CREDITS_PER_ALLOY, travelMs: LAND.TRAVEL_MS,
     });
-    expect(perksOf(["candle-dock", "forfeit-dock"]).dockMax).toBe(YARD.DOCK_TONS + 2 * YARD.DOCK_BONUS_TONS);
-    expect(perksOf(["wick-relay", "lien-refinery"])).toMatchObject({
+    expect(perksOf(["candle-dock", "forfeit-dock"], 0).dockMax).toBe(YARD.DOCK_TONS + 2 * YARD.DOCK_BONUS_TONS);
+    expect(perksOf(["candle-dock"], 8).dockMax).toBe(31_000);
+    expect(perksOf(["wick-relay", "lien-refinery"], 0)).toMatchObject({
       creditsPerAlloy: YARD.REFINERY_CREDITS_PER_ALLOY, travelMs: LAND.RELAY_TRAVEL_MS,
     });
   });

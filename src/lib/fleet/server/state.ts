@@ -1,5 +1,5 @@
 import { EconomyError, type Db } from "@/lib/economy";
-import { LAND, RAIDS_PER_DAY, YARD } from "@/lib/fleet/config";
+import { DOCK_UPGRADES, LAND, RAIDS_PER_DAY, YARD } from "@/lib/fleet/config";
 import type { Commander } from "@/lib/fleet/server/command";
 import { landSince } from "@/lib/fleet/server/ownership";
 import { ensureYard } from "@/lib/fleet/server/db";
@@ -10,7 +10,7 @@ import { raidsUsedToday } from "@/lib/fleet/server/raid";
 import { settleForRead } from "@/lib/fleet/server/settle";
 import { toCounts } from "@/lib/fleet/server/store";
 import {
-  allHoldings, toFleetView, toHoldingView, toIncomingView, toOrderView, toPirateWarning, toReportView,
+  allHoldings, toDockUpgradeView, toFleetView, toHoldingView, toIncomingView, toOrderView, toPirateWarning, toReportView,
   type Scouting,
 } from "@/lib/fleet/server/views";
 import { accrueCapacity, capacityPerDay, landConditions, launchBlock, tonsOf } from "@/lib/fleet/rules";
@@ -66,7 +66,7 @@ type Rows = Awaited<ReturnType<typeof readRows>>;
 
 export function toFleetState(rows: Rows, pilotId: string, now: Date): FleetState {
   const { yard, pilot, hangar, orders, fleets, incoming, scouting } = rows;
-  const perks = perksOf(rows.ownedKeys);
+  const perks = perksOf(rows.ownedKeys, yard.dockLevel);
   const holdings = allHoldings(rows.holdings);
   const holdingRow = new Map(rows.holdings.map((row) => [row.key, row]));
   const besieged = new Set(incoming.filter((fleet) => fleet.status === "sieging").map((fleet) => fleet.holdingKey));
@@ -83,7 +83,8 @@ export function toFleetState(rows: Rows, pilotId: string, now: Date): FleetState
     capacityPerDay: capacityPerDay(rows.ownedKeys.length),
     buildCreditsPerAlloy: perks.creditsPerAlloy,
     dockUsed: stacksAway.reduce((sum, stack) => sum + tonsOf(toCounts([stack])), tonsOf(hangar)),
-    dockMax: perks.dockMax, hangar, orders: orders.map(toOrderView),
+    dockMax: perks.dockMax, dockLevel: yard.dockLevel, dockLevelMax: DOCK_UPGRADES.length,
+    dockUpgrade: toDockUpgradeView(yard.dockLevel, perks.dockMax), hangar, orders: orders.map(toOrderView),
     raidsLeft: Math.max(0, RAIDS_PER_DAY - raidsUsedToday(yard, now)),
     landBlockedReason: launchBlock(applicant, now),
     landConditions: landConditions(applicant, now),

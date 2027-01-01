@@ -43,11 +43,15 @@ export const garrisonOf = (site: Site): SiteFleet | null =>
 
 export const besiegersOf = (site: Site): SiteFleet[] => site.fleets.filter((fleet) => fleet.status === "sieging");
 
+/** Besiegers whose battle is due by `at`. */
+export const besiegersDue = (site: Site, at: Date): SiteFleet[] =>
+  besiegersOf(site).filter((fleet) => fleet.battleAt && fleet.battleAt <= at);
+
 /** When pirates attack the owner. Nobody attacks land the pirates already hold. */
 export const piratesDue = ({ ownerId, piratesAt }: Pick<Holding, "ownerId" | "piratesAt">): Date | null =>
   ownerId ? piratesAt : null;
 
-/** The earliest event due by `now`. At the same moment: arrivals, then a siege, then pirates. */
+/** The earliest event due by `now`. At the same moment: arrivals, then the siege, which settles who fights when pirates are due too. */
 export function nextEvent({ holding, fleets }: Site, now: Date): SiteEvent | null {
   const arrivals = fleets
     .filter((fleet) => fleet.status === "travelling" && fleet.arrivesAt <= now)

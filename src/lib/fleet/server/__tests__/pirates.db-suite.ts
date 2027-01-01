@@ -58,6 +58,16 @@ describe.skipIf(!hasTestDb)("pirate attacks (real Postgres)", { timeout: 120_000
     expect((await openFleetState(other)).incoming).toEqual([]);
   });
 
+  it("bring half the land's own strength when the garrison is small", async () => {
+    const owner = await makePilot();
+    await giveHolding(owner, MINE, { clerk: 1 });
+    await piratesAt(8);
+    setNow(at(9));
+    const { reports } = await openFleetState(owner);
+    expect(tonsOf(reports[0].attackerBefore)).toBe(150);
+    expect(reports[0]).toMatchObject({ winner: "attacker", landTaken: true });
+  });
+
   it("bring 80% of the garrison they find, reinforcements landing that hour included", async () => {
     const owner = await makePilot({ name: "Keeper" });
     await giveHolding(owner, MINE, { clerk: 100, bailiff: 20, inspector: 5 });
@@ -69,7 +79,7 @@ describe.skipIf(!hasTestDb)("pirate attacks (real Postgres)", { timeout: 120_000
       attackerName: "Pirates", defenderName: "Keeper", you: "defender", winner: "defender", landTaken: false,
       isPirateAttack: true, happenedAt: at(8).toISOString(),
     }]);
-    expect(tonsOf(reports[0].attackerBefore)).toBe(pirateAttackTons(600));
+    expect(tonsOf(reports[0].attackerBefore)).toBe(pirateAttackTons(600, 300));
     expect(tonsOf(reports[0].defenderBefore)).toBe(600);
     expect(tonsOf(holdings[0].garrison!)).toBe(600 - tonsOf(reports[0].defenderLost));
     expect(holdings[0].nextPirateAttackAt).toBe(at(8 + 7 * DAY).toISOString());
@@ -106,10 +116,39 @@ describe.skipIf(!hasTestDb)("pirate attacks (real Postgres)", { timeout: 120_000
     expect(holdings[0]).toMatchObject({ owner: null, oreReady: 0 });
   });
 
-  it("wait a day when a siege fights at the same hour", async () => {
+  it("are not held off by a smaller siege, which waits and may then leave", async () => {
+    const [owner, rival, second] = [await makePilot(), await makePilot(), await makePilot()];
+    await giveHolding(owner, MINE, MIXED);
+    await placeFleet(rival, MINE, { clerk: 479 }, siege(8));
+    await placeFleet(second, MINE, { clerk: 100 }, siege(32));
+    await piratesAt(8);
+    setNow(at(9));
+    expect((await openFleetState(rival)).fleets).toMatchObject([{ status: "sieging", canRecall: true, battleAt: at(32).toISOString() }]);
+    expect(await battles()).toMatchObject([{ attackerId: null, happenedAt: at(8) }]);
+    expect(await holding()).toMatchObject({ ownerId: owner.pilotId, piratesAt: at(8 + 7 * DAY) });
+    expect(await prisma.fleet.findFirst({ where: { pilotId: second.pilotId } })).toMatchObject({ passedOver: 0 });
+    setNow(at(33));
+    await openFleetState(rival);
+    expect(await battles()).toMatchObject([{ attackerId: null }, { attackerId: rival.pilotId, happenedAt: at(32) }]);
+  });
+
+  it("take an empty holding ahead of a smaller siege, which fights them the next day", async () => {
+    const [owner, rival] = [await makePilot(), await makePilot()];
+    await giveHolding(owner, MINE);
+    await prisma.holding.update({ where: { key: MINE }, data: { defenceHour: 20 } });
+    await placeFleet(rival, MINE, { clerk: 200 }, siege(8));
+    await piratesAt(8);
+    setNow(at(33));
+    await openFleetState(rival);
+    expect(await battles()).toMatchObject([
+      { attackerId: null, landTaken: true, happenedAt: at(8) }, { attackerId: rival.pilotId, defenderId: null, happenedAt: at(32) },
+    ]);
+  });
+
+  it("wait a day when a siege of the same size or more is due at the same hour", async () => {
     const [owner, rival] = [await makePilot(), await makePilot()];
     await giveHolding(owner, MINE, MIXED);
-    await placeFleet(rival, MINE, { clerk: 100 }, siege(8));
+    await placeFleet(rival, MINE, { clerk: 480 }, siege(8));
     await piratesAt(8);
     setNow(at(9));
     await openFleetState(rival);
@@ -249,7 +288,7 @@ describe.skipIf(!hasTestDb)("pirate attacks (real Postgres)", { timeout: 120_000
     const [owner, rival, bystander] = [await makePilot(), await makePilot(), await makePilot()];
     for (const [i, holdingKey] of [MINE, "candle-dock"].entries()) {
       await giveHolding(owner, holdingKey, MIXED);
-      await placeFleet(rival, holdingKey, { clerk: 100 + i }, siege(8));
+      await placeFleet(rival, holdingKey, { clerk: 480 + i }, siege(8));
       await prisma.holding.update({ where: { key: holdingKey }, data: { piratesAt: at(8) } });
     }
     setNow(at(40));

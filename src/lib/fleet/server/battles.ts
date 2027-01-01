@@ -8,6 +8,7 @@ import type { Site, SiteFleet } from "@/lib/fleet/server/site";
 import { grantAlloy, recordShips, removeFromFleet } from "@/lib/fleet/server/store";
 import { isEmpty, subtractShips, tonsOf } from "@/lib/fleet/rules";
 import type { BattleOutcome, ShipCounts } from "@/lib/fleet/types";
+import { hktDayNumber } from "@/lib/hkt";
 
 export const newSeed = (): string => randomBytes(32).toString("hex");
 
@@ -26,6 +27,14 @@ export async function applyLosses(
   await tx.fleet.delete({ where: { id: fleet.id } });
   return null;
 }
+
+/** Plain columns the season standings are counted from. */
+export const battleFigures = (outcome: BattleOutcome, at: Date) => ({
+  hktDay: hktDayNumber(at),
+  attackerTons: tonsOf(outcome.attackerBefore),
+  attackerTonsLost: tonsOf(outcome.attackerLost),
+  defenderTonsLost: tonsOf(outcome.defenderLost),
+});
 
 interface LandBattle {
   id: string;
@@ -56,7 +65,7 @@ export async function recordBattle(tx: Db, battle: LandBattle): Promise<void> {
       id, kind: "invasion", place: holdingSpec(site.holding.key).name, holdingKey: site.holding.key,
       attackerId, attackerName: nameOf(attackerId), defenderId, defenderName: nameOf(defenderId),
       winner: outcome.winner, landTaken, happenedAt: at, seed, engineVersion: BATTLE.ENGINE_VERSION,
-      outcome: outcome as unknown as Prisma.InputJsonValue,
+      outcome: outcome as unknown as Prisma.InputJsonValue, ...battleFigures(outcome, at),
       attackerAlloy: await pay(attackerId, wrecks.attackerAlloy),
       defenderAlloy: await pay(defenderId, wrecks.defenderAlloy),
     },

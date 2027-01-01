@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { LAND, NO_SHIPS, YARD } from "@/lib/fleet/config";
+import { DOCK_UPGRADES, LAND, NO_SHIPS, YARD } from "@/lib/fleet/config";
 import {
-  accrueCapacity, activeDefenceHour, addShips, battleTimeFor, isEmpty, landConditions, launchBlock, mineOreReady, nextDefenceSlot,
+  accrueCapacity, capacityPerDay, dockTonsAt, dockUpgradeFrom, piratesGoFirst, activeDefenceHour, addShips, battleTimeFor, isEmpty, landConditions, launchBlock, mineOreReady, nextDefenceSlot,
   keepPirateDay, nextPirateAttack, orderCost, pickBesieger, pirateAttackTons, pirateFleet, sizeBand, subtractShips, tonsOf,
   type LandTenure, type YardClock,
 } from "@/lib/fleet/rules";
@@ -71,7 +71,7 @@ describe("accrueCapacity", () => {
   });
 
   it("saves a week and does not bank time while full", () => {
-    expect(YARD.CAPACITY_MAX).toBe(7 * YARD.CAPACITY_PER_DAY);
+    expect(YARD.CAPACITY_MAX).toBe(7 * capacityPerDay(LAND.MAX_HOLDINGS));
     const now = later(start, 30 * 24 * HOUR);
     const full = accrueCapacity(yard({ capacity: 100 }), [held(0, 29 * 24 * HOUR)], now);
     expect(full).toEqual({ capacity: YARD.CAPACITY_MAX, capacityPart: 0, capacityAt: now });
@@ -208,11 +208,35 @@ describe("pirate attacks", () => {
     }
   });
 
-  it("bring 80% of the garrison, and always at least one ship", () => {
-    expect(pirateAttackTons(3_000)).toBe(2_400);
-    expect(pirateAttackTons(1_001)).toBe(800);
-    expect(pirateAttackTons(1)).toBe(1);
-    expect(tonsOf(pirateFleet(pirateAttackTons(1), "x"))).toBe(1);
+  it("bring 80% of the garrison or half the land's own strength, whichever is more, within the battle limit", () => {
+    expect(pirateAttackTons(3_000, 300)).toBe(2_400);
+    expect(pirateAttackTons(1_001, 1_600)).toBe(800);
+    expect(pirateAttackTons(1_001, 1_800)).toBe(900);
+    expect(pirateAttackTons(1, 300)).toBe(150);
+    expect(pirateAttackTons(3_000, 9_000)).toBe(LAND.BATTLE_LIMIT_TONS);
+  });
+
+  it("come at the land's usual strength when nobody is there", () => {
+    expect(pirateAttackTons(0, 300)).toBe(300);
+  });
+
+  it("fight before a smaller siege, and after an equal or bigger one", () => {
+    expect(piratesGoFirst(801, 800)).toBe(true);
+    expect(piratesGoFirst(800, 800)).toBe(false);
+    expect(piratesGoFirst(800, 3_000)).toBe(false);
+  });
+});
+
+describe("dock upgrades", () => {
+  it("grow the dock by even steps to the top, each costing more than the last", () => {
+    expect(dockTonsAt(0)).toBe(10_000);
+    const steps = DOCK_UPGRADES.map((_, level) => dockUpgradeFrom(level)!);
+    expect(steps.map((step) => step.dockTons)).toEqual([12_500, 15_000, 17_500, 20_000, 22_500, 25_000, 27_500, 30_000]);
+    for (const [i, step] of steps.slice(1).entries()) {
+      expect(step.alloy).toBeGreaterThan(steps[i].alloy);
+      expect(step.credits).toBeGreaterThan(steps[i].credits);
+    }
+    expect(dockUpgradeFrom(DOCK_UPGRADES.length)).toBeNull();
   });
 });
 

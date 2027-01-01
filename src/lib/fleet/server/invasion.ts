@@ -4,19 +4,11 @@ import { resolveBattle } from "@/lib/fleet/battle";
 import { LAND, NO_SHIPS } from "@/lib/fleet/config";
 import { applyLosses, newSeed, recordBattle } from "@/lib/fleet/server/battles";
 import { holdingSpec } from "@/lib/fleet/server/holdings";
-import { flyBack, joinGarrison } from "@/lib/fleet/server/moves";
+import { flyBack, joinGarrison, passOver } from "@/lib/fleet/server/moves";
 import { giveLand } from "@/lib/fleet/server/ownership";
 import { holdPiratesBack } from "@/lib/fleet/server/pirates";
-import { besiegersOf, garrisonOf, type Site, type SiteFleet } from "@/lib/fleet/server/site";
+import { besiegersDue, besiegersOf, garrisonOf, type Site, type SiteFleet } from "@/lib/fleet/server/site";
 import { battleTimeFor, nextDefenceSlot, pirateFleet, tonsOf } from "@/lib/fleet/rules";
-
-/** The fleets sat out a defence hour. Their arrival order stays, and from now on they may leave. */
-async function passOver(tx: Db, fleets: readonly SiteFleet[], battleAt: Date): Promise<void> {
-  if (fleets.length === 0) return;
-  await tx.fleet.updateMany({
-    where: { id: { in: fleets.map((fleet) => fleet.id) } }, data: { battleAt, passedOver: { increment: 1 } },
-  });
-}
 
 /** The fleet becomes the garrison. Other besiegers wait for the new protection to end. */
 async function capture(
@@ -60,6 +52,6 @@ export async function fightForHolding(tx: Db, site: Site, fleet: SiteFleet, at: 
   }
   await holdPiratesBack(tx, site, at);
   if (survivors) await flyBack(tx, survivors, at);
-  const waiting = others.filter((other) => other.battleAt && other.battleAt <= at);
+  const waiting = besiegersDue(site, at).filter((other) => other.id !== fleet.id);
   if (waiting.length > 0) await passOver(tx, waiting, nextDefenceSlot(site.holding, at));
 }

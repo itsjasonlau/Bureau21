@@ -3,5 +3,7 @@ import "./rules.db-suite";
 import "./sieges.db-suite";
 import "./pirates.db-suite";
 import "./capacity.db-suite";
+import "./dock.db-suite";
+import "./standings.db-suite";
 import "./failures.db-suite";
 import "./concurrency.db-suite";

@@ -8,13 +8,15 @@ Swarm beats Lance, Lance beats Screen, Screen beats Swarm. 1 alloy builds 10 ton
 
 ## Alloy and the yard
 - Alloy starts at 0, is made from ore (1 to 1) or won from the biggest pirate raid, and is never sold, bought or passed on.
-- Smelting uses yard capacity: 60 a day, plus 10 a day for each holding while it is held, accruing continuously, saved up to 420. A new yard starts with 60.
+- Smelting uses yard capacity: 60 a day, plus 10 a day for each holding while it is held, accruing continuously, saved up to 560, a week for a pilot with two holdings. A new yard starts with 60.
 - `LandTenure` records who held what and when. Capacity is worked out from it, so each period counts at its own rate however late a battle is settled. Parts of a unit are kept exactly, so reading often gains nothing.
 - Building costs alloy plus credits and takes time. Orders run one after another, at most 3 open.
 - Dock space counts every ship a pilot has: docked, being built, and away.
+- The dock starts at 10,000 tons and grows in 8 steps of 2,500 to 30,000, at once, for alloy and credits that rise each time (`DOCK_UPGRADES`). Dock holdings add to that.
+- Losing dock space never destroys ships. The yard only refuses new orders until they fit again.
 
 ## Pirate raids
-Ships go out from the station and the battle settles at once. Losses are permanent. Three raids per HKT day, at most 3,000 tons each. A win pays credits and a little ore; the armada also pays 5 alloy. Targets: picket 60 tons, convoy 300, flotilla 1,000, squadron 2,000, armada 3,000. Winning one raid is required before taking land.
+Ships go out from the station and the battle settles at once. Losses are permanent. Three raids per HKT day, at most 3,000 tons each. A win pays credits and a little ore; the armada also pays 5 alloy. Targets: picket 60 tons, convoy 300, flotilla 1,000, squadron 2,000, armada 2,500. Winning one raid is required before taking land.
 
 ## Land
 - 12 holdings in 4 inner sectors, each 1 hour away. Pirates hold all of them at first.
@@ -47,15 +49,23 @@ Details:
 ## Pirates attacking back
 1. Pirates attack every pilot's holding about once a week, at its defence hour: the first one at least 7 days after the capture or their last attack. Never under protection.
 2. The owner always sees the time on the holding. It joins the incoming attacks 48 hours ahead.
-3. They bring 80% of the garrison's tonnage at the moment of battle. Reinforcements landing at that hour take part. An empty garrison loses the land without a fight.
+3. They bring 80% of the garrison's tonnage at the moment of battle, or half the land's usual pirate strength if that is more, and never over 3,000 tons. Reinforcements landing at that hour take part. An empty garrison loses the land without a fight.
 4. Pirates win: the land is theirs again at its usual strength, and survivors fly home. Besiegers stay and fight the pirates at their set time. Pirates lose: the next attack is set.
-5. If a pilot's siege fights at that hour, the pirates wait for the next defence hour.
+5. If a siege is due at the same hour, the larger force fights: the pirates, or the besieger whose turn it is. A tie goes to the pilot. The other side waits for the next defence hour, and a besieger who waited may leave. A token siege cannot hold pirates off.
 6. They do not stop a garrison leaving or the land being abandoned.
 7. A new defence hour moves the attack to that hour on the same day, unless it is already among the incoming attacks.
 8. At most one attack per holding is settled for any gap in settling. The next is always at least 24 hours after the moment of settling.
 
 ## Battles
 Deterministic from a server-made seed. A side that has lost 35% of its tonnage breaks and loses; damage stops there. No home bonus. Alloy from wrecks: each owner gets back 15% of their own losses, the winner also gets 10% of everything destroyed. Rounded down.
+
+## Season standings
+Three boards, counted from `SEASON.STARTS_AT`. No end date yet. Top 20 and the viewer's own place; equal scores share a place.
+- Days of land held, from `LandTenure`. Two places for a day count as two.
+- Enemy tonnage destroyed in land battles against other pilots, attacking or defending. Each opponent counts once per HKT day, for the biggest loss dealt to them.
+- Defences won. Each attacker counts once per HKT day, and pirates are one attacker.
+- A battle counts only if the attacker brought at least 500 tons.
+- Suspended and deleted pilots are left out. The result is shared and up to a minute old, and includes only battles already settled.
 
 ## Settling
 Nothing depends on a timer. Each event stores its due time and is settled in time order by whoever next reads or acts.

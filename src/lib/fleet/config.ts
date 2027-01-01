@@ -27,8 +27,8 @@ export const YARD = {
   CAPACITY_PER_DAY: 60,
   /** Added for each holding while it is held. */
   CAPACITY_PER_HOLDING_PER_DAY: 10,
-  /** A week at the basic rate. */
-  CAPACITY_MAX: 420,
+  /** A week for a pilot who holds two places. */
+  CAPACITY_MAX: 560,
   CAPACITY_START: 60,
   CREDITS_PER_ALLOY: 20,
   REFINERY_CREDITS_PER_ALLOY: 15,
@@ -36,7 +36,20 @@ export const YARD = {
   MAX_OPEN_ORDERS: 3,
   DOCK_TONS: 10_000,
   DOCK_BONUS_TONS: 1_000,
+  DOCK_STEP_TONS: 2_500,
 } as const;
+
+/** What each step costs, first to last. Filling a step takes about 250 alloy of ships, which is most of its price. */
+export const DOCK_UPGRADES: readonly { alloy: number; credits: number }[] = [
+  { alloy: 20, credits: 4_000 },
+  { alloy: 30, credits: 7_000 },
+  { alloy: 40, credits: 11_000 },
+  { alloy: 55, credits: 15_000 },
+  { alloy: 70, credits: 20_000 },
+  { alloy: 90, credits: 26_000 },
+  { alloy: 110, credits: 33_000 },
+  { alloy: 130, credits: 41_000 },
+];
 
 export const BATTLE = {
   ENGINE_VERSION: 1,
@@ -75,6 +88,8 @@ export const PIRATE_ATTACK = {
   SHOWN_MS: 2 * DAY_MS,
   /** Their tonnage as a share of the garrison they find. */
   GARRISON_SHARE: 0.8,
+  /** They never bring less than this share of what usually holds the land. */
+  LAND_SHARE: 0.5,
 } as const;
 
 export const RAIDS_PER_DAY = 3;
@@ -92,8 +107,17 @@ export const RAIDS: Record<RaidTier, RaidSpec> = {
   convoy: { name: "Pirate convoy", tons: 300, credits: 700, ore: 5, alloy: 0 },
   flotilla: { name: "Pirate flotilla", tons: 1_000, credits: 1_500, ore: 10, alloy: 0 },
   squadron: { name: "Pirate squadron", tons: 2_000, credits: 2_500, ore: 15, alloy: 0 },
-  armada: { name: "Pirate armada", tons: 3_000, credits: 4_000, ore: 20, alloy: 5 },
+  armada: { name: "Pirate armada", tons: 2_500, credits: 4_000, ore: 20, alloy: 5 },
 };
+
+/** Standings count from here. There is no end date yet. */
+export const SEASON = {
+  NAME: "Trial season",
+  STARTS_AT: new Date("2026-12-31T16:00:00Z"),
+  TOP: 20,
+  /** Smaller attacks count for nothing, so token fights with a friend do not pay. */
+  MIN_ATTACK_TONS: 500,
+} as const;
 
 export interface HoldingSpec {
   key: string;

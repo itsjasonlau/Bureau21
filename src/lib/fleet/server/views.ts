@@ -5,10 +5,10 @@ import { piratesComing } from "@/lib/fleet/server/pirates";
 import { piratesDue } from "@/lib/fleet/server/site";
 import { toCounts } from "@/lib/fleet/server/store";
 import {
-  activeDefenceHour, battleTimeFor, isPirateAttackShown, mineOreReady, sizeBand, tonsOf,
+  activeDefenceHour, battleTimeFor, dockTonsAt, dockUpgradeFrom, isPirateAttackShown, mineOreReady, sizeBand, tonsOf,
 } from "@/lib/fleet/rules";
 import type {
-  BattleOutcome, BattleReportView, BuildOrderView, FleetStatus, FleetView, HoldingView, IncomingView, ShipKey,
+  BattleOutcome, BattleReportView, BuildOrderView, DockUpgradeView, FleetStatus, FleetView, HoldingView, IncomingView, ShipKey,
 } from "@/lib/fleet/types";
 
 export type HoldingRow = Holding & { owner: { callsign: string } | null };
@@ -136,6 +136,12 @@ export function toPirateWarning(holding: HoldingRow, garrisonTons: number, now: 
     holdingKey: holding.key, attackerName: PIRATES, status: "travelling", arrivesAt: at, battleAt: at,
     size: sizeBand(piratesComing(holding.key, garrisonTons)), isPirates: true,
   };
+}
+
+/** `dockMax` is today's space, land included. */
+export function toDockUpgradeView(level: number, dockMax: number): DockUpgradeView | null {
+  const step = dockUpgradeFrom(level);
+  return step && { level, alloy: step.alloy, credits: step.credits, dockMax: dockMax + step.dockTons - dockTonsAt(level) };
 }
 
 export function toOrderView(order: ShipOrder): BuildOrderView {

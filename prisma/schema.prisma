@@ -411,6 +411,8 @@ model Shipyard {
   /// Earned toward the next unit of capacity, in units of one day in milliseconds.
   capacityPart  Int       @default(0)
   capacityAt    DateTime  @default(now())
+  /// Dock steps bought.
+  dockLevel     Int       @default(0)
   raidsFinished Int       @default(0)
   raidsToday    Int       @default(0)
   lastRaidAt    DateTime?
@@ -532,11 +534,17 @@ model FleetBattle {
   ore           Int      @default(0)
   /// Raid prize. Salvage is in attackerAlloy.
   alloy         Int      @default(0)
+  /// Copied from the outcome for the season standings. hktDay counts Hong Kong days.
+  hktDay           Int
+  attackerTons     Int
+  attackerTonsLost Int
+  defenderTonsLost Int
   attackerSeen  Boolean  @default(false)
   defenderSeen  Boolean  @default(false)
 
   @@index([attackerId, happenedAt])
   @@index([defenderId, happenedAt])
+  @@index([kind, happenedAt])
 }
 
 /// Append only. Explains every change in alloy and ships.
