@@ -19,6 +19,7 @@ const PATCH_NOTES: PatchNote[] = [
     tag: "content",
     entries: [
       "Fleets open as a trial season. Ships and land belong to the trial and may be reset when it ends.",
+      "All seven pilots have a new look. You keep the one you chose.",
       "Shipyard: smelt ore into alloy and build Clerks, Bailiffs and Inspectors.",
       "Fleet Command: raid pirates, take land in the four inner sectors and defend it against other pilots.",
       "To take land you need one won pirate raid, a verified email and an account at least 3 days old.",
