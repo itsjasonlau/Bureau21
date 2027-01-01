@@ -9,7 +9,9 @@ export type ShipCounts = Record<ShipKey, number>;
 
 export type Side = "attacker" | "defender";
 export type HoldingKind = "mine" | "dock" | "relay" | "refinery";
-export type RaidTier = "picket" | "convoy" | "flotilla";
+export const RAID_TIERS = ["picket", "convoy", "flotilla", "squadron", "armada"] as const;
+export type RaidTier = (typeof RAID_TIERS)[number];
+export type SizeBand = "small" | "medium" | "large";
 export type FleetStatus = "travelling" | "sieging" | "garrison" | "returning";
 
 export interface BattleRound {
@@ -39,6 +41,10 @@ export interface BattleReportView extends BattleOutcome {
   alloyRecovered: number;
   creditsGained: number;
   oreGained: number;
+  /** Alloy paid as a raid prize, on top of `alloyRecovered`. */
+  alloyGained?: number;
+  /** Pirates attacked land the viewer held. */
+  isPirateAttack?: boolean;
   seen: boolean;
 }
 
@@ -63,7 +69,9 @@ export interface IncomingView {
   status: "travelling" | "sieging";
   arrivesAt: string;
   battleAt: string;
-  size: "small" | "medium" | "large";
+  size: SizeBand;
+  /** Pirates coming for the land. They fly in and fight at `battleAt`; there is no siege. */
+  isPirates?: boolean;
 }
 
 export interface HoldingView {
@@ -80,6 +88,12 @@ export interface HoldingView {
   nextDefenceHour: { hour: number; from: string } | null;
   /** Only filled in for the viewer's own land. */
   garrison: ShipCounts | null;
+  /** Rough garrison size on land a pilot holds. Null on pirate land. */
+  garrisonSize?: SizeBand | "none" | null;
+  /** Other pilots' fleets besieging or on their way to attack. Null on pirate land. */
+  rivalFleets?: number | null;
+  /** When pirates next come for the viewer's own land, otherwise null. */
+  nextPirateAttackAt?: string | null;
   oreReady: number;
 }
 
@@ -104,6 +118,8 @@ export interface FleetState {
   alloy: number;
   capacity: number;
   capacityMax: number;
+  /** Yard capacity gained a day, land included. */
+  capacityPerDay?: number;
   buildCreditsPerAlloy: number;
   dockUsed: number;
   dockMax: number;

@@ -106,6 +106,7 @@ model PilotState {
   shipOrders            ShipOrder[]
   holdings              Holding[]
   fleets                Fleet[]
+  land                  LandTenure[]
   createdAt             DateTime           @default(now())
   updatedAt             DateTime           @updatedAt
 
@@ -407,6 +408,8 @@ model Shipyard {
   pilotId       String    @id
   alloy         Int       @default(0)
   capacity      Int       @default(60)
+  /// Earned toward the next unit of capacity, in units of one day in milliseconds.
+  capacityPart  Int       @default(0)
   capacityAt    DateTime  @default(now())
   raidsFinished Int       @default(0)
   raidsToday    Int       @default(0)
@@ -452,10 +455,27 @@ model Holding {
   pendingDefenceHour   Int?
   pendingDefenceHourAt DateTime?
   oreClaimedAt         DateTime?
+  /// When pirates next attack the owner. Means nothing while nobody owns it.
+  piratesAt            DateTime?
 
   owner PilotState? @relation(fields: [ownerId], references: [id], onDelete: SetNull)
 
   @@index([ownerId])
+  @@index([piratesAt])
+}
+
+/// Who held what, and when. Yard capacity is worked out from it.
+model LandTenure {
+  id         String    @id @default(cuid())
+  holdingKey String
+  pilotId    String
+  startsAt   DateTime
+  endsAt     DateTime?
+
+  pilot PilotState @relation(fields: [pilotId], references: [id], onDelete: Cascade)
+
+  @@index([pilotId, endsAt])
+  @@index([holdingKey, endsAt])
 }
 
 model Fleet {
@@ -495,7 +515,8 @@ model FleetBattle {
   kind          String
   place         String
   holdingKey    String?
-  attackerId    String
+  /// Null when pirates attack a pilot's land.
+  attackerId    String?
   attackerName  String
   defenderId    String?
   defenderName  String
@@ -509,6 +530,8 @@ model FleetBattle {
   defenderAlloy Int      @default(0)
   credits       Int      @default(0)
   ore           Int      @default(0)
+  /// Raid prize. Salvage is in attackerAlloy.
+  alloy         Int      @default(0)
   attackerSeen  Boolean  @default(false)
   defenderSeen  Boolean  @default(false)
 

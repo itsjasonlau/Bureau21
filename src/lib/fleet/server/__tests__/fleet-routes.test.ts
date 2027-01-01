@@ -78,7 +78,7 @@ describe("fleet routes", () => {
       expect((await launch(post({ holdingKey: "tithe-mine", ships, requestKey }))).status).toBe(400);
       expect((await raid(post({ tier: "picket", ships, requestKey }))).status).toBe(400);
     }
-    expect((await raid(post({ tier: "armada", ships: fleet, requestKey }))).status).toBe(400);
+    expect((await raid(post({ tier: "titan", ships: fleet, requestKey }))).status).toBe(400);
   });
 
   it("returns the battle after a raid", async () => {

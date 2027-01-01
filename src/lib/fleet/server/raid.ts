@@ -6,9 +6,9 @@ import { BATTLE, LAND, RAIDS, RAIDS_PER_DAY } from "@/lib/fleet/config";
 import { yardCommand, type CommandContext, type Commander } from "@/lib/fleet/server/command";
 import { RaceLostError } from "@/lib/fleet/server/db";
 import { PIRATES } from "@/lib/fleet/server/holdings";
-import { newSeed } from "@/lib/fleet/server/invasion";
+import { newSeed } from "@/lib/fleet/server/battles";
 import {
-  findRequest, grantRewards, grantSalvage, recordShips, rememberRequest, takeFromHangar, toCounts,
+  findRequest, grantAlloy, grantRewards, recordShips, rememberRequest, takeFromHangar, toCounts,
 } from "@/lib/fleet/server/store";
 import { isEmpty, pirateFleet, subtractShips, tonsOf } from "@/lib/fleet/rules";
 import type { RaidTier, ShipCounts } from "@/lib/fleet/types";
@@ -41,16 +41,19 @@ async function fight(context: CommandContext, tier: RaidTier, ships: ShipCounts)
 
   await takeFromHangar(tx, pilotId, outcome.attackerLost);
   await recordShips(tx, { pilotId, kind: "loss", refId: id, ships: outcome.attackerLost, sign: -1 });
-  const attackerAlloy = await grantSalvage(tx, pilotId, id, salvage(outcome).attackerAlloy);
+  const attackerAlloy = await grantAlloy(tx, {
+    pilotId, kind: "salvage", battleId: id, amount: salvage(outcome).attackerAlloy,
+  });
   const { callsign } = await tx.pilotState.findUniqueOrThrow({ where: { id: pilotId }, select: { callsign: true } });
   // Only wins count toward taking land.
   if (won) await tx.shipyard.update({ where: { pilotId }, data: { raidsFinished: { increment: 1 } } });
   const paid = won ? await grantRewards(tx, pilotId, raid) : { credits: 0, ore: 0 };
+  const alloy = won ? await grantAlloy(tx, { pilotId, kind: "prize", battleId: id, amount: raid.alloy }) : 0;
   return tx.fleetBattle.create({
     data: {
       id, kind: "raid", place: raid.name, attackerId: pilotId, attackerName: callsign, defenderName: PIRATES,
       winner: outcome.winner, happenedAt: now, seed, engineVersion: BATTLE.ENGINE_VERSION,
-      outcome: outcome as unknown as Prisma.InputJsonValue, attackerAlloy, credits: paid.credits, ore: paid.ore,
+      outcome: outcome as unknown as Prisma.InputJsonValue, attackerAlloy, credits: paid.credits, ore: paid.ore, alloy,
     },
   });
 }

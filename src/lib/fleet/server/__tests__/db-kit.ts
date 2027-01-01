@@ -61,9 +61,10 @@ export const defaultTravel = { departedAt: new Date(NOON.getTime() - 48 * HOUR),
 
 /** Give a pilot a holding, with an optional garrison. */
 export async function giveHolding(owner: Commander, holdingKey: string, garrison?: Partial<ShipCounts>): Promise<void> {
-  const capturedAt = new Date(NOON.getTime() - 100 * HOUR);
+  const capturedAt = new Date(NOON.getTime() - 200 * HOUR);
   const data = { ownerId: owner.pilotId, capturedAt, oreClaimedAt: capturedAt, protectedUntil: null };
   await prisma.holding.upsert({ where: { key: holdingKey }, create: { key: holdingKey, ...data }, update: data });
+  await prisma.landTenure.create({ data: { holdingKey, pilotId: owner.pilotId, startsAt: capturedAt } });
   if (!garrison) return;
   await placeFleet(owner, holdingKey, garrison, { purpose: "garrison", status: "garrison" });
 }
@@ -117,6 +118,9 @@ export async function expectLandRules(): Promise<void> {
   for (const pilotId of new Set(claims)) {
     expect(claims.filter((id) => id === pilotId).length).toBeLessThanOrEqual(LAND.MAX_HOLDINGS);
   }
+  const open = await prisma.landTenure.findMany({ where: { endsAt: null } });
+  const pairs = (rows: { holdingKey: string; pilotId: string | null }[]) => rows.map((row) => `${row.holdingKey} ${row.pilotId}`).sort();
+  expect(pairs(open)).toEqual(pairs(holdings.map((holding) => ({ holdingKey: holding.key, pilotId: holding.ownerId }))));
   const garrisons = await prisma.fleet.findMany({ where: { status: "garrison" }, include: { stacks: true } });
   expect(new Set(garrisons.map((fleet) => fleet.holdingKey)).size).toBe(garrisons.length);
   for (const garrison of garrisons) {

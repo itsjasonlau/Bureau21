@@ -1,7 +1,7 @@
-import { LAND, NO_SHIPS, SHIPS, YARD } from "@/lib/fleet/config";
+import { LAND, NO_SHIPS, PIRATE_ATTACK, SHIPS, YARD } from "@/lib/fleet/config";
 import { seededRandom } from "@/lib/fleet/random";
-import { SHIP_KEYS, type LandCondition, type ShipCounts, type ShipKey } from "@/lib/fleet/types";
-import { hktHour } from "@/lib/hkt";
+import { SHIP_KEYS, type LandCondition, type ShipCounts, type ShipKey, type SizeBand } from "@/lib/fleet/types";
+import { hktDayStart, hktHour, isSameHktDay } from "@/lib/hkt";
 
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
@@ -30,24 +30,46 @@ export function isEmpty(ships: ShipCounts): boolean {
 
 /* Yard and mines */
 
-/** Whole units earned since `since`. The marker moves only past units granted, or to now when full. */
-function accrue(have: number, since: Date, now: Date, perDay: number, max: number): { amount: number; since: Date } {
-  const elapsed = now.getTime() - since.getTime();
-  if (elapsed <= 0) return { amount: have, since };
-  const units = Math.floor((elapsed * perDay) / DAY_MS);
-  if (have + units >= max) return { amount: max, since: now };
-  return { amount: have + units, since: new Date(since.getTime() + Math.ceil((units * DAY_MS) / perDay)) };
+export interface YardClock {
+  capacity: number;
+  /** What is earned toward the next unit, in units of 1 / DAY_MS, so no fraction is ever rounded. */
+  capacityPart: number;
+  capacityAt: Date;
 }
 
-export function accrueCapacity(capacity: number, capacityAt: Date, now: Date): { capacity: number; capacityAt: Date } {
-  const { amount, since } = accrue(capacity, capacityAt, now, YARD.CAPACITY_PER_DAY, YARD.CAPACITY_MAX);
-  return { capacity: amount, capacityAt: since };
+/** A stretch of time in which a pilot held one holding. */
+export interface LandTenure {
+  startsAt: Date;
+  endsAt: Date | null;
 }
 
-/** Ore waiting at a mine, and the marker to store when it is collected. */
+export const capacityPerDay = (holdings: number): number =>
+  YARD.CAPACITY_PER_DAY + holdings * YARD.CAPACITY_PER_HOLDING_PER_DAY;
+
+/** Capacity at `now`, with each period credited at the rate for the land held in it. */
+export function accrueCapacity(yard: YardClock, land: readonly LandTenure[], now: Date): YardClock {
+  if (now <= yard.capacityAt) return yard;
+  const changes = land
+    .flatMap(({ startsAt, endsAt }) => (endsAt ? [startsAt, endsAt] : [startsAt]))
+    .filter((at) => at > yard.capacityAt && at < now)
+    .sort((a, b) => a.getTime() - b.getTime());
+  return [...changes, now].reduce<YardClock>((clock, until) => {
+    const from = clock.capacityAt;
+    const held = land.filter(({ startsAt, endsAt }) => startsAt <= from && (!endsAt || endsAt > from)).length;
+    const parts = clock.capacityPart + (until.getTime() - from.getTime()) * capacityPerDay(held);
+    const capacity = clock.capacity + Math.floor(parts / DAY_MS);
+    if (capacity >= YARD.CAPACITY_MAX) return { capacity: YARD.CAPACITY_MAX, capacityPart: 0, capacityAt: until };
+    return { capacity, capacityPart: parts % DAY_MS, capacityAt: until };
+  }, { capacity: yard.capacity, capacityPart: yard.capacityPart, capacityAt: yard.capacityAt });
+}
+
+/** Ore waiting at a mine, and the marker to store when it is collected. Part units stay in the marker. */
 export function mineOreReady(claimedAt: Date, now: Date): { ore: number; claimedAt: Date } {
-  const { amount, since } = accrue(0, claimedAt, now, LAND.MINE_ORE_PER_DAY, LAND.MINE_ORE_MAX);
-  return { ore: amount, claimedAt: since };
+  const elapsed = now.getTime() - claimedAt.getTime();
+  if (elapsed <= 0) return { ore: 0, claimedAt };
+  const ore = Math.floor((elapsed * LAND.MINE_ORE_PER_DAY) / DAY_MS);
+  if (ore >= LAND.MINE_ORE_MAX) return { ore: LAND.MINE_ORE_MAX, claimedAt: now };
+  return { ore, claimedAt: new Date(claimedAt.getTime() + Math.ceil((ore * DAY_MS) / LAND.MINE_ORE_PER_DAY)) };
 }
 
 export function orderCost(
@@ -96,6 +118,30 @@ export function nextDefenceSlot(holding: DefenceHours, after: Date): Date {
   return slotFrom(holding, after.getTime() + 1);
 }
 
+/* Pirate attacks */
+
+/** A week after `from`, never under protection. Counting notice from `now` skips the attacks missed in a long gap. */
+export function nextPirateAttack(holding: DefenceHours & { protectedUntil: Date | null }, from: Date, now: Date): Date {
+  return slotFrom(holding, Math.max(
+    from.getTime() + PIRATE_ATTACK.EVERY_MS,
+    now.getTime() + PIRATE_ATTACK.MIN_NOTICE_MS,
+    holding.protectedUntil?.getTime() ?? 0,
+  ));
+}
+
+export const isPirateAttackShown = (attackAt: Date, now: Date): boolean =>
+  attackAt.getTime() - now.getTime() <= PIRATE_ATTACK.SHOWN_MS;
+
+/** The attack after a change of defence hour: the new hour on the same day, so it cannot be put off. */
+export function keepPirateDay(holding: DefenceHours, attackAt: Date, now: Date): Date {
+  if (isPirateAttackShown(attackAt, now)) return attackAt;
+  const moved = slotFrom(holding, hktDayStart(attackAt).getTime());
+  return isSameHktDay(moved, attackAt) ? moved : attackAt;
+}
+
+export const pirateAttackTons = (garrisonTons: number): number =>
+  Math.max(1, Math.floor(garrisonTons * PIRATE_ATTACK.GARRISON_SHARE));
+
 /* Fleets */
 
 type Besieger = { id: string; tons: number; arrivesAt: Date };
@@ -131,7 +177,7 @@ export function pirateFleet(tons: number, seed: string): ShipCounts {
   return { clerk: Math.floor(afterInspectors - bailiff * SHIPS.bailiff.tons), bailiff, inspector };
 }
 
-export function sizeBand(tons: number): "small" | "medium" | "large" {
+export function sizeBand(tons: number): SizeBand {
   if (tons * 3 <= LAND.BATTLE_LIMIT_TONS) return "small";
   return tons * 3 <= LAND.BATTLE_LIMIT_TONS * 2 ? "medium" : "large";
 }

@@ -15,6 +15,9 @@ const dueAtHoldings = (now: Date): Prisma.FleetWhereInput => ({
   ],
 });
 
+/** Land whose owner has pirates due. */
+const piratesDueAt = (now: Date): Prisma.HoldingWhereInput => ({ ownerId: { not: null }, piratesAt: { lte: now } });
+
 const isMissing = (error: unknown): boolean => isMissingSchema(error) || isMissingTable(error);
 
 /** Holdings this server failed to settle, and when it may try them again. */
@@ -41,19 +44,27 @@ async function touchedKeys(db: Db, pilotId: string): Promise<string[]> {
   return [...new Set([...owned.map((holding) => holding.key), ...fleets.map((fleet) => fleet.holdingKey)])];
 }
 
+async function dueKeys(broken: readonly string[]): Promise<string[]> {
+  const now = new Date();
+  const fleets = await prisma.fleet.findMany({
+    where: { AND: [dueAtHoldings(now), { holdingKey: { notIn: [...broken] } }] },
+    distinct: ["holdingKey"],
+    orderBy: { arrivesAt: "asc" },
+    select: { holdingKey: true },
+  });
+  const raided = await prisma.holding.findMany({
+    where: { AND: [piratesDueAt(now), { key: { notIn: [...broken] } }] }, orderBy: { piratesAt: "asc" }, select: { key: true },
+  });
+  return [...new Set([...fleets.map((fleet) => fleet.holdingKey), ...raided.map((holding) => holding.key)])];
+}
+
 /**
  * Settle due holdings within the request's budget, waiting only for the keys in
  * `waitFor`, which go first. Returns the keys that were set aside.
  */
 async function settleDueHoldings(waitFor: readonly string[], target: string | null): Promise<string[]> {
   const broken = brokenKeys();
-  const due = await prisma.fleet.findMany({
-    where: { AND: [dueAtHoldings(new Date()), { holdingKey: { notIn: broken } }] },
-    distinct: ["holdingKey"],
-    orderBy: { arrivesAt: "asc" },
-    select: { holdingKey: true },
-  });
-  const keys = due.map((fleet) => fleet.holdingKey);
+  const keys = await dueKeys(broken);
   let queue = [...keys.filter((key) => waitFor.includes(key)), ...keys.filter((key) => !waitFor.includes(key))];
   let asideKeys = broken;
   for (let used = 0; used < LIMITS.SETTLE_TX_PER_REQUEST && queue.length > 0; used += 1) {
@@ -81,7 +92,11 @@ export async function hasUnsettled(
   const fleet = await tx.fleet.findFirst({
     where: { AND: [dueAtHoldings(now), { holdingKey: { in: keys } }] }, select: { id: true },
   });
-  return fleet !== null;
+  if (fleet) return true;
+  const raided = await tx.holding.findFirst({
+    where: { AND: [piratesDueAt(now), { key: { in: keys } }] }, select: { key: true },
+  });
+  return raided !== null;
 }
 
 const dueReturns = (pilotId: string, now: Date) => ({ pilotId, status: "returning", returnsAt: { lte: now } });

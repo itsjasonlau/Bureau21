@@ -209,10 +209,12 @@ describe.skipIf(!hasTestDb)("fleet commands in parallel (real Postgres)", { time
       const { errors } = await outcomes(times(30, (i) => act(pilots[i % pilots.length])));
       expect(onlyRefusals(errors)).toEqual([]);
       later(pick([0.4, 1, 5, 24]) * HOUR);
+      await prisma.holding.updateMany({ where: { ownerId: { not: null } }, data: { piratesAt: pick([new Date(), null]) } });
     }
     await outcomes(pilots.map((pilot) => openFleetState(pilot)));
 
     expect(await prisma.fleetBattle.count({ where: { kind: "invasion" } })).toBeGreaterThan(0);
+    expect(await prisma.fleetBattle.count({ where: { attackerId: null } })).toBeGreaterThan(0);
     await expectLandRules();
     expect(await deadlocks()).toBe(before);
   });

@@ -73,9 +73,11 @@ export async function recordShips(tx: Db, change: ShipChange): Promise<void> {
   if (data.length > 0) await tx.fleetLedger.createMany({ data });
 }
 
+type AlloyGain = "salvage" | "prize";
+
 export async function recordAlloy(
   tx: Db,
-  row: { pilotId: string; kind: "smelt" | "spend" | "salvage"; refId: string; delta: number },
+  row: { pilotId: string; kind: "smelt" | "spend" | AlloyGain; refId: string; delta: number },
 ): Promise<void> {
   if (row.delta === 0) return;
   await tx.fleetLedger.create({
@@ -84,12 +86,16 @@ export async function recordAlloy(
 }
 
 /** Returns what was really added after the Int32 cap. */
-export async function grantSalvage(tx: Db, pilotId: string, battleId: string, amount: number): Promise<number> {
+export async function grantAlloy(
+  tx: Db,
+  gain: { pilotId: string; kind: AlloyGain; battleId: string; amount: number },
+): Promise<number> {
+  const { pilotId, kind, battleId, amount } = gain;
   const yard = await tx.shipyard.findUnique({ where: { pilotId }, select: { alloy: true } });
   const alloy = yard ? creditsHeadroom(yard.alloy, amount) : 0;
   if (alloy === 0) return 0;
   await tx.shipyard.update({ where: { pilotId }, data: { alloy: { increment: alloy } } });
-  await recordAlloy(tx, { pilotId, kind: "salvage", refId: battleId, delta: alloy });
+  await recordAlloy(tx, { pilotId, kind, refId: battleId, delta: alloy });
   return alloy;
 }
 

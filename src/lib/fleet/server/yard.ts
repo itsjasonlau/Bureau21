@@ -3,6 +3,7 @@ import { NO_SHIPS, YARD } from "@/lib/fleet/config";
 import { yardCommand, type Commander } from "@/lib/fleet/server/command";
 import { RaceLostError } from "@/lib/fleet/server/db";
 import { perksOf, type Perks } from "@/lib/fleet/server/holdings";
+import { landSince } from "@/lib/fleet/server/ownership";
 import { findRequest, recordAlloy, rememberRequest, toCounts } from "@/lib/fleet/server/store";
 import { accrueCapacity, orderCost, tonsOf } from "@/lib/fleet/rules";
 import type { ShipKey } from "@/lib/fleet/types";
@@ -17,16 +18,17 @@ export async function smelt(who: Commander, input: { ore: number; requestKey: st
   await yardCommand(who, async ({ tx, now, pilotId, userId }) => {
     if (await findRequest(tx, pilotId, "smelt", input.requestKey)) return;
     const yard = await tx.shipyard.findUniqueOrThrow({ where: { pilotId } });
-    const ready = accrueCapacity(yard.capacity, yard.capacityAt, now);
+    const ready = accrueCapacity(yard, await landSince(tx, pilotId, yard.capacityAt), now);
     if (input.ore > ready.capacity) {
       throw new EconomyError(`The yard can smelt ${ready.capacity} ore right now.`);
     }
     if (yard.alloy > INT32_MAX - input.ore) throw new EconomyError("Your alloy store is full.");
 
     const smelted = await tx.shipyard.updateMany({
-      where: { pilotId, capacity: yard.capacity, capacityAt: yard.capacityAt },
+      where: { pilotId, capacity: yard.capacity, capacityPart: yard.capacityPart, capacityAt: yard.capacityAt },
       data: {
-        capacity: ready.capacity - input.ore, capacityAt: ready.capacityAt, alloy: { increment: input.ore },
+        capacity: ready.capacity - input.ore, capacityPart: ready.capacityPart, capacityAt: ready.capacityAt,
+        alloy: { increment: input.ore },
       },
     });
     if (smelted.count !== 1) throw new RaceLostError("yard capacity");
