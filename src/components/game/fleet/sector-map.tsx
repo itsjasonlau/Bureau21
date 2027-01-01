@@ -27,7 +27,7 @@ interface SectorMapProps {
 
 type ChartSize = "wide" | "tall";
 
-const PLACE_WIDTH_PERCENT: Record<ChartSize, number> = { wide: 21, tall: 46 };
+const PLACE_WIDTH_PERCENT: Record<ChartSize, number> = { wide: 22, tall: 46 };
 
 const percent = (value: number, whole: number) => `${(value / whole) * 100}%`;
 

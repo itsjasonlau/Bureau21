@@ -94,7 +94,7 @@ function HoldingFacts({ holding, status }: { holding: HoldingView; status: Holdi
 function PlaceHeader({ holding, headingRef }: { holding: HoldingView; headingRef: RefObject<HTMLHeadingElement> }) {
   return (
     <div className="fleet-space overflow-hidden rounded-t-panel">
-      <PlaceArt key={holding.kind} kind={holding.kind} sizes="(min-width: 1280px) 360px, 100vw" className="aspect-video max-h-[300px] w-full" />
+      <PlaceArt key={holding.kind} kind={holding.kind} sizes="(min-width: 1280px) 360px, 100vw" className="aspect-video max-h-[440px] w-full" />
       <div className="fleet-art-shade absolute inset-0" />
       <div className="fleet-label absolute inset-x-5 bottom-3 sm:inset-x-6">
         <h2 id="holding-title" ref={headingRef} tabIndex={-1} className="scroll-mt-40 font-display text-xl leading-tight tracking-[0.02em] text-ink outline-none">

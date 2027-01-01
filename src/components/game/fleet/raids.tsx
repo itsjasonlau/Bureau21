@@ -34,7 +34,7 @@ const GROUPS: { ship: ShipKey; at: string }[][] = [
 
 function PirateGroup({ rank }: { rank: number }) {
   return (
-    <span aria-hidden="true" className="relative h-14 w-20 shrink-0 sm:w-[104px]">
+    <span aria-hidden="true" className="relative h-14 w-20 shrink-0 sm:-ml-3 sm:w-[104px]">
       {GROUPS[Math.min(rank, GROUPS.length - 1)].map(({ ship, at }) => (
         <ShipArt key={at} ship={ship} pirate sizes="128px" className={`absolute h-auto ${at}`} />
       ))}
@@ -52,7 +52,7 @@ function TierChoice({ tier, rank, checked, onPick }: { tier: RaidTier; rank: num
   const raid = RAIDS[tier];
   return (
     <label
-      className={`fleet-target flex min-h-[72px] cursor-pointer items-center gap-3 overflow-hidden rounded-control border py-1.5 pl-3 pr-3 transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent ${
+      className={`fleet-target flex min-h-[72px] cursor-pointer items-center gap-3 overflow-hidden rounded-control border py-1.5 pl-3 pr-1 transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent ${
         checked ? "fleet-target--on border-accent" : "border-transparent hover:border-edge-strong"
       }`}
     >
@@ -96,7 +96,7 @@ function ExpectedLosses({ forecast }: { forecast: LossForecast | null }) {
   return (
     <p className="text-[13px] leading-relaxed text-ink-muted">
       <strong className="text-ink">Expect to lose about {formatTons(tons)},</strong> most often {formatNumber(low)} to {formatNumber(high)}.
-      Building that again takes about {formatNumber(alloy)} alloy more than the wrecks give back.
+      Replacing them costs about {formatNumber(alloy)} alloy after salvage.
     </p>
   );
 }

@@ -8,7 +8,7 @@ import { usePauseOffScreen } from "@/components/game/fleet/use-on-screen";
 import { SHIPS, YARD } from "@/lib/fleet/config";
 import type { BuildOrderView, FleetState, ShipKey } from "@/lib/fleet/types";
 import { formatMoment, formatNumber } from "@/lib/fleet-view/format";
-import { buildProgress } from "@/lib/fleet-view/preview";
+import { buildProgress, isBuildingFirstOrder } from "@/lib/fleet-view/preview";
 
 const orderName = ({ ship, quantity }: BuildOrderView) => `${formatNumber(quantity)} ${SHIPS[ship].name}${quantity === 1 ? "" : "s"}`;
 
@@ -31,9 +31,9 @@ function HullInProgress({ ship, progress }: { ship: ShipKey; progress: number })
   );
 }
 
-function OnTheSlip({ order }: { order: BuildOrderView }) {
+function OnTheSlip({ order, isFirst }: { order: BuildOrderView; isFirst: boolean }) {
   const nowMs = useServerNow();
-  const progress = buildProgress(order, nowMs);
+  const progress = buildProgress(order, nowMs, isFirst);
   return (
     <li className="relative grid items-center gap-x-6 px-4 pb-5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] sm:px-6">
       <div className="fleet-label relative z-10">
@@ -86,7 +86,7 @@ export function BuildQueue({ state }: { state: FleetState }) {
       </div>
       {current ? (
         <ol>
-          <OnTheSlip key={current.id} order={current} />
+          <OnTheSlip key={current.id} order={current} isFirst={isBuildingFirstOrder(state)} />
           {waiting.map((order) => (
             <Waiting key={order.id} order={order} />
           ))}

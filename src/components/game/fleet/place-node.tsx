@@ -29,7 +29,7 @@ function World({ entry, selected }: { entry: ChartEntry; selected: boolean }) {
   return (
     <span aria-hidden="true" className={`fleet-world fleet-world--${status.holder}`}>
       <span className="fleet-world-art">
-        <PlaceArt kind={holding.kind} sizes="160px" className={`h-full w-full ${WORLD_CROP[holding.kind]}`} />
+        <PlaceArt kind={holding.kind} sizes="(min-width: 768px) 140px, 84px" className={`h-full w-full ${WORLD_CROP[holding.kind]}`} />
       </span>
       <span className="fleet-world-ring" />
       {isContested ? (

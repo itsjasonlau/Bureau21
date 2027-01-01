@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { NO_SHIPS, RAIDS, SHIPS } from "@/lib/fleet/config";
 import type { BattleReportView, FleetState, FleetView, LandCondition } from "@/lib/fleet/types";
+import { appliedResponse } from "@/lib/fleet-view/applied";
 import { isBeforeFirstRaid, nextStep } from "@/lib/fleet-view/first-steps";
 import { isDefinite, KEY_LIFE_MS, RequestKeys } from "@/lib/fleet-view/request-keys";
 import { withFailure, withState, type FleetSnapshot } from "@/lib/fleet-view/snapshot";
@@ -161,5 +162,13 @@ describe("first steps", () => {
   it("steps aside once a raid is won", () => {
     expect(isBeforeFirstRaid(state())).toBe(true);
     expect(isBeforeFirstRaid(state({ landConditions: [{ ...RAID_TO_DO, met: true }] }))).toBe(false);
+  });
+});
+
+describe("a dock upgrade whose answer was lost", () => {
+  it("went through once the dock is past the step that was bought", () => {
+    const before = state({ dockLevel: 2 });
+    expect(appliedResponse("dock-upgrade", { level: 2 }, before, state({ dockLevel: 3 }))).not.toBeNull();
+    expect(appliedResponse("dock-upgrade", { level: 2 }, before, before)).toBeNull();
   });
 });

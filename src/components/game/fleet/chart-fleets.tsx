@@ -124,7 +124,7 @@ export function FleetsOnChart({ chart, entries, fleets, nowMs }: {
               fleet.status === "sieging" ? (
                 <OwnSiege key={fleet.id} entry={entry} fleet={fleet} radius={radius} />
               ) : (
-                <FleetInFlight key={fleet.id} entry={entry} fleet={fleet} nowMs={nowMs} size={radius * 1.15} />
+                <FleetInFlight key={fleet.id} entry={entry} fleet={fleet} nowMs={nowMs} size={radius * 0.95} />
               ),
             )}
           {entry.status.attacks[0] ? <Raiders entry={entry} attack={entry.status.attacks[0]} radius={radius} /> : null}

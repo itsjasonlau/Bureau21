@@ -37,7 +37,7 @@ export function ShipArt({ ship, pirate = false, sizes, className = "", eager = f
 }
 
 /** A ship from above, nose up. Each fills its own frame, so the caller sets the scale between classes. */
-export function ShipTop({ ship, pirate, sizes = "44px", className = "h-8 w-8" }: {
+export function ShipTop({ ship, pirate, sizes = "40px", className = "h-8 w-8" }: {
   ship: ShipKey;
   pirate?: boolean;
   sizes?: string;

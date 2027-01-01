@@ -88,7 +88,7 @@ const driftApart = ({ x, y, turn }: (typeof HALVES)[number]): Keyframe[] => [
 ];
 
 /** The two halves of a broken hull and the blast that made them. */
-function Wreck({ ship, pirate, at, timeline }: { ship: ShipKey; pirate: boolean; at: number; timeline: ReplayTimeline }) {
+function Wreck({ ship, pirate, isRival, at, timeline }: { ship: ShipKey; pirate: boolean; isRival: boolean; at: number; timeline: ReplayTimeline }) {
   const halves = useRef<(HTMLDivElement | null)[]>([]);
   const blast = useRef<HTMLDivElement>(null);
   const ring = useRef<HTMLDivElement>(null);
@@ -107,7 +107,7 @@ function Wreck({ ship, pirate, at, timeline }: { ship: ShipKey; pirate: boolean;
     <>
       {HALVES.map(({ part }, i) => (
         <div key={part} ref={(node) => { halves.current[i] = node; }} className="absolute inset-0 opacity-0">
-          <ShipTop ship={ship} pirate={pirate} sizes={TOP_SIZES} className={`fleet-wreck h-full w-full ${part}`} />
+          <ShipTop ship={ship} pirate={pirate} sizes={TOP_SIZES} className={`fleet-wreck ${isRival ? "fleet-wreck--rival" : ""} h-full w-full ${part}`} />
         </div>
       ))}
       <div ref={ring} className="fleet-shockwave" />
@@ -121,6 +121,7 @@ const Actor = memo(function Actor({ ship, shape, won, pirate, timeline }: ActorP
   const hull = useRef<HTMLDivElement>(null);
   const whole = useRef<HTMLDivElement>(null);
   const { destroyedAt } = ship;
+  const isRival = ship.side === "them" && !pirate;
 
   useEffect(() => {
     const stops = [timeline.add(hull.current!, flightPath({ ship, shape, won }), { delay: 0, duration: REPLAY_TOTAL_MS })];
@@ -134,10 +135,10 @@ const Actor = memo(function Actor({ ship, shape, won, pirate, timeline }: ActorP
   const size = { width: `${length}cqw`, height: `${length}cqw`, margin: `${-length / 2}cqw 0 0 ${-length / 2}cqw` };
   return (
     <div ref={hull} className="absolute left-0 top-0" style={size}>
-      <div ref={whole} className={`absolute inset-0 ${ship.side === "them" && !pirate ? "fleet-hostile" : ""}`}>
+      <div ref={whole} className={`absolute inset-0 ${isRival ? "fleet-hostile" : ""}`}>
         <ShipTop ship={ship.ship} pirate={pirate} sizes={TOP_SIZES} className="relative h-full w-full" />
       </div>
-      {destroyedAt !== null ? <Wreck ship={ship.ship} pirate={pirate} at={destroyedAt} timeline={timeline} /> : null}
+      {destroyedAt !== null ? <Wreck ship={ship.ship} pirate={pirate} isRival={isRival} at={destroyedAt} timeline={timeline} /> : null}
     </div>
   );
 });

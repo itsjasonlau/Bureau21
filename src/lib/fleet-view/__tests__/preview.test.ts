@@ -4,7 +4,7 @@ import { tonsOf } from "@/lib/fleet/rules";
 import type { FleetState, FleetView, HoldingView } from "@/lib/fleet/types";
 import { fleetDistance, holdingStatus } from "@/lib/fleet-view/holding-status";
 import {
-  buildProgress,
+  buildProgress, isBuildingFirstOrder,
   fillFleet,
   clampShips,
   landLimitAdvice,
@@ -46,6 +46,22 @@ describe("orders", () => {
     expect(buildProgress(order, NOW)).toBeCloseTo(0.75);
     expect(buildProgress(order, NOW - HOUR)).toBe(0);
     expect(buildProgress(order, NOW + HOUR)).toBe(1);
+  });
+
+  it("promises the quick first order the server gives, and no quick second one", () => {
+    const first = previewOrder(state({ alloy: 50, isFirstOrder: true }), "inspector", 20, NOW);
+    expect(first.buildMs).toBe(YARD.FIRST_ORDER_MAX_MS);
+    expect(first.finishesAt).toBe(NOW + YARD.FIRST_ORDER_MAX_MS);
+    expect(previewOrder(state({ alloy: 50, isFirstOrder: false }), "inspector", 20, NOW).buildMs).toBeGreaterThan(YARD.FIRST_ORDER_MAX_MS);
+  });
+
+  it("starts a quick first order at nothing built", () => {
+    const order = { id: "o", ship: "inspector" as const, quantity: 20, completesAt: iso(YARD.FIRST_ORDER_MAX_MS) };
+    const first = state({ orders: [order], dockUsed: 20 * SHIPS.inspector.tons });
+    expect(isBuildingFirstOrder(first)).toBe(true);
+    expect(buildProgress(order, NOW, true)).toBe(0);
+    expect(isBuildingFirstOrder({ ...first, dockUsed: first.dockUsed + 1 })).toBe(false);
+    expect(isBuildingFirstOrder(state())).toBe(false);
   });
 
   it("queues a new order behind the last one", () => {

@@ -122,6 +122,7 @@ export function OrderDesk({ state, send }: OrderDeskProps) {
             <ActionButton block variant="primary" disabled={blocked !== null} loading={busy} loadingLabel="Ordering" onClick={() => void order()}>
               Place order
             </ActionButton>
+            {state.isFirstOrder && !blocked ? <p className="mt-2 text-[13px] text-ink-muted">Your first order is quick. Later ones take longer.</p> : null}
             {blocked ? <p className="mt-2 text-[13px] text-warning">{blocked}</p> : null}
             {limit.limitedBy === "alloy" && max < 1 ? (
               <a href="#smelter" className="inline-flex min-h-[44px] items-center text-[13px] font-semibold text-accent underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent lg:hidden">

@@ -14,16 +14,22 @@ export interface OrderPreview {
 }
 
 export function previewOrder(state: FleetState, ship: ShipKey, batches: number, nowMs: number): OrderPreview {
-  const cost = orderCost(ship, batches, state.buildCreditsPerAlloy);
+  const cost = orderCost(ship, batches, state.buildCreditsPerAlloy, state.isFirstOrder);
   const queueEndsAt = Math.max(nowMs, ...state.orders.map((order) => Date.parse(order.completesAt)));
   return { ...cost, tons: cost.quantity * SHIPS[ship].tons, finishesAt: queueEndsAt + cost.buildMs };
 }
 
 /** How much of an order is built, 0 to 1. Orders run one after another, so each starts when the one before is done. */
-export function buildProgress(order: BuildOrderView, nowMs: number): number {
-  const { buildMs } = orderCost(order.ship, order.quantity / SHIPS[order.ship].batch, 0);
+export function buildProgress(order: BuildOrderView, nowMs: number, isFirst = false): number {
+  const { buildMs } = orderCost(order.ship, order.quantity / SHIPS[order.ship].batch, 0, isFirst);
   const left = Date.parse(order.completesAt) - nowMs;
   return Math.min(1, Math.max(0, 1 - left / buildMs));
+}
+
+/** Whether the oldest open order is the pilot's first ever, which is built faster: no ship exists outside the orders. */
+export function isBuildingFirstOrder(state: FleetState): boolean {
+  const ordered = state.orders.reduce((sum, order) => sum + order.quantity * SHIPS[order.ship].tons, 0);
+  return state.orders.length > 0 && state.dockUsed === ordered && state.reports.length === 0;
 }
 
 export interface BatchLimit {
