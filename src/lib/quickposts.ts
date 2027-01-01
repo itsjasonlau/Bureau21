@@ -30,14 +30,14 @@ const outboxSelect = {
   id: true,
   body: true,
   createdAt: true,
-  to: { select: { id: true, name: true } },
+  to: { select: { id: true, name: true, pilotState: { select: { characterSlug: true } } } },
 } as const;
 
 interface OutboxRow {
   id: string;
   body: string;
   createdAt: Date;
-  to: { id: string; name: string | null };
+  to: { id: string; name: string | null; pilotState: { characterSlug: string } | null };
 }
 
 /** What a sender may see: an opaque id and no read state, so every post looks alike. */
@@ -57,7 +57,7 @@ export async function loadQuickPosts(userId: string) {
       where: deliveredTo(userId, blocked),
       orderBy: { createdAt: "desc" },
       take: INBOX_SIZE,
-      include: { from: { select: { id: true, name: true } } },
+      include: { from: { select: { id: true, name: true, pilotState: { select: { characterSlug: true } } } } },
     }),
     prisma.quickPost.findMany({
       where: { fromId: userId },

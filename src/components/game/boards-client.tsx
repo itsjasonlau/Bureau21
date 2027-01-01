@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { formatGameDate } from "@/components/format";
+import { PilotAvatar } from "@/components/game/pilot/pilot-art";
 import { BlockButton, BlockedPilots } from "@/components/game/player-block";
 import { ReportButton } from "@/components/game/report-button";
 import { ActionButton } from "@/components/ui/action-button";
@@ -17,6 +18,7 @@ interface BoardPost {
   karma: number;
   authorId: string;
   authorName: string;
+  authorSlug: string | null;
   createdAt: string;
 }
 
@@ -93,9 +95,13 @@ export function BoardsClient({ initialPosts, currentUser, currentUserId, boardCa
       });
       if (!res.ok) throw new Error(`boards reload failed: ${res.status}`);
       const data = (await res.json()) as {
-        posts: (Omit<BoardPost, "authorName"> & { author: { name: string | null } })[];
+        posts: (Omit<BoardPost, "authorName" | "authorSlug"> & { author: { name: string | null; pilotState: { characterSlug: string } | null } })[];
       };
-      setPosts(data.posts.map((p) => ({ ...p, authorName: p.author.name ?? "Unknown Pilot" })));
+      setPosts(data.posts.map((p) => ({
+        ...p,
+        authorName: p.author.name ?? "Unknown Pilot",
+        authorSlug: p.author.pilotState?.characterSlug ?? null,
+      })));
       router.refresh();
     } catch {
       setError("Unblocked. Reload the page to see their posts.");
@@ -141,6 +147,7 @@ export function BoardsClient({ initialPosts, currentUser, currentUserId, boardCa
           karma: 0,
           authorId: data.post.author?.id ?? "",
           authorName: currentUser,
+          authorSlug: data.post.author?.pilotState?.characterSlug ?? null,
           createdAt: new Date().toISOString(),
         },
         ...prev,
@@ -227,6 +234,7 @@ export function BoardsClient({ initialPosts, currentUser, currentUserId, boardCa
               className="min-h-[44px] w-full px-4 py-3 text-left transition-colors hover:bg-accent/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/60"
             >
               <div className="flex items-start justify-between gap-3">
+                <PilotAvatar slug={post.authorSlug} />
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
                     <span className={`shrink-0 rounded-chip border px-1.5 py-0.5 text-[11px] uppercase tracking-wide ${CAT_COLORS[post.category] ?? CHIP_NEUTRAL}`}>
@@ -238,7 +246,7 @@ export function BoardsClient({ initialPosts, currentUser, currentUserId, boardCa
                     by{" "}
                     <Link
                       href={`/pilot/${post.authorId}`}
-                      className="text-accent underline decoration-accent/40 underline-offset-2 hover:decoration-accent"
+                      className="text-accent underline decoration-accent/40 underline-offset-2 [overflow-wrap:anywhere] hover:decoration-accent"
                       onClick={(e) => e.stopPropagation()}
                     >
                       {post.authorName}

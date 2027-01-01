@@ -6,6 +6,8 @@ import { useState, type ReactNode } from "react";
 import { motion } from "motion/react";
 import { motionTokens } from "@/lib/motion-tokens";
 import { CinematicHero } from "./cinematic-hero";
+import { PilotFigure } from "@/components/game/pilot/pilot-art";
+import { starterCharacters } from "@/lib/starter-characters";
 import { OperatorShowcase } from "./operator-showcase";
 import styles from "./landing-experience.module.css";
 
@@ -76,6 +78,7 @@ export function LandingExperience({
 }) {
   const reduced = useMotionPreference();
   const [paused, setPaused] = useState(false);
+  const [operator, setOperator] = useState(2);
 
   function board() {
     onBoard();
@@ -152,7 +155,7 @@ export function LandingExperience({
         </span>
       </div>
 
-      <OperatorShowcase onBoard={board} paused={paused} />
+      <OperatorShowcase selected={operator} onSelect={setOperator} onBoard={board} paused={paused} />
 
       <section
         id="world"
@@ -173,11 +176,22 @@ export function LandingExperience({
         </Reveal>
         <Reveal className={styles.worldImage}>
           <Image
-            src="/bureau21-welcome.webp"
-            alt="Bureau 21 alien operators in a neon-lit orbital city"
+            src="/landing/station-arrival.webp"
+            alt=""
             fill
-            sizes="(max-width: 760px) 100vw, 1200px"
+            sizes="(max-width: 760px) 100vw, 1260px"
           />
+          <div className={styles.crew} role="img" aria-label="The seven pilots of Bureau 21 standing together">
+            {starterCharacters.map((character) => (
+              <PilotFigure
+                key={character.slug}
+                slug={character.slug}
+                sizes="(max-width: 760px) 130px, 260px"
+                decorative
+                className={styles.crewMember}
+              />
+            ))}
+          </div>
           <div className={styles.imageCaption}>
             <span>FIELD NOTES / 021</span>
             <strong>
@@ -241,14 +255,17 @@ export function LandingExperience({
             Your next chapter is one account away. Create your pilot or sign in
             to pick up where you left off.
           </p>
-          <div className={styles.ticket}>
-            <span>ONE-WAY PASS</span>
-            <strong>
-              EARTH <i>────────↗</i> B21
-            </strong>
-            <small>
-              CLASS: OPERATOR <span>FARE: FREE</span>
-            </small>
+          <div className={styles.arrival}>
+            <div className={styles.ticket}>
+              <span>ONE-WAY PASS</span>
+              <strong>
+                EARTH <i>────────↗</i> B21
+              </strong>
+              <small>
+                CLASS: OPERATOR <span>FARE: FREE</span>
+              </small>
+            </div>
+            <PilotFigure slug={starterCharacters[operator].slug} sizes="(max-width: 760px) 150px, 240px" className={styles.arriving} />
           </div>
         </Reveal>
         <div className={styles.auth}>{children}</div>

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { PilotHoverCard } from "@/components/game/pilot-hover-card";
+import { PilotAvatar } from "@/components/game/pilot/pilot-art";
 import { Panel } from "@/components/ui/panel";
 
 type LeaderboardEntry = {
@@ -149,17 +150,20 @@ export function Leaderboard({ compact = false }: LeaderboardProps) {
                     )}
                   </td>
                   <td className="py-0.5 pr-3">
-                    <PilotHoverCard
-                      userId={entry.userId}
-                      className={entry.isYou ? "inline-flex min-h-[44px] items-center text-accent font-semibold underline decoration-accent/40 underline-offset-2 hover:decoration-accent cursor-pointer" : "inline-flex min-h-[44px] items-center text-ink underline decoration-edge-strong underline-offset-2 hover:text-accent hover:decoration-accent/60 cursor-pointer"}
-                    >
-                      {entry.callsign}
-                    </PilotHoverCard>
-                    {entry.isYou && (
-                      <span className="ml-1.5 rounded-chip border border-accent/40 bg-accent/10 px-1 py-0.5 text-[10px] font-semibold uppercase tracking-[0.1em] text-accent">
-                        You
-                      </span>
-                    )}
+                    <span className="flex items-center gap-2">
+                      <PilotAvatar slug={entry.characterSlug} size={compact ? 32 : 40} />
+                      <PilotHoverCard
+                        userId={entry.userId}
+                        className={entry.isYou ? "inline-flex min-h-[44px] min-w-[5rem] items-center [overflow-wrap:anywhere] text-accent font-semibold underline decoration-accent/40 underline-offset-2 hover:decoration-accent cursor-pointer" : "inline-flex min-h-[44px] min-w-[5rem] items-center [overflow-wrap:anywhere] text-ink underline decoration-edge-strong underline-offset-2 hover:text-accent hover:decoration-accent/60 cursor-pointer"}
+                      >
+                        {entry.callsign}
+                      </PilotHoverCard>
+                      {entry.isYou && (
+                        <span className="ml-1.5 rounded-chip border border-accent/40 bg-accent/10 px-1 py-0.5 text-[10px] font-semibold uppercase tracking-[0.1em] text-accent">
+                          You
+                        </span>
+                      )}
+                    </span>
                   </td>
                   <td className={`py-0.5 pr-3 text-right tabular-nums ${columnClass("level", hl)}`}>{entry.level}</td>
                   <td className={`py-0.5 pr-3 text-right tabular-nums ${columnClass("xp", hl)}`}>{entry.xp.toLocaleString("en-US")}</td>

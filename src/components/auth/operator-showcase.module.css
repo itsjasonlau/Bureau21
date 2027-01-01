@@ -8,7 +8,7 @@
   grid-template-columns: 1.4fr 1fr;
   gap: 20px 60px;
   align-items: end;
-  margin-bottom: 40px;
+  margin-bottom: 84px;
 }
 .heading > p:first-child {
   grid-column: 1 / -1;
@@ -34,11 +34,12 @@
   background: #0d181e;
 }
 .stage {
-  background: #dce4dd;
-  color: #244138;
   position: relative;
   min-height: 630px;
-  overflow: hidden;
+  color: #eaf1ee;
+  background:
+    radial-gradient(62% 50% at 50% 46%, color-mix(in srgb, var(--pilot) 70%, transparent), transparent 74%),
+    linear-gradient(180deg, color-mix(in srgb, var(--pilot) 16%, #0b151c), color-mix(in srgb, var(--pilot) 46%, #0b151c));
   isolation: isolate;
 }
 .stageTop,
@@ -58,20 +59,20 @@
 }
 .stageBottom {
   bottom: 24px;
-  border-top: 1px solid #446e5e44;
+  border-top: 1px solid #ffffff44;
   padding-top: 16px;
 }
 .reticle {
   position: absolute;
   inset: 12% 10%;
-  border: 1px solid #426f5e33;
+  border: 1px solid #ffffff33;
   border-radius: 50%;
 }
 .reticle::before {
   content: "";
   position: absolute;
   inset: -20px;
-  border: 1px dashed #426f5e44;
+  border: 1px dashed #ffffff2e;
   border-radius: 50%;
 }
 .reticle::after {
@@ -81,24 +82,25 @@
   top: -40px;
   bottom: -40px;
   width: 1px;
-  background: #426f5e22;
+  background: #ffffff1c;
 }
+/* Taller than its panel: the head rises over the top edge. */
 .model {
   position: absolute;
-  inset: 65px 30px 60px;
-  mix-blend-mode: multiply;
+  left: 50%;
+  bottom: 52px;
+  width: 430px;
+  aspect-ratio: 2 / 3;
+  transform: translateX(-50%);
 }
 .portrait {
   position: absolute;
   inset: 0;
 }
-.character {
-  object-fit: contain;
-}
 .scan {
   position: absolute;
   inset: 0;
-  background: linear-gradient(transparent 60%, #1a846633 98%, #0d5a43);
+  background: linear-gradient(transparent 60%, color-mix(in srgb, var(--pilot) 40%, transparent) 98%, var(--pilot));
   transform-origin: top;
   pointer-events: none;
 }
@@ -123,36 +125,34 @@
   margin-top: 24px;
 }
 .roster button {
-  padding: 12px 0 9px;
+  padding: 0 0 6px;
+  overflow: hidden;
   border: 1px solid #31464f;
-  background: #071116;
+  background: linear-gradient(180deg, #071116, color-mix(in srgb, var(--swatch) 34%, #071116));
   display: flex;
   align-items: center;
   flex-direction: column;
-  gap: 10px;
+  gap: 5px;
   min-height: 60px;
   transition:
     border-color 180ms,
     background 180ms;
 }
 .roster button:hover {
-  background: #1b2b34;
+  border-color: var(--swatch);
 }
 .roster button[aria-pressed="true"] {
   border-color: var(--swatch);
-  background: #1d3038;
+  background: color-mix(in srgb, var(--swatch) 45%, #0c161d);
   box-shadow: inset 0 -2px var(--swatch);
 }
-.roster button > span {
+.roster button img {
   display: block;
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: var(--swatch);
-  box-shadow: 0 0 14px color-mix(in srgb, var(--swatch) 30%, transparent);
+  width: 100%;
+  height: auto;
 }
 .roster small {
-  font: 8px monospace;
+  font: 11px monospace;
   color: #b7cbd1;
 }
 .identity {
@@ -258,7 +258,7 @@
     min-height: 210px;
   }
   .model {
-    inset-inline: 10px;
+    width: min(400px, 96%);
   }
 }
 @media (max-width: 760px) {
@@ -278,11 +278,12 @@
   .stage {
     min-height: 440px;
   }
-  .stageTop span:last-child {
-    display: block;
+  .stageTop {
+    display: none;
   }
   .model {
-    inset: 45px 25px 50px;
+    width: 300px;
+    bottom: 46px;
   }
   .dossier {
     padding: 26px 20px;
@@ -291,7 +292,13 @@
     min-height: 190px;
   }
   .roster {
-    gap: 5px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+  }
+  .roster button {
+    flex: 0 0 calc((100% - 18px) / 4);
   }
 }
 @media (prefers-reduced-motion: reduce) {

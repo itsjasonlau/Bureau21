@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { PilotAvatar } from "@/components/game/pilot/pilot-art";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 interface PilotPreview {
@@ -90,7 +91,7 @@ export function PilotHoverCard({ userId, children, className }: Props) {
           onMouseEnter={() => clearTimeout(timerRef.current)}
           onMouseLeave={handleLeave}
           className={`absolute z-50 w-64 rounded-xl border border-slate-700/60 bg-[#0c0f14] shadow-2xl shadow-black/60 p-3 space-y-2 animate-in fade-in duration-150 ${
-            pos === "below" ? "top-full mt-1.5 left-0" : "bottom-full mb-1.5 left-0"
+            pos === "below" ? "top-full mt-1.5 -left-10" : "bottom-full mb-1.5 -left-10"
           }`}
         >
           {loading && !preview ? (
@@ -99,6 +100,7 @@ export function PilotHoverCard({ userId, children, className }: Props) {
             <>
               {/* Header */}
               <div className="flex items-center gap-2">
+                <PilotAvatar slug={preview.characterSlug} size={56} />
                 <div className="relative">
                   <div className={`w-2 h-2 rounded-full ${preview.isOnline ? "bg-green-500" : "bg-slate-600"}`} />
                 </div>

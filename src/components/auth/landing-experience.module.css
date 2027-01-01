@@ -218,12 +218,44 @@
 .worldImage {
   position: relative;
   height: 430px;
-  overflow: hidden;
+  margin-top: 90px;
   border: 1px solid #3b4b56;
 }
 .worldImage > img {
   object-fit: cover;
   object-position: center 65%;
+}
+.crew {
+  position: absolute;
+  z-index: 1;
+  left: 36%;
+  right: 3%;
+  bottom: 10px;
+  display: flex;
+  align-items: flex-end;
+}
+.crewMember {
+  --size: 1;
+  flex: none;
+  width: calc(100% / 7 * 2.2 * var(--size));
+  margin-inline: calc(100% / 7 * (1 - 2.2 * var(--size)) / 2);
+}
+.crewMember:nth-child(even) {
+  --size: 0.9;
+}
+.crewMember:nth-child(4) {
+  --size: 1.08;
+  z-index: 1;
+}
+.arrival {
+  display: flex;
+  align-items: flex-end;
+  margin-top: 40px;
+}
+.arriving {
+  flex: none;
+  width: 220px;
+  margin: -70px 0 -12px -50px;
 }
 .worldImage::after {
   content: "";
@@ -351,7 +383,8 @@
   color: var(--mint);
 }
 .ticket {
-  margin-top: 40px;
+  flex: 1;
+  min-width: 0;
   border: 1px solid var(--line);
   padding: 22px;
   max-width: 360px;
@@ -447,6 +480,16 @@
     margin-right: 10px;
   }
 }
+@media (max-width: 1000px) {
+  .crew {
+    left: 27%;
+    right: 4%;
+  }
+  .imageCaption {
+    top: 34px;
+    bottom: auto;
+  }
+}
 @media (max-width: 760px) {
   .header {
     height: 78px;
@@ -494,11 +537,29 @@
     grid-column: auto;
   }
   .worldImage {
-    height: 390px;
+    height: 430px;
+    margin-top: 0;
+  }
+  .crew {
+    left: 2%;
+    right: 2%;
+    bottom: 6px;
+  }
+  .ticket strong {
+    font-size: 18px;
+  }
+  .ticket strong i {
+    font-size: 10px;
+    padding: 0 6px;
+  }
+  .arriving {
+    width: 140px;
+    margin: -40px -10px -8px -34px;
   }
   .imageCaption {
     left: 25px;
-    bottom: 30px;
+    top: 26px;
+    bottom: auto;
   }
   .imageCaption strong {
     font-size: 32px;

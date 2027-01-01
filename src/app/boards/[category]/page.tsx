@@ -44,7 +44,7 @@ export default async function BoardCategoryPage({ params }: { params: Promise<{ 
       where,
       orderBy: { createdAt: "desc" },
       take: 50,
-      include: { author: { select: { id: true, name: true } } },
+      include: { author: { select: { id: true, name: true, pilotState: { select: { characterSlug: true } } } } },
     }),
     prisma.boardPost.count({ where }),
   ]);
@@ -73,6 +73,7 @@ export default async function BoardCategoryPage({ params }: { params: Promise<{ 
               karma: p.karma,
               authorId: p.author.id,
               authorName: p.author.name ?? "Unknown Pilot",
+              authorSlug: p.author.pilotState?.characterSlug ?? null,
               createdAt: p.createdAt.toISOString(),
             }))}
             currentUser={session.user.name ?? "Pilot"}
