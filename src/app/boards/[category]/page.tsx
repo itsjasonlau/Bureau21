@@ -1,6 +1,7 @@
 import { authOptions } from "@/auth";
 import { BoardsClient } from "@/components/game/boards-client";
 import { TopBar } from "@/components/layout/top-bar";
+import { getBlockedUserIds, visibleAuthors } from "@/lib/comms-block";
 import { prisma } from "@/lib/prisma";
 import { getServerSession } from "next-auth";
 import Link from "next/link";
@@ -36,8 +37,9 @@ export default async function BoardCategoryPage({ params }: { params: Promise<{ 
   const boardName = BOARD_NAMES[category];
   if (!boardName) notFound();
 
+  const blocked = await getBlockedUserIds(session.user.id);
   const posts = await prisma.boardPost.findMany({
-    where: { category },
+    where: { category, ...visibleAuthors(blocked) },
     orderBy: { createdAt: "desc" },
     take: 50,
     include: { author: { select: { id: true, name: true } } },
@@ -70,6 +72,7 @@ export default async function BoardCategoryPage({ params }: { params: Promise<{ 
               createdAt: p.createdAt.toISOString(),
             }))}
             currentUser={session.user.name ?? "Pilot"}
+            currentUserId={session.user.id}
             boardCategory={category}
           />
         </div>

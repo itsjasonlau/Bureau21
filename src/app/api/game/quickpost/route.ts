@@ -1,5 +1,6 @@
 import { AMBIGUOUS_CALLSIGN_MESSAGE, findPilotByCallsign, normalizeCallsign } from "@/lib/callsign";
 import { prisma } from "@/lib/prisma";
+import { loadQuickPosts, markInboxRead, submitQuickPost, SUBMITTED_NOTICE } from "@/lib/quickposts";
 import { durableRateLimit, tooManyRequests } from "@/lib/rate-limit";
 import { requireUser } from "@/lib/require-user";
 import { NextResponse } from "next/server";
@@ -49,26 +50,13 @@ export async function GET() {
   const auth = await requireUser();
   if (!auth.ok) return auth.response;
 
-  const received = await prisma.quickPost.findMany({
-    where: { toId: auth.userId },
-    orderBy: { createdAt: "desc" },
-    take: 50,
-    include: { from: { select: { id: true, name: true } } },
+  return NextResponse.json(await loadQuickPosts(auth.userId), {
+    headers: { "Cache-Control": "private, no-store" },
   });
-
-  const sent = await prisma.quickPost.findMany({
-    where: { fromId: auth.userId },
-    orderBy: { createdAt: "desc" },
-    take: 20,
-    include: { to: { select: { id: true, name: true } } },
-  });
-
-  const unread = received.filter((p) => !p.read).length;
-
-  return NextResponse.json({ received, sent, unread });
 }
 
-// POST — send a quick post to a pilot by callsign
+// POST: submit a quick post to a pilot by callsign. The response is the same
+// whether or not the recipient has blocked the sender.
 export async function POST(request: Request) {
   const auth = await requireUser();
   if (!auth.ok) return auth.response;
@@ -104,16 +92,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "You cannot send a post to yourself." }, { status: 400 });
   }
 
-  const post = await prisma.quickPost.create({
-    data: {
-      fromId: userId,
-      toId: recipient.userId,
-      body: parsed.data.body,
-    },
-    include: { to: { select: { id: true, name: true } } },
-  });
+  const post = await submitQuickPost(userId, recipient.userId, parsed.data.body);
 
-  return NextResponse.json({ post });
+  return NextResponse.json({ post, notice: SUBMITTED_NOTICE });
 }
 
 // PATCH — mark post(s) as read
@@ -134,11 +115,7 @@ export async function PATCH(request: Request) {
       data: { read: true },
     });
   } else {
-    // Mark all as read
-    await prisma.quickPost.updateMany({
-      where: { toId: auth.userId, read: false },
-      data: { read: true },
-    });
+    await markInboxRead(auth.userId);
   }
 
   return NextResponse.json({ success: true });

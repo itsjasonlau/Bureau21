@@ -11,6 +11,7 @@ import { SectionHeader } from "@/components/ui/section-header";
 import { getOrCreatePilotState } from "@/lib/game-state";
 import { sideRailLinks } from "@/lib/navigation";
 import { formatUnlocksIn, getAccountAgeDays, getRouteLock } from "@/lib/station-locks";
+import { getBlockedUserIds, visibleAuthors } from "@/lib/comms-block";
 import { prisma } from "@/lib/prisma";
 import { getStarterCharacter } from "@/lib/starter-characters";
 import { getServerSession } from "next-auth";
@@ -43,11 +44,14 @@ export default async function LobbyPage() {
   const isAdmin = session.user.role === "admin";
   const [pilotState, recentChats] = await Promise.all([
     getOrCreatePilotState(session.user.id, session.user.name),
-    prisma.chatMessage.findMany({
-      orderBy: { createdAt: "desc" },
-      take: 4,
-      include: { author: { select: { id: true, name: true } } },
-    }),
+    getBlockedUserIds(session.user.id).then((blocked) =>
+      prisma.chatMessage.findMany({
+        where: visibleAuthors(blocked),
+        orderBy: { createdAt: "desc" },
+        take: 4,
+        include: { author: { select: { id: true, name: true } } },
+      })
+    ),
   ]);
   if (pilotState.appearanceNeedsSetup) {
     redirect("/onboarding/appearance");

@@ -1,15 +1,24 @@
 "use client";
 
 import { useCallback, useState } from "react";
+import { useRouter } from "next/navigation";
 import { formatGameDateTime } from "@/components/format";
+import { BlockButton, BlockedPilots } from "@/components/game/player-block";
+import { ReportButton } from "@/components/game/report-button";
 
-interface QuickPost {
+interface ReceivedPost {
   id: string;
   body: string;
   read: boolean;
   createdAt: string;
-  from?: { id: string; name: string | null };
-  to?: { id: string; name: string | null };
+  from: { id: string; name: string | null };
+}
+
+interface SubmittedPost {
+  id: string;
+  body: string;
+  createdAt: string;
+  to: { id: string; name: string | null };
 }
 
 type Tab = "inbox" | "sent" | "compose";
@@ -17,15 +26,14 @@ type Tab = "inbox" | "sent" | "compose";
 export function QuickPostClient({
   initialReceived,
   initialSent,
-  initialUnread,
 }: {
-  initialReceived: QuickPost[];
-  initialSent: QuickPost[];
-  initialUnread: number;
+  initialReceived: ReceivedPost[];
+  initialSent: SubmittedPost[];
 }) {
-  const [received, setReceived] = useState<QuickPost[]>(initialReceived);
-  const [sent, setSent] = useState<QuickPost[]>(initialSent);
-  const [unread, setUnread] = useState(initialUnread);
+  const [received, setReceived] = useState<ReceivedPost[]>(initialReceived);
+  const [sent, setSent] = useState<SubmittedPost[]>(initialSent);
+  const unread = received.filter((p) => !p.read).length;
+  const router = useRouter();
   const [tab, setTab] = useState<Tab>("inbox");
   const [toCallsign, setToCallsign] = useState("");
   const [body, setBody] = useState("");
@@ -44,8 +52,29 @@ export function QuickPostClient({
     if (unread === 0) return;
     await fetch("/api/game/quickpost", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({}) });
     setReceived((prev) => prev.map((p) => ({ ...p, read: true })));
-    setUnread(0);
   }, [unread]);
+
+  const [justBlocked, setJustBlocked] = useState<string | null>(null);
+
+  const handleBlocked = (from: ReceivedPost["from"]) => {
+    setReceived((prev) => prev.filter((p) => p.from.id !== from.id));
+    setJustBlocked(from.name ?? "this pilot");
+    router.refresh(); // the page header shows the unread count
+  };
+
+  /** Bring an unblocked pilot's posts back. */
+  const reloadInbox = async () => {
+    setJustBlocked(null);
+    try {
+      const res = await fetch("/api/game/quickpost", { cache: "no-store" });
+      if (!res.ok) throw new Error(`inbox reload failed: ${res.status}`);
+      const data = (await res.json()) as { received: ReceivedPost[] };
+      setReceived(data.received);
+      router.refresh();
+    } catch {
+      flash("Unblocked. Reload the page to see their posts.", true);
+    }
+  };
 
   const handleSend = async () => {
     if (!toCallsign.trim() || !body.trim()) return;
@@ -60,7 +89,7 @@ export function QuickPostClient({
       flash(data.error ?? "Send failed.", true);
     } else {
       setSent((prev) => [data.post, ...prev]);
-      flash(`Message sent to ${toCallsign}.`);
+      flash(data.notice);
       setToCallsign("");
       setBody("");
       setTab("sent");
@@ -83,7 +112,7 @@ export function QuickPostClient({
       <div className="flex gap-1">
         {([
           { id: "inbox", label: `Inbox${unread > 0 ? ` (${unread})` : ""}` },
-          { id: "sent", label: "Sent" },
+          { id: "sent", label: "Submitted" },
           { id: "compose", label: "+ Compose" },
         ] as { id: Tab; label: string }[]).map(({ id, label }) => (
           <button
@@ -129,33 +158,42 @@ export function QuickPostClient({
               >
                 <div className="flex items-center justify-between gap-2 mb-1">
                   <span className="text-[11px] font-semibold text-slate-200">
-                    {p.from?.name ?? "Unknown"}
+                    {p.from.name ?? "Unknown"}
                     {!p.read && (
                       <span className="ml-2 text-[11px] uppercase tracking-widest text-cyan-400">New</span>
                     )}
                   </span>
                   <span className="text-[11px] text-slate-400">{fmt(p.createdAt)}</span>
                 </div>
-                <p className="text-[11px] text-slate-400 whitespace-pre-wrap">{p.body}</p>
+                <p className="break-words text-[11px] text-slate-400 whitespace-pre-wrap">{p.body}</p>
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  <BlockButton
+                    userId={p.from.id}
+                    name={p.from.name ?? "this pilot"}
+                    onChange={() => handleBlocked(p.from)}
+                  />
+                  <ReportButton contentType="quickpost" contentId={p.id} name={p.from.name ?? "this pilot"} />
+                </div>
               </div>
             ))
           )}
+          <BlockedPilots key={justBlocked} justBlocked={justBlocked} onUnblocked={() => void reloadInbox()} />
         </div>
       )}
 
-      {/* Sent */}
+      {/* Submitted */}
       {tab === "sent" && (
         <div className="space-y-1.5">
           {sent.length === 0 ? (
             <div className="rounded-md border border-slate-800 bg-[#0a0d11] px-4 py-8 text-center">
-              <p className="text-[11px] text-slate-400">No messages sent.</p>
+              <p className="text-[11px] text-slate-400">No quick posts submitted.</p>
             </div>
           ) : (
             sent.map((p) => (
               <div key={p.id} className="rounded-md border border-slate-800 bg-[#0a0d11] px-4 py-3">
                 <div className="flex items-center justify-between gap-2 mb-1">
                   <span className="text-[11px] text-slate-400">
-                    To: <span className="text-slate-200">{p.to?.name ?? "Unknown"}</span>
+                    To: <span className="text-slate-200">{p.to.name ?? "Unknown"}</span>
                   </span>
                   <span className="text-[11px] text-slate-400">{fmt(p.createdAt)}</span>
                 </div>

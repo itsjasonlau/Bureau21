@@ -1,7 +1,7 @@
 import { authOptions } from "@/auth";
 import { ChatClient } from "@/components/game/chat-client";
 import { TopBar } from "@/components/layout/top-bar";
-import { prisma } from "@/lib/prisma";
+import { loadChatFeed } from "@/lib/chat-feed";
 import { getServerSession } from "next-auth";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -12,13 +12,7 @@ export default async function ChatPage() {
   const session = await getServerSession(authOptions);
   if (!session?.user) redirect("/");
 
-  // Newest 60, shown oldest-first.
-  const newest = await prisma.chatMessage.findMany({
-    orderBy: { createdAt: "desc" },
-    take: 60,
-    include: { author: { select: { id: true, name: true } } },
-  });
-  const messages = newest.reverse();
+  const { messages, cursor } = await loadChatFeed(session.user.id, null);
 
   return (
     <>
@@ -46,7 +40,9 @@ export default async function ChatPage() {
               authorName: m.author.name ?? "Unknown",
               createdAt: m.createdAt.toISOString(),
             }))}
+            initialCursor={cursor}
             currentUser={session.user.name ?? "Pilot"}
+            currentUserId={session.user.id}
           />
         </div>
       </main>

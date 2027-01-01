@@ -1,7 +1,7 @@
 import { authOptions } from "@/auth";
 import { TopBar } from "@/components/layout/top-bar";
 import { QuickPostClient } from "@/components/game/quickpost-client";
-import { prisma } from "@/lib/prisma";
+import { loadQuickPosts } from "@/lib/quickposts";
 import { getServerSession } from "next-auth";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -11,30 +11,7 @@ export default async function QuickPostsPage() {
   const session = await getServerSession(authOptions);
   if (!session?.user) redirect("/");
 
-  const received = await prisma.quickPost.findMany({
-    where: { toId: session.user.id },
-    orderBy: { createdAt: "desc" },
-    take: 50,
-    include: { from: { select: { id: true, name: true } } },
-  });
-
-  const sent = await prisma.quickPost.findMany({
-    where: { fromId: session.user.id },
-    orderBy: { createdAt: "desc" },
-    take: 20,
-    include: { to: { select: { id: true, name: true } } },
-  });
-
-  const unread = received.filter((p) => !p.read).length;
-
-  const toJson = (p: typeof received[number] | typeof sent[number]) => ({
-    id: p.id,
-    body: p.body,
-    read: p.read,
-    createdAt: p.createdAt.toISOString(),
-    from: "from" in p ? { id: (p as typeof received[number]).from.id, name: (p as typeof received[number]).from.name } : undefined,
-    to: "to" in p ? { id: (p as typeof sent[number]).to.id, name: (p as typeof sent[number]).to.name } : undefined,
-  });
+  const { received, sent, unread } = await loadQuickPosts(session.user.id);
 
   return (
     <>
@@ -58,9 +35,14 @@ export default async function QuickPostsPage() {
           </PixelBanner>
 
           <QuickPostClient
-            initialReceived={received.map(toJson)}
-            initialSent={sent.map(toJson)}
-            initialUnread={unread}
+            initialReceived={received.map((p) => ({
+              id: p.id,
+              body: p.body,
+              read: p.read,
+              createdAt: p.createdAt.toISOString(),
+              from: p.from,
+            }))}
+            initialSent={sent.map((p) => ({ ...p, createdAt: p.createdAt.toISOString() }))}
           />
         </div>
       </main>

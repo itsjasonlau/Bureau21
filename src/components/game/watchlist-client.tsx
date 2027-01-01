@@ -67,8 +67,10 @@ export function WatchlistClient({ initialEntries }: Props) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id, blockComms: !current }),
       });
-      if (res.ok) setEntries((prev) => prev.map((e) => e.id === id ? { ...e, blockComms: !current } : e));
-    } catch { /* ignore */ }
+      if (!res.ok) { setError("The comms block did not change. Try again."); return; }
+      setError(null);
+      setEntries((prev) => prev.map((e) => e.id === id ? { ...e, blockComms: !current } : e));
+    } catch { setError("Connection error. The comms block did not change."); }
   }
 
   async function handleSaveNotes(id: string) {
@@ -109,6 +111,11 @@ export function WatchlistClient({ initialEntries }: Props) {
       {error && (
         <p className="rounded border border-red-900/40 bg-red-950/20 px-3 py-2 text-[11px] text-red-400">{error}</p>
       )}
+
+      <p className="text-[12px] text-ink-muted">
+        Blocked pilots cannot reach you by quick post, and you do not see their chat messages, board posts or quick posts.
+        They are not told.
+      </p>
 
       {/* Watchlist table */}
       <div className="rounded-md border border-slate-800 bg-[#0a0d11] overflow-x-auto">
@@ -189,7 +196,7 @@ export function WatchlistClient({ initialEntries }: Props) {
                       onClick={() => handleRemove(entry.id)}
                       className="text-red-500 hover:text-red-400 text-[10px] font-semibold"
                     >
-                      Remove
+                      {entry.blockComms ? "Remove and unblock" : "Remove"}
                     </button>
                   </td>
                 </tr>
