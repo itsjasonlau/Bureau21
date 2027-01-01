@@ -2,6 +2,7 @@
 
 import { EQUIPMENT, PROPERTIES } from "@/lib/hydroponics/config";
 import { getEquipmentCost, getEquipmentEffect } from "@/lib/hydroponics/engine";
+import { RESTING_EQUIPMENT } from "@/lib/hydroponics/not-for-sale";
 import type { OwnedProperty } from "@/lib/hydroponics/types";
 
 interface Props {
@@ -19,7 +20,8 @@ export function EquipmentPanel({ property, credits, onUpgrade }: Props) {
         Equipment: {propDef?.name}
       </p>
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
-        {EQUIPMENT.map((eq) => {
+        {EQUIPMENT.filter((eq) => !RESTING_EQUIPMENT.has(eq.id) || (property.equipment[eq.id] ?? 0) > 0).map((eq) => {
+          const isResting = RESTING_EQUIPMENT.has(eq.id);
           const currentLevel = property.equipment[eq.id] ?? 0;
           const maxLevel = eq.maxLevel;
           const isMaxed = currentLevel >= maxLevel;
@@ -49,14 +51,16 @@ export function EquipmentPanel({ property, credits, onUpgrade }: Props) {
               </div>
 
               {/* Current bonus */}
-              {currentEffectVal > 0 && (
+              {currentEffectVal > 0 && !isResting && (
                 <p className="mt-1.5 text-[10px] text-emerald-500">
                   {eq.effect}: +{Math.round(currentEffectVal * 100)}%
                 </p>
               )}
 
               {/* Upgrade button */}
-              {isMaxed ? (
+              {isResting ? (
+                <p className="mt-1.5 text-[11px] text-slate-400">Yours to keep. It does nothing right now and is not for sale.</p>
+              ) : isMaxed ? (
                 <p className="mt-1.5 text-[10px] text-amber-500 font-semibold">MAXED</p>
               ) : (
                 <button

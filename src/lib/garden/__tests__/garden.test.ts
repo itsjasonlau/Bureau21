@@ -8,7 +8,7 @@ import { JOURNAL, foundEntries, newlyFound } from "../journal";
 import { BED_SIZE, BRIDGE_LENGTH, DOMES, MARKET_PAD, PAD_RADIUS, domeFor, gardenBounds, nextDome } from "../layout";
 import { domeRoute, routeLength, standFor, walkRoute, walkSpeed } from "../path";
 import { findPlot, harvestProblem, plantProblem, predict, predictAll, type GardenView } from "../predict";
-import { RESTING_EQUIPMENT, RESTING_RESEARCH } from "../effects";
+import { RESTING_EQUIPMENT, RESTING_RESEARCH } from "@/lib/hydroponics/not-for-sale";
 
 const NOW = 1_800_000_000_000;
 const FERN = CROPS[0].id;

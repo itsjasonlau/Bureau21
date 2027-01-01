@@ -2,6 +2,7 @@
 
 import { TECH_TREE } from "@/lib/hydroponics/config";
 import { canUnlockTech } from "@/lib/hydroponics/engine";
+import { RESTING_RESEARCH } from "@/lib/hydroponics/not-for-sale";
 import type { HydroponicsGameState } from "@/lib/hydroponics/types";
 
 interface Props {
@@ -19,7 +20,9 @@ const BRANCH_COLORS: Record<string, { border: string; bg: string; text: string }
 
 export function TechTreePanel({ state, onUnlock, onClose }: Props) {
   const unlocked = new Set(state.techUnlocked);
-  const branches = [...new Set(TECH_TREE.map((t) => t.branch))];
+  // Research that does nothing is only shown to those who already have it.
+  const offered = TECH_TREE.filter((t) => !RESTING_RESEARCH.has(t.id) || unlocked.has(t.id));
+  const branches = [...new Set(offered.map((t) => t.branch))];
 
   return (
     <div className="space-y-4">
@@ -28,14 +31,14 @@ export function TechTreePanel({ state, onUnlock, onClose }: Props) {
           <h3 className="text-sm font-bold text-purple-300">Tech Tree</h3>
           <p className="text-[11px] text-slate-500">
             Research Points: <span className="text-purple-400 font-mono">{state.researchPoints}</span>
-            &nbsp;· {unlocked.size}/{TECH_TREE.length} unlocked
+            &nbsp;· {unlocked.size}/{offered.length} unlocked
           </p>
         </div>
         <button onClick={onClose} className="text-[10px] text-slate-500 hover:text-white" aria-label="Close tech tree">✕</button>
       </div>
 
       {branches.map((branch) => {
-        const nodes = TECH_TREE.filter((t) => t.branch === branch);
+        const nodes = offered.filter((t) => t.branch === branch);
         const colors = BRANCH_COLORS[branch] ?? BRANCH_COLORS.agronomy;
 
         return (
@@ -62,7 +65,7 @@ export function TechTreePanel({ state, onUnlock, onClose }: Props) {
                       <span className="text-[11px] text-slate-400">{tech.rpCost} RP</span>
                       <p className="text-[10px] font-semibold text-slate-200 leading-tight">{tech.name}</p>
                     </div>
-                    <p className="mt-1 text-[10px] text-slate-500 leading-snug">{tech.description}</p>
+                    <p className="mt-1 text-[10px] text-slate-500 leading-snug">{RESTING_RESEARCH.has(tech.id) ? "Does nothing right now." : tech.description}</p>
                     {isUnlocked ? (
                       <span className="mt-1.5 inline-block text-[10px] font-bold text-emerald-500">✓ Unlocked</span>
                     ) : (

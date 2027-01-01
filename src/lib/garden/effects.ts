@@ -1,14 +1,5 @@
-/**
- * Which purchases change anything in the engine today. Random events are
- * switched off and the auto-sell and automation effects are never read, so the
- * garden does not offer those for sale. `__tests__/garden.test.ts` checks this
- * list against the engine.
- */
+/** What each purchase does, in plain words. Things that do nothing are listed in `hydroponics/not-for-sale.ts`. */
 import type { StaffRole } from "@/lib/hydroponics/config";
-
-export const RESTING_EQUIPMENT: ReadonlySet<string> = new Set(["cameras", "automation"]);
-export const RESTING_RESEARCH: ReadonlySet<string> = new Set(["sec1", "sec2", "sec3", "log3"]);
-export const RESTING_ROLES: ReadonlySet<StaffRole> = new Set<StaffRole>(["harvester", "security"]);
 
 export const RESTING_NOTE = "Has no effect in the garden right now, so it is not for sale here.";
 
@@ -21,8 +12,8 @@ export const EQUIPMENT_TEXT: Readonly<Record<string, { name: string; gain: strin
 };
 
 export const ROLE_TEXT: Readonly<Record<StaffRole, { name: string; job: string }>> = {
-  gardener: { name: "Planter", job: "Replants the same crop, seeds included, while you are away." },
+  gardener: { name: "Planter", job: "Picks each ripe bed in its dome once while you are away and plants the same crop again, seeds included." },
   botanist: { name: "Botanist", job: "Raises the odds of high quality in its dome, 2% per skill level." },
-  harvester: { name: "Picker", job: "The station already picks ripe plants while you are away, so this robot has nothing extra to do." },
-  security: { name: "Guard", job: "Nothing attacks the garden, so this robot has nothing to do." },
+  harvester: { name: "Picker", job: "Picks ripe plants in its dome while you are away and carries them to the store. Without it they wait for you, and never spoil." },
+  security: { name: "Guard", job: "Nothing attacks the garden, so this robot has nothing to do. It is still paid, and you can let it go." },
 };

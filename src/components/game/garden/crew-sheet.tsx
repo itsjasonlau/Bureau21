@@ -4,7 +4,8 @@ import { useState } from "react";
 import { PROPERTIES, STAFF_MAX_SKILL, STAFF_ROLES, STAFF_UNLOCK_TIER, type StaffRole } from "@/lib/hydroponics/config";
 import { calcWagePerHour, getHireCost, getMaxStaff, getTechEffect } from "@/lib/hydroponics/engine";
 import type { HydroponicsAction } from "@/lib/hydroponics/server-actions";
-import { RESTING_ROLES, ROLE_TEXT } from "@/lib/garden/effects";
+import { ROLE_TEXT } from "@/lib/garden/effects";
+import { RESTING_ROLES } from "@/lib/hydroponics/not-for-sale";
 import { topTier, type GardenView } from "@/lib/garden/predict";
 import { Act, Sheet, money } from "./sheet";
 

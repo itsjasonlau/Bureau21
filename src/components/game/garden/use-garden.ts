@@ -10,7 +10,7 @@ import { isRepeat, leftUndone, nextBatch } from "@/lib/garden/queue";
 const API = "/api/game/hydroponics";
 const TOO_MANY = 429;
 const DEFAULT_WAIT_S = 5;
-/** The server picks everything ripe when a garden is loaded a minute or more after its last save. Stay well clear of that. */
+/** Robots do their work when a garden is loaded a minute or more after its last save. Stay well clear of that. */
 const SAFE_RELOAD_MS = 45_000;
 const UNSURE_TEXT = "The connection dropped. This is how your garden stands now.";
 const OFFLINE_TEXT = "No connection, so that did not go through. Try again in a moment.";

@@ -3,7 +3,10 @@
 import { STAFF_ROLES, STAFF_UNLOCK_TIER, PROPERTIES, STAFF_MAX_SKILL, type StaffRole } from "@/lib/hydroponics/config";
 import type { StaffMember, OwnedProperty, HydroponicsGameState } from "@/lib/hydroponics/types";
 import { generateStaffName, getHireCost, getMaxStaff, calcWagePerHour, getTechEffect, staffOnShift } from "@/lib/hydroponics/engine";
+import { RESTING_ROLES } from "@/lib/hydroponics/not-for-sale";
 import { useState } from "react";
+
+const HIRE_ROLES = STAFF_ROLES.filter((r) => !RESTING_ROLES.has(r.role));
 
 interface Props {
   state: HydroponicsGameState;
@@ -53,7 +56,7 @@ export function StaffPanel({ state, credits, onHire, onFire, onAssign, onClose }
                 className="rounded bg-slate-800 border border-slate-700 px-2 py-1 text-base sm:text-[10px] text-white"
                 aria-label="Staff role"
               >
-                {STAFF_ROLES.map((r) => (
+                {HIRE_ROLES.map((r) => (
                   <option key={r.role} value={r.role}>{r.icon} {r.label}</option>
                 ))}
               </select>
@@ -114,6 +117,7 @@ export function StaffPanel({ state, credits, onHire, onFire, onAssign, onClose }
                   <p className="text-[10px] text-slate-500">
                     {roleDef?.label} · Skill {s.skillLevel} · {wage} cr/hr
                   </p>
+                  {RESTING_ROLES.has(s.role) && <p className="text-[11px] text-amber-300">Has nothing to do right now, but is still paid. You can let them go.</p>}
                   {!workingIds.has(s.id) && <p className="text-[11px] text-amber-300">Resting until you can pay</p>}
                 </div>
                 <select

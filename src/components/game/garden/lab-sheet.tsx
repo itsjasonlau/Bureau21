@@ -3,7 +3,7 @@
 import { TECH_TREE } from "@/lib/hydroponics/config";
 import { canUnlockTech } from "@/lib/hydroponics/engine";
 import type { HydroponicsAction } from "@/lib/hydroponics/server-actions";
-import { RESTING_RESEARCH } from "@/lib/garden/effects";
+import { RESTING_RESEARCH } from "@/lib/hydroponics/not-for-sale";
 import type { GardenView } from "@/lib/garden/predict";
 import { Act, Sheet, money } from "./sheet";
 

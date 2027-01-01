@@ -5,6 +5,7 @@ interface Props {
     elapsedHours: number;
     autoHarvests: number;
     autoReplants: number;
+    ripeWaiting: number;
     wagesDeducted: number;
     restingStaff: string[];
     eventsOccurred: string[];
@@ -27,8 +28,11 @@ export function WelcomeBackModal({ report, onClose }: Props) {
         </p>
 
         <div className="mt-4 space-y-2">
+          {report.ripeWaiting > 0 && (
+            <Row icon="🌿" label="Ripe and waiting for you" value={`${report.ripeWaiting} plots`} color="text-emerald-400" />
+          )}
           {report.autoHarvests > 0 && (
-            <Row icon="🌾" label="Auto-harvested" value={`${report.autoHarvests} crops`} color="text-emerald-400" />
+            <Row icon="🌾" label="Picked by your staff" value={`${report.autoHarvests} crops`} color="text-emerald-400" />
           )}
           {report.autoReplants > 0 && (
             <Row icon="🌱" label="Auto-replanted" value={`${report.autoReplants} plots`} color="text-cyan-400" />

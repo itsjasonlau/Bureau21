@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CROPS, PROPERTIES, RP_BONUS_LEGENDARY, RP_BONUS_PREMIUM, RP_PER_HARVEST } from "@/lib/hydroponics/config";
 import { createInitialState, harvestPlot, inventoryKey, processOfflineProgress, staffOnShift } from "@/lib/hydroponics/engine";
-import { applyHydroponicsAction } from "@/lib/hydroponics/server-actions";
+import { NOT_FOR_SALE, RESTING_EQUIPMENT, RESTING_RESEARCH, RESTING_ROLES } from "@/lib/hydroponics/not-for-sale";
+import { applyHydroponicsAction, type HydroponicsAction } from "@/lib/hydroponics/server-actions";
 import { MAX_INVENTORY_PER_KEY, MAX_RESEARCH_POINTS, maxPlotYield, sanitizeState } from "@/lib/hydroponics/server-sanitize";
 import type { HydroponicsGameState, PlotState, StaffMember } from "@/lib/hydroponics/types";
 
@@ -97,10 +98,41 @@ describe("processOfflineProgress", () => {
     expect(result.state.properties[0].plots[0].harvested).toBe(false);
   });
 
-  it("auto-harvests finished plots into inventory and leaves growing ones", () => {
+  it("leaves ripe crops in their beds at full value, however long the pilot is away", () => {
+    const plot = grownPlot();
+    for (const hours of [2, 48, 24 * 365]) {
+      const now = NOW + hours * HOUR;
+      const { state: next, report } = processOfflineProgress(stateWith([plot], { lastOnline: NOW - 2 * HOUR }), 1_000, now);
+      expect(next.properties[0].plots).toEqual([plot]);
+      expect(report).toMatchObject({ autoHarvests: 0, ripeWaiting: 1, cropsSummary: {} });
+      const picked = applyHydroponicsAction(next, 0, { action: "harvest", plotId: "p1_0" }, now);
+      expect(picked.ok && picked.state.inventory[inventoryKey("marijuana", 2)]).toBe(10);
+    }
+  });
+
+  it("does not pick for a harvester who is unpaid, unassigned or on another property", () => {
+    const harvester = staff({ role: "harvester" });
+    const cases: [StaffMember, number][] = [[harvester, 0], [{ ...harvester, assignedPropertyId: null }, 1_000], [{ ...harvester, assignedPropertyId: "p2" }, 1_000]];
+    for (const [member, credits] of cases) {
+      const state = stateWith([grownPlot()], { lastOnline: NOW - 2 * HOUR, staff: [member] });
+      expect(processOfflineProgress(state, credits, NOW).report).toMatchObject({ autoHarvests: 0, ripeWaiting: 1 });
+    }
+  });
+
+  it("lets everything that ripened during an absence into a full store, and nothing that ripened since", () => {
+    const full = { [inventoryKey("marijuana", 1)]: 500 };
+    const late = grownPlot({ id: "p1_1", plantedAt: NOW - HOUR + 60_000 });
+    const back = processOfflineProgress(stateWith([grownPlot(), late], { lastOnline: NOW - 2 * HOUR, inventory: full }), 0, NOW).state;
+    const active = { ...back, lastOnline: NOW + 2 * 60_000 };
+    const pick = (plotId: string) => applyHydroponicsAction(active, 0, { action: "harvest", plotId }, NOW + 2 * 60_000);
+    expect(pick("p1_0").ok).toBe(true);
+    expect(pick("p1_1").ok).toBe(false);
+  });
+
+  it("has a paid harvester pick finished plots into inventory and leave growing ones", () => {
     const plots = [grownPlot(), grownPlot({ id: "p1_1", plantedAt: NOW - 10 * 60_000 })];
-    const state = stateWith(plots, { lastOnline: NOW - 2 * HOUR });
-    const { state: next, report } = processOfflineProgress(state, 0, NOW);
+    const state = stateWith(plots, { lastOnline: NOW - 2 * HOUR, staff: [staff({ role: "harvester" })] });
+    const { state: next, report } = processOfflineProgress(state, 1_000, NOW);
 
     expect(report.autoHarvests).toBe(1);
     expect(report.cropsSummary).toEqual({ marijuana: 10 });
@@ -112,9 +144,9 @@ describe("processOfflineProgress", () => {
   });
 
   it("does not mutate the input state", () => {
-    const state = stateWith([grownPlot()], { lastOnline: NOW - 2 * HOUR });
+    const state = stateWith([grownPlot()], { lastOnline: NOW - 2 * HOUR, staff: [staff({})] });
     const snapshot = structuredClone(state);
-    processOfflineProgress(state, 0, NOW);
+    processOfflineProgress(state, 1_000, NOW);
     expect(state).toEqual(snapshot);
   });
 
@@ -155,7 +187,7 @@ describe("processOfflineProgress", () => {
   it("gives no work for no pay: an unpaid gardener does not replant", () => {
     const state = stateWith([grownPlot()], { lastOnline: NOW - 2 * HOUR, staff: [staff({})] });
     const { state: next, report } = processOfflineProgress(state, 0, NOW);
-    expect(report).toMatchObject({ autoHarvests: 1, autoReplants: 0, wagesDeducted: 0, restingStaff: ["Ana"] });
+    expect(report).toMatchObject({ autoHarvests: 0, ripeWaiting: 1, autoReplants: 0, wagesDeducted: 0, restingStaff: ["Ana"] });
     expect(next.staff).toHaveLength(1);
   });
 
@@ -182,6 +214,45 @@ describe("processOfflineProgress", () => {
     const { state: next } = processOfflineProgress(state, 0, NOW);
     expect(next.activeEvents).toEqual([]);
     expect(next).toMatchObject({ lastOnline: NOW, lastSave: NOW, lastWageDeduction: NOW });
+  });
+});
+
+describe("waiting crops are worth what picked ones are", () => {
+  it("fills the store with the same crops whether a harvester or the pilot picks them, even over the limit", () => {
+    const plots = Array.from({ length: 60 }, (_, i) => grownPlot({ id: `p1_${i}`, yieldAmount: 20, qualityTier: (i % 5) + 1 }));
+    const back = (crew: StaffMember[]) => processOfflineProgress(stateWith(plots, { lastOnline: NOW - 2 * HOUR, staff: crew }), 1_000, NOW).state;
+    const byStaff = back([staff({ role: "harvester" })]);
+    const byHand = applyHydroponicsAction(back([]), 0, { action: "harvestAll", propertyId: "p1" }, NOW);
+    if (!byHand.ok) throw new Error(byHand.error);
+    expect(Object.values(byStaff.inventory).reduce((a, b) => a + b, 0)).toBe(1_200);
+    expect(byHand.state.inventory).toEqual(byStaff.inventory);
+    expect(byHand.state.researchPoints).toBe(byStaff.researchPoints);
+    expect(byHand.state.totalHarvests).toBe(byStaff.totalHarvests);
+  });
+});
+
+describe("things that do nothing", () => {
+  const rich = (action: HydroponicsAction) => {
+    const properties = PROPERTIES.slice(0, 3).map((p) => ({ id: p.id, plots: [], equipment: { cameras: 1 } }));
+    return applyHydroponicsAction(stateWith([], { properties, researchPoints: 1_000, techUnlocked: ["sec1"] }), 1_000_000, action, NOW);
+  };
+
+  it("are refused by the server", () => {
+    const refused: HydroponicsAction[] = [
+      ...[...RESTING_EQUIPMENT].map((equipmentId) => ({ action: "upgradeEquipment" as const, propertyId: "p1", equipmentId })),
+      ...[...RESTING_RESEARCH].map((techId) => ({ action: "unlockTech" as const, techId })),
+      ...[...RESTING_ROLES].map((role) => ({ action: "hireStaff" as const, role, skillLevel: 1 })),
+    ];
+    expect(refused).toHaveLength(7);
+    for (const action of refused) expect(rich(action)).toEqual({ ok: false, error: NOT_FOR_SALE });
+  });
+
+  it("leaves everything else on sale, and keeps what is owned", () => {
+    expect(rich({ action: "hireStaff", role: "harvester", skillLevel: 1 }).ok).toBe(true);
+    expect(rich({ action: "unlockTech", techId: "sec4" }).ok).toBe(true);
+    const fitted = rich({ action: "upgradeEquipment", propertyId: "p1", equipmentId: "soil" });
+    expect(fitted.ok && fitted.state.properties[0].equipment).toEqual({ cameras: 1, soil: 1 });
+    expect(fitted.ok && sanitizeState(fitted.state, NOW).techUnlocked).toEqual(["sec1"]);
   });
 });
 

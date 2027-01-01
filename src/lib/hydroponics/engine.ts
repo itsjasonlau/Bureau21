@@ -485,6 +485,18 @@ export function getInventoryCap(techUnlocked: string[]): number {
   return Math.round(BASE_INVENTORY_CAP * (1 + bonus));
 }
 
+/**
+ * Whether the store takes this harvest. A crop that was already ripe when the
+ * last time away was counted always fits, even over the limit, so a long
+ * absence never costs part of a harvest. `lastWageDeduction` only
+ * moves when time away is counted, unlike `lastOnline`, which every action moves.
+ */
+export function hasStoreRoom(state: HydroponicsGameState, plot: PlotState, amount: number): boolean {
+  const ripeAt = (plot.plantedAt ?? Infinity) + plot.growthMs;
+  return ripeAt <= state.lastWageDeduction
+    || inventoryTotal(state.inventory) + amount <= getInventoryCap(state.techUnlocked);
+}
+
 /* ═══════════════════════════════════════════════════════════════════
    STATE INITIALIZATION
    ═══════════════════════════════════════════════════════════════════ */
@@ -544,6 +556,8 @@ export interface OfflineReport {
   elapsedHours: number;
   autoHarvests: number;
   autoReplants: number;
+  /** Beds with a ripe crop in them now, for the player to harvest. */
+  ripeWaiting: number;
   wagesDeducted: number;
   /** Names of staff who could not be paid, so they did no work and were not charged for. */
   restingStaff: string[];
@@ -553,11 +567,15 @@ export interface OfflineReport {
   creditsDelta: number; // wages only (harvests go to inventory)
 }
 
+function countRipe(state: HydroponicsGameState, now: number): number {
+  return state.properties.flatMap((p) => p.plots).filter((plot) => harvestPlot(plot, state, now)).length;
+}
+
 /**
  * Process all offline progress since lastOnline.
- * Crops that completed growth are auto-harvested (added to inventory).
- * If a Gardener is assigned, plots auto-replant with the same crop.
- * If a Harvester is assigned, auto-harvest happens (already handled by growth completion).
+ * A ripe crop stays in its bed, at full value and for any length of time, until the player picks it.
+ * With a paid Harvester on the property, ripe crops are picked into the store.
+ * With a paid Gardener, the bed is picked and sown again with the same crop, once per absence.
  * Wages are deducted. Events are rolled. Market is caught up.
  */
 export function processOfflineProgress(
@@ -568,7 +586,7 @@ export function processOfflineProgress(
   const offlineCapMs = (BASE_OFFLINE_CAP_HOURS + getTechEffect(state.techUnlocked, "offlineCapBonus")) * 60 * 60 * 1000;
   const elapsed = Math.min(now - state.lastOnline, offlineCapMs);
   if (elapsed < 60_000) {
-    return { state: { ...state, lastOnline: now }, report: { elapsedHours: 0, autoHarvests: 0, autoReplants: 0, wagesDeducted: 0, restingStaff: [], eventsOccurred: [], rpEarned: 0, cropsSummary: {}, creditsDelta: 0 }, creditsDelta: 0 };
+    return { state: { ...state, lastOnline: now }, report: { elapsedHours: 0, autoHarvests: 0, autoReplants: 0, ripeWaiting: countRipe(state, now), wagesDeducted: 0, restingStaff: [], eventsOccurred: [], rpEarned: 0, cropsSummary: {}, creditsDelta: 0 }, creditsDelta: 0 };
   }
 
   const s = structuredClone(state);
@@ -576,6 +594,7 @@ export function processOfflineProgress(
     elapsedHours: elapsed / (60 * 60 * 1000),
     autoHarvests: 0,
     autoReplants: 0,
+    ripeWaiting: 0,
     wagesDeducted: 0,
     restingStaff: [],
     eventsOccurred: [],
@@ -597,9 +616,11 @@ export function processOfflineProgress(
   report.restingStaff = restingStaff.map((member) => member.name);
   report.creditsDelta -= totalWages;
 
-  // 3. Auto-harvest completed plots, auto-replant if gardener present
+  // 3. Staff at work pick what is ripe; a gardener also sows the bed again
   for (const prop of s.properties) {
-    const hasGardener = workingStaff.some((st) => st.role === "gardener" && st.assignedPropertyId === prop.id);
+    const worksHere = (role: StaffMember["role"]) => workingStaff.some((st) => st.role === role && st.assignedPropertyId === prop.id);
+    const hasGardener = worksHere("gardener");
+    if (!hasGardener && !worksHere("harvester")) continue;
 
     for (let i = 0; i < prop.plots.length; i++) {
       const plot = prop.plots[i];
@@ -632,6 +653,8 @@ export function processOfflineProgress(
       }
     }
   }
+
+  report.ripeWaiting = countRipe(s, now);
 
   // 4. Events — DORMANT: disabled until reworked
   // const eventChecks = Math.floor(elapsed / EVENT_CHECK_INTERVAL_MS);

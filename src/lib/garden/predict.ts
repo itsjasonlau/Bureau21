@@ -4,7 +4,7 @@
  * one, dropping it from the list undoes it and nothing else.
  */
 import { CROPS, PROPERTIES } from "@/lib/hydroponics/config";
-import { buyProperty, calcGrowthMs, calcYield, getCurrentSeason, getEquipmentEffect, getInventoryCap, getSellPrice, getTechEffect, harvestPlot, inventoryKey, inventoryTotal } from "@/lib/hydroponics/engine";
+import { buyProperty, calcGrowthMs, calcYield, getCurrentSeason, getEquipmentEffect, getSellPrice, getTechEffect, harvestPlot, hasStoreRoom, inventoryKey } from "@/lib/hydroponics/engine";
 import { PLOT_TYPE_MODS } from "@/lib/hydroponics/config";
 import { FIRST_PLANTING_MS, isFirstPlanting } from "@/lib/hydroponics/first-planting";
 import type { HydroponicsAction } from "@/lib/hydroponics/server-actions";
@@ -69,7 +69,7 @@ function predictHarvest(view: GardenView, plotId: string, at: number): GardenVie
   const plot = findPlot(state, plotId);
   const result = plot ? harvestPlot(plot, state, at) : null;
   if (!plot || !result) return view;
-  if (inventoryTotal(state.inventory) + result.amount > getInventoryCap(state.techUnlocked)) return view;
+  if (!hasStoreRoom(state, plot, result.amount)) return view;
   const key = inventoryKey(result.cropId, result.qualityTier);
   const emptied = withPlot(state, { ...plot, harvested: true, cropId: null, plantedAt: null });
   return {
@@ -127,7 +127,6 @@ export function plantProblem(view: GardenView, plotId: string, cropId: string): 
 export function harvestProblem(view: GardenView, plotId: string, now: number): string | null {
   const plot = findPlot(view.state, plotId);
   const result = plot ? harvestPlot(plot, view.state, now) : null;
-  if (!result) return "That plant is not ready yet.";
-  const room = getInventoryCap(view.state.techUnlocked) - inventoryTotal(view.state.inventory);
-  return result.amount > room ? "The store is full. Sell something at the market shuttle first." : null;
+  if (!plot || !result) return "That plant is not ready yet.";
+  return hasStoreRoom(view.state, plot, result.amount) ? null : "The store is full. Sell something at the market shuttle first.";
 }

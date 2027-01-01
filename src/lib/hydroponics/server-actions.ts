@@ -14,10 +14,11 @@ import {
 import { cropDisplayName } from "./display";
 import {
   buyProperty, canUnlockTech, generateStaffName, getEquipmentCost, getHireCost, staffOnShift,
-  getInventoryCap, getMaxStaff, getSellPrice, getTechEffect, harvestPlot,
-  inventoryKey, inventoryTotal, plantCrop, uid,
+  getMaxStaff, getSellPrice, getTechEffect, harvestPlot, hasStoreRoom,
+  inventoryKey, plantCrop, uid,
 } from "./engine";
 import { withFirstPlantingSpeed } from "./first-planting";
+import { NOT_FOR_SALE, RESTING_EQUIPMENT, RESTING_RESEARCH, RESTING_ROLES } from "./not-for-sale";
 import type { EventLogEntry, HydroponicsGameState, PlotState, StaffMember } from "./types";
 
 const INT32_MAX = 2_147_483_647;
@@ -110,7 +111,7 @@ function harvestOne(state: HydroponicsGameState, plotId: string, now: number): H
   const plot = findPlot(state, plotId);
   const result = plot ? harvestPlot(plot, state, now) : null;
   if (!plot || !result) return null;
-  if (inventoryTotal(state.inventory) + result.amount > getInventoryCap(state.techUnlocked)) return null;
+  if (!hasStoreRoom(state, plot, result.amount)) return null;
 
   const key = inventoryKey(result.cropId, result.qualityTier);
   const harvested = replacePlot(state, { ...plot, harvested: true, cropId: null, plantedAt: null });
@@ -212,6 +213,7 @@ function hireStaff(
   skillLevel: number,
   now: number,
 ): ActionResult {
+  if (RESTING_ROLES.has(role)) return fail(NOT_FOR_SALE);
   if (maxOwnedTier(state) < STAFF_UNLOCK_TIER) return fail(`Own a Tier ${STAFF_UNLOCK_TIER} property to hire staff.`);
   if (state.staff.length >= getMaxStaff(state.properties)) return fail("Your staff roster is full.");
   const roleDef = STAFF_ROLES.find((r) => r.role === role);
@@ -249,6 +251,7 @@ function assignStaff(state: HydroponicsGameState, staffId: string, propertyId: s
 }
 
 function unlockTech(state: HydroponicsGameState, techId: string, now: number): ActionResult {
+  if (RESTING_RESEARCH.has(techId)) return fail(NOT_FOR_SALE);
   const node = TECH_TREE.find((n) => n.id === techId);
   if (!node || !canUnlockTech(techId, state.techUnlocked, state.researchPoints)) return fail("That research is not available.");
   const next = {
@@ -266,6 +269,7 @@ function upgradeEquipment(
   equipmentId: string,
   now: number,
 ): ActionResult {
+  if (RESTING_EQUIPMENT.has(equipmentId)) return fail(NOT_FOR_SALE);
   const property = state.properties.find((p) => p.id === propertyId);
   const propertyDef = PROPERTIES.find((d) => d.id === propertyId);
   const equipment = EQUIPMENT.find((e) => e.id === equipmentId);
