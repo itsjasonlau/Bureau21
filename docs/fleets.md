@@ -13,7 +13,7 @@ Swarm beats Lance, Lance beats Screen, Screen beats Swarm. 1 alloy builds 10 ton
 - Dock space counts every ship a pilot has: docked, being built, and away.
 
 ## Pirate raids
-Ships go out from the station and the battle settles at once. Losses are permanent. Three raids per HKT day. A win pays credits and a little ore. Finishing one raid, won or lost, is required before taking land.
+Ships go out from the station and the battle settles at once. Losses are permanent. Three raids per HKT day. A win pays credits and a little ore. Winning one raid is required before taking land.
 
 ## Land
 - 12 holdings in 4 inner sectors, each 1 hour away. Pirates hold all of them at first.
@@ -32,7 +32,7 @@ Ships go out from the station and the battle settles at once. Losses are permane
 7. Protection after a capture: 72 hours, or 24 hours if there was no defender to fight.
 8. Defence hour is an HKT hour, 20:00 at first. A change takes effect after 72 hours and does not move a battle already set.
 
-To take any land: account at least 3 days old, one raid finished, and a verified email when the site can send email.
+To take any land: account at least 3 days old, one raid won, and a verified email when the site can send email.
 
 ## Battles
 Deterministic from a server-made seed. A side that has lost 35% of its tonnage breaks and loses; damage stops there. No home bonus. Alloy from wrecks: each owner gets back 15% of their own losses, the winner also gets 10% of everything destroyed. Rounded down.
