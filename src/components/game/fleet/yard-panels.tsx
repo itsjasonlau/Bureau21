@@ -15,7 +15,7 @@ import { maxSmelt } from "@/lib/fleet-view/preview";
 
 const TITLE_CLASS = "font-display text-sm uppercase tracking-[0.06em]";
 
-function Gauge({ label, used, max, unit }: { label: string; used: number; max: number; unit: string }) {
+export function Gauge({ label, used, max, unit }: { label: string; used: number; max: number; unit: string }) {
   const share = max > 0 ? Math.min(1, used / max) : 0;
   return (
     <div>
@@ -135,8 +135,6 @@ export function HangarPanel({ state }: { state: FleetState }) {
           </li>
         ))}
       </ul>
-      <Gauge label="Dock space" used={state.dockUsed} max={state.dockMax} unit="tons" />
-      <p className="text-[12px] leading-relaxed text-ink-muted">Counts every ship you have: here, being built and away.</p>
     </section>
   );
 }

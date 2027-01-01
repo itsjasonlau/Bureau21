@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { BuildQueue } from "@/components/game/fleet/build-queue";
+import { DockPanel } from "@/components/game/fleet/dock-panel";
 import { FirstSteps } from "@/components/game/fleet/first-steps";
 import { FleetGate } from "@/components/game/fleet/fleet-gate";
 import { OrderDesk } from "@/components/game/fleet/order-desk";
@@ -24,6 +25,7 @@ export function ShipyardClient() {
             <div className="space-y-6">
               <SmeltPanel state={state} send={link.send} />
               <HangarPanel state={state} />
+              <DockPanel state={state} send={link.send} />
               <Link href="/war" className={actionButtonClass({ block: true })}>
                 Open Fleet Command
               </Link>

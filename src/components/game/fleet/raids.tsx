@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { ShipArt } from "@/components/game/fleet/art";
 import { ConfirmDialog, FormError, LossWarning, OutnumberedNote } from "@/components/game/fleet/fleet-dialog";
 import { ShipPicker } from "@/components/game/fleet/ship-picker";
@@ -11,6 +11,7 @@ import { ActionButton } from "@/components/ui/action-button";
 import { LAND, NO_SHIPS, RAIDS, RAIDS_PER_DAY, type RaidSpec } from "@/lib/fleet/config";
 import { tonsOf } from "@/lib/fleet/rules";
 import { RAID_TIERS, type BattleReportView, type FleetState, type RaidTier, type ShipCounts, type ShipKey } from "@/lib/fleet/types";
+import { forecastRaid, roughly, type LossForecast } from "@/lib/fleet-view/forecast";
 import { describeShips, formatNumber, formatTons } from "@/lib/fleet-view/format";
 import { clampShips, outnumberedText, pickProblem } from "@/lib/fleet-view/preview";
 
@@ -88,7 +89,20 @@ function TargetPicker({ tier, onPick }: { tier: RaidTier; onPick: (tier: RaidTie
   );
 }
 
+/** What the picked fleet usually pays for this target. */
+function ExpectedLosses({ forecast }: { forecast: LossForecast | null }) {
+  if (!forecast) return null;
+  const [tons, low, high, alloy] = [forecast.tons, forecast.low, forecast.high, forecast.alloy].map(roughly);
+  return (
+    <p className="text-[13px] leading-relaxed text-ink-muted">
+      <strong className="text-ink">Expect to lose about {formatTons(tons)},</strong> most often {formatNumber(low)} to {formatNumber(high)}.
+      Building that again takes about {formatNumber(alloy)} alloy more than the wrecks give back.
+    </p>
+  );
+}
+
 interface RaidConfirmProps {
+  forecast: LossForecast | null;
   tier: RaidTier;
   picked: ShipCounts;
   raidsLeft: number;
@@ -98,7 +112,7 @@ interface RaidConfirmProps {
   onClose: () => void;
 }
 
-function RaidConfirm({ tier, picked, raidsLeft, ...dialog }: RaidConfirmProps) {
+function RaidConfirm({ tier, picked, raidsLeft, forecast, ...dialog }: RaidConfirmProps) {
   const raid = RAIDS[tier];
   return (
     <ConfirmDialog title={`Raid the ${raid.name.toLowerCase()}?`} confirmLabel="Start raid" {...dialog}>
@@ -110,6 +124,7 @@ function RaidConfirm({ tier, picked, raidsLeft, ...dialog }: RaidConfirmProps) {
         {raidsLeft === 1 ? "your last raid today" : `one of your ${raidsLeft} raids left today`}.
       </p>
       <OutnumberedNote text={outnumberedText(picked, raid.tons)} />
+      <ExpectedLosses forecast={forecast} />
       <LossWarning after={SURVIVORS} />
     </ConfirmDialog>
   );
@@ -122,6 +137,11 @@ function RaidForm({ state, send, onBattle }: RaidsProps) {
   const { busy, error, run, clearError } = useFleetAction(send);
   const picked = clampShips(chosen, state.hangar);
   const problem = pickProblem(picked, LAND.BATTLE_LIMIT_TONS);
+  const { clerk, bailiff, inspector } = picked;
+  const forecast = useMemo(
+    () => (problem ? null : forecastRaid({ clerk, bailiff, inspector }, RAIDS[tier].tons)),
+    [problem, clerk, bailiff, inspector, tier],
+  );
 
   const openConfirm = () => {
     clearError();
@@ -143,6 +163,7 @@ function RaidForm({ state, send, onBattle }: RaidsProps) {
       <div className="space-y-4">
         <ShipPicker title="Ships for the raid" available={state.hangar} picked={picked} limitTons={LAND.BATTLE_LIMIT_TONS} onChange={setPicked} />
         <OutnumberedNote text={outnumberedText(picked, RAIDS[tier].tons)} />
+        <ExpectedLosses forecast={forecast} />
         <LossWarning after={SURVIVORS} />
         <ActionButton block variant="danger" disabled={problem !== null} onClick={openConfirm}>
           Plan raid
@@ -154,6 +175,7 @@ function RaidForm({ state, send, onBattle }: RaidsProps) {
         <RaidConfirm
           tier={tier}
           picked={picked}
+          forecast={forecast}
           raidsLeft={state.raidsLeft}
           busy={busy}
           error={error}

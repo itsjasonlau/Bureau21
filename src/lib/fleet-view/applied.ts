@@ -8,6 +8,7 @@ interface CommandBody {
   tier?: RaidTier;
   ships?: ShipCounts;
   holdingKey?: string;
+  level?: number;
 }
 
 const sameShips = (a: ShipCounts, b: ShipCounts | undefined) => b !== undefined && SHIP_KEYS.every((key) => a[key] === b[key]);
@@ -49,6 +50,7 @@ export function appliedResponse(
   }
   const isApplied = {
     smelt: () => after.alloy - before.alloy >= (body.ore ?? Infinity) && after.capacity < before.capacity,
+    "dock-upgrade": () => body.level !== undefined && (after.dockLevel ?? 0) > body.level,
     build: () => isBuilt(body, before, after),
     launch: () =>
       newIn(before.fleets, after.fleets).some((f) => f.holdingKey === body.holdingKey && sameShips(f.ships, body.ships)),

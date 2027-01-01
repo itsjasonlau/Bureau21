@@ -17,7 +17,7 @@ interface OrderDeskProps {
   send: FleetLink["send"];
 }
 
-function CostRow({ label, value, short }: { label: string; value: string; short?: boolean }) {
+export function CostRow({ label, value, short }: { label: string; value: string; short?: boolean }) {
   return (
     <div className="flex items-baseline justify-between gap-4 py-2">
       <dt className="text-[13px] text-ink-muted">{label}</dt>

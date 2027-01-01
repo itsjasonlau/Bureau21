@@ -10,10 +10,10 @@ const FOCUS_GAP_MS = 5_000;
 const OFFLINE_MESSAGE = "No connection to the station. Check your internet and try again.";
 
 /** Commands the server makes safe to repeat with the same requestKey. */
-const KEYED_COMMANDS: readonly FleetCommand[] = ["smelt", "build", "raid", "launch"];
+const KEYED_COMMANDS: readonly FleetCommand[] = ["smelt", "build", "raid", "launch", "dock-upgrade"];
 
 export type FleetCommand =
-  | "smelt" | "build" | "raid" | "launch" | "recall" | "defence-hour" | "claim" | "abandon" | "report-seen";
+  | "smelt" | "build" | "raid" | "launch" | "recall" | "defence-hour" | "claim" | "abandon" | "report-seen" | "dock-upgrade";
 
 export type CommandResult = { ok: true; response: FleetCommandResponse } | { ok: false; error: string };
 
