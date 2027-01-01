@@ -67,3 +67,11 @@ About 1.6 units to the top of the head, feet at the origin, facing +Z, left hand
 ## Worn equipment
 
 `wear-trainee-vest` is one worked example: the Trainee Vest from `public/equipment/armor`, on the same skeleton, 520 triangles, and it fits every version. The icons in `public/equipment` are flat drawings, so each item has to be modelled before it can be worn. Armour that follows the torso needs one new shape each. Weapons need one shape each, hung on `handR`, plus new movements to hold them.
+
+## Pictures
+
+`{slug}-portrait.webp` (512 x 512, head and shoulders, cut straight at the bottom edge) and `{slug}-full.webp` (800 x 1200, standing) sit beside the model. Both are transparent and were rendered from a finer version of the same sculpt with our own path tracer.
+
+## How it was made
+
+Each part is a distance field written in JavaScript, turned into a mesh, simplified, and painted by position on the body. Movements are written as targets for hands, feet and hips and solved to joint rotations. No outside models, textures or generators were used. The source is kept outside the repo with the other art sources.
