@@ -153,7 +153,7 @@ export function GardenGame({ pilot, isDecorPreview }: { pilot: string; isDecorPr
   const isBusy = shown !== null || trayPlot !== undefined;
 
   return (
-    <main className="garden-root relative h-dvh w-full select-none overflow-hidden bg-[#06141c] text-[#f6f1e2] [container-type:size]">
+    <main tabIndex={-1} className="garden-root relative outline-none h-dvh w-full select-none overflow-hidden bg-[#06141c] text-[#f6f1e2] [container-type:size]">
       <h1 className="sr-only">Your garden</h1>
       <canvas ref={canvas} aria-hidden="true" className="absolute inset-0 h-full w-full touch-none outline-none" />
       <Poster isGone={stage.isReady} />
