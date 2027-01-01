@@ -43,6 +43,14 @@ interface District {
 
 const DISTRICTS: District[] = [
   {
+    name: "Shipyard",
+    href: "/station/shipyard",
+    description: "Smelt ore into alloy and build warships for Fleet Command.",
+    icon: "⚓",
+    status: "live",
+    tone: "accent",
+  },
+  {
     name: "Armory",
     href: "/station/armory",
     description: "Purchase weapons, shields, and engines. Every tier boosts your field performance.",
@@ -126,7 +134,7 @@ export default async function StationPage() {
   const pilot = await getOrCreatePilotState(session.user.id, session.user.name);
   const accountAgeDays = getAccountAgeDays(pilot.createdAt, new Date());
   const unlockSchedule = [
-    { label: "Armory · Academy · Hydroponics · Docking Bay", unlockDay: null, display: "Day 1 (always open)" },
+    { label: "Shipyard · Armory · Academy · Hydroponics · Docking Bay", unlockDay: null, display: "Day 1 (always open)" },
     {
       label: "Bazaar · Syndicate Row",
       unlockDay: GAME_CONSTANTS.UNLOCK_BAZAAR_DAY,

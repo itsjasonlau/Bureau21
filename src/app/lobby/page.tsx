@@ -2,6 +2,7 @@ import { authOptions } from "@/auth";
 import { FirstSessionCard } from "@/components/game/first-session-card";
 import { Leaderboard } from "@/components/game/leaderboard";
 import { PilotConsole } from "@/components/game/pilot-console";
+import { SiegeAlert } from "@/components/game/fleet/siege-alert";
 import { StarterCharacterPortrait } from "@/components/game/starter-character-portrait";
 import { TopBar } from "@/components/layout/top-bar";
 import { actionButtonClass } from "@/components/ui/action-button";
@@ -72,6 +73,7 @@ export default async function LobbyPage() {
     <>
       <TopBar session={session} />
       <main className="min-h-screen bg-black px-2 py-3 sm:px-4">
+        <SiegeAlert />
         <div className="mx-auto grid w-full max-w-7xl gap-3 lg:grid-cols-[220px_minmax(0,1fr)_250px]">
           <aside className="space-y-3" aria-label="Pilot and destinations">
             <Panel padding="sm">

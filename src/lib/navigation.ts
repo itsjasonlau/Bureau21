@@ -12,6 +12,8 @@ export const NAV_LABELS = {
   lobby: "Lobby",
   heroes: "Mechas",
   chat: "Town Hall",
+  shipyard: "Shipyard",
+  war: "Fleet Command",
 } as const;
 
 export const lobbyLink: BureauNavLink = { href: "/lobby", label: NAV_LABELS.lobby };
@@ -21,6 +23,7 @@ export const topNavLinks: BureauNavLink[] = [
   { href: "/gym", label: "Gym" },
   { href: "/primaris", label: "Primaris" },
   { href: "/battle", label: "Battle" },
+  { href: "/war", label: NAV_LABELS.war },
   { href: "/heroes", label: NAV_LABELS.heroes },
   { href: "/station", label: "Station" },
   { href: "/boards", label: "Boards" },
@@ -35,8 +38,10 @@ export const sideRailLinks: BureauNavLink[] = [
   { href: "/gym", label: "Gym" },
   { href: "/primaris", label: "Primaris" },
   { href: "/battle", label: "Battle" },
+  { href: "/war", label: NAV_LABELS.war },
   { href: "/heroes", label: NAV_LABELS.heroes },
   { href: "/station", label: "Station" },
+  { href: "/station/shipyard", label: NAV_LABELS.shipyard },
   { href: "/station/armory", label: "Armory" },
   { href: "/station/bazaar", label: "Bazaar" },
   { href: "/station/academy", label: "The Academy" },

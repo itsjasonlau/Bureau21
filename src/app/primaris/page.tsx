@@ -37,6 +37,7 @@ const DISTRICTS: District[] = [
     name: "Combat Quarter:",
     color: "text-red-400",
     locations: [
+      { name: "Fleet Command", href: "/war", description: "Sector map, fleets, pirate raids and battle reports.", status: "live" },
       { name: "Battle Arena", href: "/battle", description: "PVP combat against other pilots.", status: "live" },
       { name: "Galaxy Gym", href: "/gym", description: "Train strength, speed, endurance, and confidence.", status: "live" },
       { name: "The Academy", href: "/station/academy", description: "Advanced combat training modules.", status: "live" },
@@ -69,6 +70,7 @@ const DISTRICTS: District[] = [
     name: "Industrial Sector:",
     color: "text-slate-400",
     locations: [
+      { name: "Shipyard", href: "/station/shipyard", description: "Smelt ore into alloy and build warships.", status: "live" },
       { name: "Hydroponics Bay", href: "/station/hydroponics", description: "Grow alien plants and sell the harvest for credits.", status: "live" },
       { name: "Docking Bay", href: "/station/docking-bay", description: "Ship upgrades, hull repair, and warp charting.", status: "live" },
       { name: "Mining Rig", href: "/primaris/mining-rig", description: "Extract ore and rare minerals from asteroids.", status: "live" },

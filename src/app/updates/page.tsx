@@ -14,6 +14,18 @@ interface PatchNote {
 
 const PATCH_NOTES: PatchNote[] = [
   {
+    version: "0.8.0",
+    date: "2027-01-01",
+    tag: "content",
+    entries: [
+      "Fleets open as a trial season. Ships and land belong to the trial and may be reset when it ends.",
+      "Shipyard: smelt ore into alloy and build Clerks, Bailiffs and Inspectors.",
+      "Fleet Command: raid pirates, take land in the four inner sectors and defend it against other pilots.",
+      "Win one pirate raid to earn the right to take land.",
+      "Ships lost in battle are gone for good. Every battle leaves a report with both sides' losses.",
+    ],
+  },
+  {
     version: "0.7.0",
     date: "2027-01-01",
     tag: "content",
