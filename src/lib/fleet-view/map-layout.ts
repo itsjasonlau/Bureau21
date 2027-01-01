@@ -56,7 +56,7 @@ function buildWide(): ChartLayout {
   return {
     width: 1000,
     height: 624,
-    markRadius: 31,
+    markRadius: 36,
     station: [n, ne, e, se, s, sw, w, nw],
     stationRadius: 92,
     stationCentre: centre,

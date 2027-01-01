@@ -13,13 +13,14 @@ export type StageShape = "wide" | "tall";
 /** Stage height and ship lengths in percent of the stage width, which is what cqw measures. */
 const STAGE_HEIGHT: Record<StageShape, number> = { wide: 52, tall: 112 };
 const SHIP_LENGTH: Record<StageShape, Record<ShipKey, number>> = {
-  wide: { clerk: 4.6, bailiff: 7.6, inspector: 13 },
-  tall: { clerk: 8.5, bailiff: 13, inspector: 22 },
+  wide: { clerk: 3.7, bailiff: 6.2, inspector: 14 },
+  tall: { clerk: 7.6, bailiff: 12.8, inspector: 26 },
 };
 const HEADING: Record<StageShape, Record<ReplaySide, number>> = {
   wide: { you: 90, them: -90 },
   tall: { you: 0, them: 180 },
 };
+const TOP_SIZES = "128px";
 const FIGHT_ENDS_MS = REPLAY_MS.intro + REPLAY_MS.rounds;
 const BOLT_MS = { swarm: 260, screen: 320, lance: 420 };
 
@@ -104,7 +105,7 @@ function Wreck({ ship, at, timeline }: { ship: ShipKey; at: number; timeline: Re
     <>
       {HALVES.map(({ part }, i) => (
         <div key={part} ref={(node) => { halves.current[i] = node; }} className="absolute inset-0 opacity-0">
-          <ShipTop ship={ship} className={`fleet-wreck h-full w-full ${part}`} />
+          <ShipTop ship={ship} sizes={TOP_SIZES} className={`fleet-wreck h-full w-full ${part}`} />
         </div>
       ))}
       <div ref={ring} className="fleet-shockwave" />
@@ -132,8 +133,7 @@ const Actor = memo(function Actor({ ship, shape, won, timeline }: ActorProps) {
   return (
     <div ref={hull} className="absolute left-0 top-0" style={size}>
       <div ref={whole} className={`absolute inset-0 ${ship.side === "them" ? "fleet-hostile" : ""}`}>
-        <div className="fleet-drive" />
-        <ShipTop ship={ship.ship} className="relative h-full w-full" />
+        <ShipTop ship={ship.ship} sizes={TOP_SIZES} className="relative h-full w-full" />
       </div>
       {destroyedAt !== null ? <Wreck ship={ship.ship} at={destroyedAt} timeline={timeline} /> : null}
     </div>

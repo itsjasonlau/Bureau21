@@ -36,15 +36,15 @@ export function ShipArt({ ship, pirate = false, sizes, className = "", eager = f
   );
 }
 
-/** A ship from above, nose up. Small enough to be sent as it is. */
-export function ShipTop({ ship, className = "h-8 w-8" }: { ship: ShipKey; className?: string }) {
+/** A ship from above, nose up. Each fills its own frame, so the caller sets the scale between classes. */
+export function ShipTop({ ship, sizes = "44px", className = "h-8 w-8" }: { ship: ShipKey; sizes?: string; className?: string }) {
   return (
     <Image
       src={shipTopSrc(ship)}
       alt=""
       width={TOP_SIZE}
       height={TOP_SIZE}
-      unoptimized
+      sizes={sizes}
       draggable={false}
       className={`object-contain ${className}`}
     />

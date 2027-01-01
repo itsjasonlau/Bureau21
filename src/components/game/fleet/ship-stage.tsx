@@ -34,7 +34,6 @@ export function ShipStage({ ship, onPick }: { ship: ShipKey; onPick: (ship: Ship
   const spec = SHIPS[ship];
   return (
     <div className="fleet-space fleet-bay overflow-hidden rounded-t-panel">
-      <div aria-hidden="true" className="fleet-bay-lines" />
       <div className="relative h-[290px] sm:h-[400px]">
         <div aria-hidden="true" key={ship} className="fleet-rolled-out absolute inset-0">
           <ShipArt

@@ -13,7 +13,7 @@ export const REPLAY_TOTAL_MS = REPLAY_MS.intro + REPLAY_MS.rounds + REPLAY_MS.ou
 /** Most ships of a type drawn for one side. */
 const MAX_DRAWN: ShipCounts = { clerk: 10, bailiff: 6, inspector: 4 };
 /** How far from its own edge each type flies, in percent of the way to the enemy's edge. */
-const LINE: ShipCounts = { inspector: 17, bailiff: 28, clerk: 38 };
+const LINE: ShipCounts = { inspector: 17, bailiff: 31, clerk: 40 };
 const LINE_SPREAD = 72;
 const SHOTS_PER_ROUND = 4;
 /** Wrecks start inside this part of their round, so the fire comes first. */

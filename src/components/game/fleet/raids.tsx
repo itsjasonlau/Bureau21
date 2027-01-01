@@ -34,7 +34,7 @@ const GROUPS: { ship: ShipKey; at: string }[][] = [
 
 function PirateGroup({ rank }: { rank: number }) {
   return (
-    <span aria-hidden="true" className="relative h-12 w-20 shrink-0">
+    <span aria-hidden="true" className="relative h-14 w-20 shrink-0 sm:w-[104px]">
       {GROUPS[Math.min(rank, GROUPS.length - 1)].map(({ ship, at }) => (
         <ShipArt key={at} ship={ship} pirate sizes="128px" className={`absolute h-auto ${at}`} />
       ))}

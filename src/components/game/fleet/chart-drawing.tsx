@@ -60,7 +60,7 @@ function StationRings({ chart, glowId }: { chart: ChartLayout; glowId: string })
   return (
     <g pointerEvents="none">
       <radialGradient id={glowId}>
-        <stop offset="0" className="[stop-color:rgb(var(--t-accent))]" stopOpacity="0.26" />
+        <stop offset="0" className="[stop-color:rgb(var(--t-accent))]" stopOpacity="0.14" />
         <stop offset="1" className="[stop-color:rgb(var(--t-accent))]" stopOpacity="0" />
       </radialGradient>
       <circle cx={x} cy={y} r={r * 2.1} fill={`url(#${glowId})`} className="fleet-breathing" />

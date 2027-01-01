@@ -1,6 +1,7 @@
 import { PlaceArt } from "@/components/game/fleet/art";
 import type { ChartEntry } from "@/components/game/fleet/chart-drawing";
 import { AlarmMark, KIND_LABEL, SafeMark } from "@/components/game/fleet/holding-mark";
+import type { HoldingKind } from "@/lib/fleet/types";
 import type { HolderKind, HoldingStatus } from "@/lib/fleet-view/holding-status";
 import type { ChartLayout } from "@/lib/fleet-view/map-layout";
 
@@ -11,8 +12,13 @@ const HOLDER_TEXT: Record<HolderKind, string> = {
   empty: "text-ink-muted",
 };
 
-/** The art keeps its left third calm, so the crop looks at the right of it. */
-const WORLD_CROP = "h-full w-full object-[72%_50%]";
+/** Where each picture has its subject, and how close to go for it to fill the round. */
+const WORLD_CROP: Record<HoldingKind, string> = {
+  mine: "object-[66%_50%] scale-[1.05]",
+  dock: "object-[86%_50%] scale-[1.1]",
+  relay: "object-[72%_0%] origin-top scale-[1.45]",
+  refinery: "object-[78%_50%] origin-[50%_65%] scale-[1.15]",
+};
 
 const percent = (value: number, whole: number) => `${(value / whole) * 100}%`;
 
@@ -23,7 +29,7 @@ function World({ entry, selected }: { entry: ChartEntry; selected: boolean }) {
   return (
     <span aria-hidden="true" className={`fleet-world fleet-world--${status.holder}`}>
       <span className="fleet-world-art">
-        <PlaceArt kind={holding.kind} sizes="128px" className={WORLD_CROP} />
+        <PlaceArt kind={holding.kind} sizes="160px" className={`h-full w-full ${WORLD_CROP[holding.kind]}`} />
       </span>
       <span className="fleet-world-ring" />
       {isContested ? (

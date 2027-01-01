@@ -70,7 +70,6 @@ function Season({ data, readAt }: { data: StandingsResponse; readAt: number }) {
   return (
     <div className="space-y-5">
       <section aria-labelledby="season-title" className="fleet-space fleet-bay overflow-hidden rounded-panel ring-1 ring-edge">
-        <div aria-hidden="true" className="fleet-bay-lines" />
         <ShipArt
           ship="inspector"
           sizes="(min-width: 640px) 460px, 240px"

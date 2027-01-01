@@ -46,7 +46,7 @@ function StationLink({ chart, size, docked }: { chart: ChartLayout; size: ChartS
         alt=""
         width={768}
         height={768}
-        sizes={size === "wide" ? "200px" : "130px"}
+        sizes={size === "wide" ? "190px" : "120px"}
         draggable={false}
         className="fleet-turning h-full w-full object-contain"
       />
@@ -134,7 +134,7 @@ export function SectorMap({ children, ...props }: SectorMapProps) {
       <h2 id="map-title" className="sr-only">
         Inner sectors
       </h2>
-      <Image src={SECTOR_BACKDROP} alt="" width={2048} height={1365} sizes="(min-width: 1280px) 940px, 100vw" preload draggable={false} className="fleet-backdrop absolute inset-0 h-full w-full object-cover" />
+      <Image src={SECTOR_BACKDROP} alt="" width={2048} height={1365} sizes="(min-width: 1280px) 940px, 100vw" preload draggable={false} className="absolute inset-0 h-full w-full object-cover" />
       <div aria-hidden="true" className="fleet-map-shade absolute inset-0" />
       <div className="relative">
         {children}

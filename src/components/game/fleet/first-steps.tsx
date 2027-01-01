@@ -66,7 +66,6 @@ export function FirstSteps({ state, page }: { state: FleetState; page: FleetPage
   const step = nextStep(state, page);
   return (
     <section aria-labelledby="first-steps-title" className="fleet-space fleet-bay overflow-hidden rounded-panel ring-1 ring-edge">
-      <div aria-hidden="true" className="fleet-bay-lines" />
       <ShipArt
         ship={step.current === 0 ? "inspector" : "clerk"}
         pirate={step.current === 1}

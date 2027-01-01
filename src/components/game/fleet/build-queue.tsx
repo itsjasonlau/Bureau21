@@ -76,7 +76,6 @@ export function BuildQueue({ state }: { state: FleetState }) {
       aria-labelledby="queue-title"
       className={`scroll-mt-28 ${current ? "fleet-space fleet-bay overflow-hidden rounded-panel ring-1 ring-edge" : "border-t border-edge px-1"}`}
     >
-      {current ? <div aria-hidden="true" className="fleet-bay-lines" /> : null}
       <div className={`relative flex items-baseline justify-between gap-3 py-4 ${current ? "px-4 sm:px-6" : ""}`}>
         <h2 id="queue-title" className="font-display text-sm uppercase tracking-[0.06em]">
           Build queue
