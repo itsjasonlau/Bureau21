@@ -110,7 +110,7 @@ spread is now 6.0-7.1 (1.2x); `activity-parity.test.ts` holds it within
 
 ### Chosen, not drawn
 
-Nobody pays for a hidden random result. Each change keeps the old average.
+Nobody pays for a hidden random result. Smuggling and crafting keep their old average.
 
 | Smuggling run | Motivation | Pays | Caught | Average per motivation (rich pilot, broke pilot) |
 |---|---|---|---|---|
@@ -121,12 +121,16 @@ Nobody pays for a hidden random result. Each change keeps the old average.
 
 The fine is a tenth of the balance, at most 150, and is shown before the run.
 
-| Salvage Yard | Price | Gear value (Armory price) per 100 credits | Per motivation |
+| Salvage Yard | Price | Armory price | Pawn shop pays |
 |---|---|---|---|
-| Old random draw | 200 cr + 10 | 44 | 8.8 |
-| Common | 250 cr + 13 | 48 | 9.2 |
-| Rare | 660 cr + 33 | 45 | 9.1 |
-| Legendary | 1,640 cr + 82 | 46 | 9.1 |
+| Old random draw (45% chance of an item) | 200 cr + 10 motivation | 88 on average | 35 on average |
+| Common | 80 cr + 5 | 120 | 48 |
+| Rare | 200 cr + 12 | 300 | 120 |
+| Legendary | 500 cr + 30 | 750 | 300 |
+
+The yard is cheaper than the old draw on purpose: the Armory sold the same
+items for less. The pawn shop is the only way to sell an item, and no bonus or
+course changes what it pays. A test keeps every yard price above it.
 
 Fabrication makes the item the player picks. Ore prices are unchanged.
 

@@ -252,8 +252,8 @@ describe("chooseNextAction without the fleet", () => {
   it.each([
     ["explore", { fuel: 4 }, true],
     ["refine", { ore: 0 }, false],
-    ["salvage", { credits: 249 }, false],
-    ["salvage", { motivation: 12 }, false],
+    ["salvage", { credits: 79 }, false],
+    ["salvage", { motivation: 4 }, false],
     ["smuggle", { motivation: 9 }, false],
     ["gym", { gymEnergy: 4 }, false],
     ["pit", { credits: 64 }, false],

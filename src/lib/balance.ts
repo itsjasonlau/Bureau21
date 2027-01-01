@@ -182,13 +182,13 @@ export function smugglerAverage(run: SmugglerRun, fine: number): number {
 }
 
 /**
- * Fixed Salvage Yard prices by item tier. They give the gear value (at Armory
- * prices) that the old 200 credit, 10 motivation draw gave on average.
+ * Fixed Salvage Yard prices by item tier: fewer credits than the Armory, plus
+ * motivation. Always above what the pawn shop pays (salvage-route.test.ts).
  */
 export const SALVAGE_PRICES = {
-  1: { credits: 250, motivation: 13 },
-  2: { credits: 660, motivation: 33 },
-  3: { credits: 1_640, motivation: 82 },
+  1: { credits: 80, motivation: 5 },
+  2: { credits: 200, motivation: 12 },
+  3: { credits: 500, motivation: 30 },
 } as const;
 
 export const FISHING_BALANCE = {

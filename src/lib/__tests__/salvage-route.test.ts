@@ -26,6 +26,7 @@ vi.mock("@/lib/economy", async (importOriginal) => ({
 import { POST } from "@/app/api/game/salvage/route";
 import { SALVAGE_PRICES } from "@/lib/balance";
 import { ARMORY_PRICES, ITEM_TEMPLATES } from "@/lib/item-data";
+import { pawnValue } from "@/lib/pawn";
 import { salvageOffer } from "@/lib/salvage-offer";
 
 const post = (body: unknown) => POST(new Request("http://localhost/api", { method: "POST", body: JSON.stringify(body) }));
@@ -59,16 +60,19 @@ describe("salvageOffer", () => {
     expect(new Set([0, 1, 2, 3].flatMap((i) => names(day(i)))).size).toBe(ITEM_TEMPLATES.length);
   });
 
-  it("gives at least the old draw's gear value per credit and per motivation, and at most 10 percent more", () => {
-    const oldValue = 0.45 * (0.7 * ARMORY_PRICES[1] + 0.25 * ARMORY_PRICES[2] + 0.05 * ARMORY_PRICES[3]);
-    for (const tier of [1, 2, 3] as const) {
-      const perCredit = ARMORY_PRICES[tier] / SALVAGE_PRICES[tier].credits / (oldValue / 200);
-      const perMotivation = ARMORY_PRICES[tier] / SALVAGE_PRICES[tier].motivation / (oldValue / 10);
-      for (const ratio of [perCredit, perMotivation]) {
-        expect(ratio).toBeGreaterThanOrEqual(1);
-        expect(ratio).toBeLessThanOrEqual(1.1);
+  it("never offers an item the pawn shop buys for as much as it cost, on any day", () => {
+    const offered = new Set<string>();
+    for (let i = 0; i < 400; i++) {
+      for (const item of salvageOffer(day(i)).items) {
+        offered.add(item.name);
+        expect(pawnValue(item) ?? 0, item.name).toBeLessThan(item.price.credits);
       }
     }
+    expect([...offered].sort()).toEqual(ITEM_TEMPLATES.map((t) => t.name).sort());
+  });
+
+  it("costs fewer credits than the Armory", () => {
+    for (const tier of [1, 2, 3] as const) expect(SALVAGE_PRICES[tier].credits).toBeLessThan(ARMORY_PRICES[tier]);
   });
 });
 
