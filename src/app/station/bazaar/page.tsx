@@ -1,6 +1,8 @@
 import { authOptions } from "@/auth";
 import { TopBar } from "@/components/layout/top-bar";
 import { getOrCreatePilotState } from "@/lib/game-state";
+import { itemTierLabel } from "@/lib/item-labels";
+import { pawnValue } from "@/lib/pawn";
 import { prisma } from "@/lib/prisma";
 import { getServerSession } from "next-auth";
 import Link from "next/link";
@@ -8,7 +10,6 @@ import { redirect } from "next/navigation";
 import { STATION_DISTRICT, districtLockedMessage } from "@/lib/station-locks";
 import { PixelBanner } from "@/components/layout/pixel-banner";
 
-const TIER_LABELS: Record<number, string> = { 1: "Common", 2: "Rare", 3: "Legendary" };
 const TIER_COLORS: Record<number, string> = {
   1: "text-slate-300",
   2: "text-cyan-300",
@@ -16,8 +17,10 @@ const TIER_COLORS: Record<number, string> = {
 };
 const TYPE_ICONS: Record<string, string> = { weapon: "⚔", shield: "🛡", engine: "⚡" };
 
-// Sell price is 60% of buy price (buy prices: T1=120, T2=300, T3=750)
-const SELL_PRICES: Record<number, number> = { 1: 70, 2: 180, 3: 450 };
+/** What the Pawn Shop pays, the only place that buys gear. */
+function formatPawnValue(value: number | null): string {
+  return value === null ? "Cannot be sold" : `Sells for ${value.toLocaleString("en-US")} Cr`;
+}
 
 export default async function BazaarPage() {
   const session = await getServerSession(authOptions);
@@ -40,7 +43,7 @@ export default async function BazaarPage() {
       <main className="min-h-screen bg-black px-3 py-4">
         <div className="mx-auto max-w-5xl space-y-3">
           <div className="flex items-center gap-2 rounded-md border border-slate-800 bg-[#0a0d11] px-4 py-2.5">
-            <Link href="/lobby" className="text-[11px] text-slate-500 hover:text-cyan-300">← Lobby</Link>
+            <Link href="/lobby" className="text-[11px] text-slate-500 hover:text-cyan-300">← Bridge</Link>
             <span className="text-slate-700">/</span>
             <Link href="/station" className="text-[11px] text-slate-500 hover:text-cyan-300">← Station</Link>
             <span className="text-slate-700">/</span>
@@ -71,10 +74,10 @@ export default async function BazaarPage() {
                         {TYPE_ICONS[item.type]} {item.name}
                       </p>
                       <p className="text-[10px] text-slate-400">
-                        {TIER_LABELS[item.tier]} · {item.equipped ? "Equipped" : "Unequipped"}
+                        {itemTierLabel(item)} · {item.equipped ? "Equipped" : "Unequipped"}
                       </p>
                     </div>
-                    <span className="text-[11px] text-amber-500">{SELL_PRICES[item.tier]} Cr</span>
+                    <span className="text-[11px] text-amber-500">{formatPawnValue(pawnValue(item))}</span>
                   </div>
                 ))}
               </div>
@@ -99,7 +102,7 @@ export default async function BazaarPage() {
                       {TYPE_ICONS[item.type]} {item.name}
                     </p>
                     <p className="text-[10px] text-slate-500">
-                      {TIER_LABELS[item.tier]} · held by {item.pilot.callsign}
+                      {itemTierLabel(item)} · held by {item.pilot.callsign}
                     </p>
                   </div>
                 ))}

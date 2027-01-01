@@ -44,5 +44,9 @@ describe("email registration", () => {
     expect(response.status).toBe(200);
     expect(mocks.userCreate).toHaveBeenCalledTimes(1);
     expect(mocks.userCreate.mock.calls[0][0].data.pilotState.create.inventory).toEqual({ create: starterGearItems() });
+    expect(mocks.userCreate.mock.calls[0][0].data.pilotState.create).toMatchObject({
+      lastDockAt: new Date(0),
+      lastFabAt: new Date(0),
+    });
   });
 });

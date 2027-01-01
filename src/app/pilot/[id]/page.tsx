@@ -1,5 +1,6 @@
 import { authOptions } from "@/auth";
 import { TopBar } from "@/components/layout/top-bar";
+import { formatStat } from "@/components/format";
 import { StarterCharacterPortrait } from "@/components/game/starter-character-portrait";
 import { ProfileSafety } from "@/components/game/profile-safety";
 import { EngageButton } from "@/components/game/engage-button";
@@ -105,6 +106,7 @@ export default async function PilotProfilePage({ params }: { params: Promise<{ i
   };
   const TYPE_ICONS: Record<string, string> = {
     weapon: "⚔",
+    armor: "🛡",
     shield: "🛡",
     engine: "⚡",
   };
@@ -173,7 +175,7 @@ export default async function PilotProfilePage({ params }: { params: Promise<{ i
                   <span className="text-slate-200">{pilot.speed.toFixed(2)}</span>
 
                   <span className="font-semibold text-slate-400">Confidence:</span>
-                  <span className="text-slate-200">{pilot.confidence}/{getConfidenceCap(pilot.characterSlug)}</span>
+                  <span className="text-slate-200">{formatStat(pilot.confidence)}/{getConfidenceCap(pilot.characterSlug)}</span>
                   <span className="font-semibold text-slate-400">Gym Streak:</span>
                   <span className="text-slate-200">{pilot.gymStreak}d</span>
                 </div>
@@ -213,6 +215,7 @@ export default async function PilotProfilePage({ params }: { params: Promise<{ i
                 </p>
                 {[
                   { label: "Weapon", item: weaponItem },
+                  { label: "Armor", item: armorItem },
                   { label: "Shield", item: shieldItem },
                   { label: "Engine", item: engineItem },
                 ].map(({ label, item }) => (

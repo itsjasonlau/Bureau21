@@ -19,12 +19,11 @@ export default async function TrainingGroundsPage() {
             <span className="text-slate-700">/</span>
             <span className="text-[11px] text-red-400">Training Grounds</span>
           </div>
-          <PixelBanner scene="training-grounds" title="Training Grounds" subtitle="Controlled sparring environment. Test your build against training dummies." />
+          <PixelBanner scene="training-grounds" title="Training Grounds" subtitle="The main places to train and fight." />
 
           <div className="rounded-md border border-slate-800 bg-[#0a0d11] p-4">
             <p className="text-[12px] text-slate-400">
-              The Training Grounds offer a controlled sparring environment. Test your build against
-              training dummies, review combat mechanics, or warm up before entering the real arena.
+              Pick where to train or fight. Win a fight to earn XP. Lose one and you need time to heal.
             </p>
           </div>
 
@@ -34,7 +33,7 @@ export default async function TrainingGroundsPage() {
               className="rounded-md border border-slate-800 bg-[#0a0d11] p-4 transition hover:border-cyan-700"
             >
               <p className="text-[12px] font-bold text-cyan-300">Galaxy Gym</p>
-              <p className="mt-1 text-[10px] text-slate-500">Train your core combat stats: strength, speed, endurance, and confidence.</p>
+              <p className="mt-1 text-[10px] text-slate-500">Train your core combat stats: strength, speed, endurance and panic control.</p>
             </Link>
             <Link
               href="/battle"
@@ -55,7 +54,7 @@ export default async function TrainingGroundsPage() {
               className="rounded-md border border-slate-800 bg-[#0a0d11] p-4 transition hover:border-cyan-700"
             >
               <p className="text-[12px] font-bold text-cyan-300">The Academy</p>
-              <p className="mt-1 text-[10px] text-slate-500">Advanced combat training modules and ATK/DEF tuning.</p>
+              <p className="mt-1 text-[10px] text-slate-500">How each combat stat works, and where to set your ATK/DEF split.</p>
             </Link>
           </div>
 
@@ -64,10 +63,10 @@ export default async function TrainingGroundsPage() {
             <ul className="mt-2 space-y-1 text-[11px] text-slate-500">
               <li>• Your ATK/DEF split determines how your strength is distributed in battle.</li>
               <li>• Speed affects hit order and dodge chance.</li>
-              <li>• Endurance reduces damage taken per blow.</li>
+              <li>• Endurance gives you more gym energy. It does nothing in battle.</li>
               <li>• Higher confidence increases critical hit chance.</li>
               <li>• Equipment bonuses from the Armory can significantly boost your combat power.</li>
-              <li>• The Fight Pit offers PvE combat — real damage, but rewards scale with opponent level.</li>
+              <li>• The Fight Pit offers PvE combat. The damage is real, and rewards scale with opponent level.</li>
             </ul>
           </div>
         </div>

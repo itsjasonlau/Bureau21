@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { formatStat } from "@/components/format";
 
 interface Props { credits: number; }
 
@@ -10,7 +11,7 @@ interface Intel {
   confidence: number; panic: number; atkSplit: number;
   kills: number; bounty: number; lifeForce: number;
   sector: string; totalBattles: number;
-  equipment: { name: string; type: string; tier: number }[];
+  equipment: { name: string; type: string; tier: number; tierLabel: string }[];
   syndicate: { name: string; tag: string } | null;
 }
 
@@ -39,8 +40,6 @@ export function InfoBrokerClient({ credits: initCredits }: Props) {
     } catch { setError("Network error."); }
     finally { setLoading(false); }
   };
-
-  const tierLabel: Record<number, string> = { 1: "Common", 2: "Rare", 3: "Legendary" };
 
   return (
     <div className="space-y-3">
@@ -84,11 +83,11 @@ export function InfoBrokerClient({ credits: initCredits }: Props) {
           <p className="text-[10px] text-slate-500">Sector: {intel.sector} {intel.syndicate ? `· [${intel.syndicate.tag}] ${intel.syndicate.name}` : ""}</p>
 
           <div className="mt-3 grid grid-cols-2 gap-x-8 gap-y-1 text-[11px] sm:grid-cols-3">
-            <div><span className="text-slate-500">Strength: </span><span className="text-slate-200">{intel.strength}</span></div>
-            <div><span className="text-slate-500">Speed: </span><span className="text-slate-200">{intel.speed}</span></div>
-            <div><span className="text-slate-500">Endurance: </span><span className="text-slate-200">{intel.endurance}</span></div>
-            <div><span className="text-slate-500">Confidence: </span><span className="text-slate-200">{intel.confidence}</span></div>
-            <div><span className="text-slate-500">Panic: </span><span className="text-slate-200">{intel.panic}</span></div>
+            <div><span className="text-slate-500">Strength: </span><span className="text-slate-200">{formatStat(intel.strength)}</span></div>
+            <div><span className="text-slate-500">Speed: </span><span className="text-slate-200">{formatStat(intel.speed)}</span></div>
+            <div><span className="text-slate-500">Endurance: </span><span className="text-slate-200">{formatStat(intel.endurance)}</span></div>
+            <div><span className="text-slate-500">Confidence: </span><span className="text-slate-200">{formatStat(intel.confidence)}</span></div>
+            <div><span className="text-slate-500">Panic: </span><span className="text-slate-200">{formatStat(intel.panic)}</span></div>
             <div><span className="text-slate-500">ATK/DEF: </span><span className="text-slate-200">{intel.atkSplit}/{100 - intel.atkSplit}</span></div>
             <div><span className="text-slate-500">Life Force: </span><span className="text-slate-200">{intel.lifeForce}</span></div>
             <div><span className="text-slate-500">Kills: </span><span className="text-slate-200">{intel.kills}</span></div>
@@ -102,7 +101,7 @@ export function InfoBrokerClient({ credits: initCredits }: Props) {
               <div className="mt-1 space-y-0.5">
                 {intel.equipment.map((eq, i) => (
                   <p key={i} className="text-[11px] text-slate-300">
-                    {eq.name} <span className="text-[10px] text-slate-500">({tierLabel[eq.tier]} {eq.type})</span>
+                    {eq.name} <span className="text-[10px] text-slate-500">({eq.tierLabel} {eq.type})</span>
                   </p>
                 ))}
               </div>

@@ -15,14 +15,14 @@ export default async function DockingBayPage() {
       <TopBar session={session} />
       <main className="mx-auto max-w-3xl px-4 py-8">
         <div className="mb-6 flex items-center gap-2 text-sm text-slate-500">
-          <Link href="/lobby" className="hover:text-cyan-300 transition-colors">← Lobby</Link>
+          <Link href="/lobby" className="hover:text-cyan-300 transition-colors">← Bridge</Link>
           <span>/</span>
           <Link href="/station" className="hover:text-cyan-400 transition-colors">← Station</Link>
           <span>/</span>
           <span className="text-slate-300">Docking Bay</span>
         </div>
 
-        <PixelBanner scene="docking-bay" title="Docking Bay" subtitle="Accept cargo contracts, courier jobs, and classified retrieval assignments. Deploy your vessel and collect payment on return." />
+        <PixelBanner scene="docking-bay" title="Docking Bay" subtitle="Take a courier, cargo or retrieval contract. You are paid at once, and can take one contract an hour." />
 
         <DockingBayClient />
       </main>

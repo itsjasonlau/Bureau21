@@ -139,17 +139,21 @@ export function DockingBayClient() {
         <h2 className="mb-1 font-[family-name:var(--font-orbitron)] text-base font-bold text-cyan-300">
           Available Contracts
         </h2>
-        <p className="mb-5 text-xs text-slate-500">Select a job and deploy. One contract per {state.cooldownMinutes}-minute window.</p>
+        <p className="mb-5 text-xs text-slate-500">{state.ready
+            ? `Pick a contract, then press Deploy. You can take one every ${state.cooldownMinutes} minutes.`
+            : "You have taken a contract. You can pick the next one when the timer below runs out."}</p>
 
         <div className="space-y-3">
           {state.jobs.map((job) => (
             <button
               key={job.id}
-              onClick={() => job.available && setSelectedJob(job.id)}
-              disabled={!job.available}
+              onClick={() => setSelectedJob(job.id)}
+              disabled={!job.available || !state.ready}
               className={`w-full rounded-xl border p-4 text-left transition-all ${
                 !job.available
                   ? "border-slate-800 bg-slate-800/20 opacity-40 cursor-not-allowed"
+                  : !state.ready
+                  ? "border-slate-800 bg-[#0b0f14] opacity-60 cursor-not-allowed"
                   : selectedJob === job.id
                   ? "border-cyan-600 bg-cyan-900/20"
                   : "border-slate-700 bg-[#0b0f14] hover:border-slate-600"
@@ -198,7 +202,7 @@ export function DockingBayClient() {
           </div>
         ) : (
           <div className="text-center">
-            <p className="mb-2 text-xs text-slate-500 uppercase tracking-widest">On assignment — returns in</p>
+            <p className="mb-2 text-xs text-slate-500 uppercase tracking-widest">Next contract in</p>
             <div className="font-[family-name:var(--font-orbitron)] text-4xl font-black text-cyan-300 tabular-nums">
               {fmtCountdown(countdown)}
             </div>

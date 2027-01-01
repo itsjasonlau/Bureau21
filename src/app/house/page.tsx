@@ -2,6 +2,7 @@ import { DAILY_CONTRACT_TITLE_PREFIX } from "@/lib/daily-contracts";
 import { authOptions } from "@/auth";
 import { TopBar } from "@/components/layout/top-bar";
 import { StarterCharacterPortrait } from "@/components/game/starter-character-portrait";
+import { formatStat } from "@/components/format";
 import { HerbUseButton } from "@/components/game/herb-use-button";
 import { StatAllocator } from "@/components/game/stat-allocator";
 import { Panel } from "@/components/ui/panel";
@@ -318,6 +319,7 @@ export default async function HousePage() {
                   unspentPoints={pilot.unspentPoints}
                   level={pilot.level}
                   hpPerPoint={currentHpPerPoint}
+                  confidenceCap={getConfidenceCap(pilot.characterSlug)}
                 />
               )}
 
@@ -342,14 +344,14 @@ export default async function HousePage() {
                 <StatGrid
                   entries={[
                     { label: "ATK/DEF Split:", value: `${pilot.atkSplit}%` },
-                    { label: "Battle Timer:", value: `${GAME_CONSTANTS.BATTLE_GAUGE_DEFAULT_MINUTES} min` },
+                    { label: "Attacked at most every:", value: `${Math.max(GAME_CONSTANTS.PVP_MIN_DEFENDER_COOLDOWN_MINUTES, pilot.battleCooldown)} min` },
                     { label: "ATK:", value: atk, tone: "accent" },
                     { label: "DEF:", value: def, tone: "accent" },
                     { label: "Strength:", value: pilot.strength.toFixed(2) },
                     { label: "Speed:", value: pilot.speed.toFixed(2) },
                     { label: "Endurance:", value: pilot.endurance.toFixed(4) },
                     { label: "Panic:", value: pilot.panic.toFixed(4) },
-                    { label: "Confidence:", value: `${pilot.confidence}/${getConfidenceCap(pilot.characterSlug)}` },
+                    { label: "Confidence:", value: `${formatStat(pilot.confidence)}/${getConfidenceCap(pilot.characterSlug)}` },
                     { label: "Battles:", value: `${totalWins}/${totalLosses}/${totalStalemates}/${totalBattles}` },
                   ]}
                 />

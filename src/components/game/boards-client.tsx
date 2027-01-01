@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { formatGameDate } from "@/components/format";
 import { BlockButton, BlockedPilots } from "@/components/game/player-block";
 import { ReportButton } from "@/components/game/report-button";
@@ -65,6 +66,7 @@ interface Props {
 }
 
 export function BoardsClient({ initialPosts, currentUser, currentUserId, boardCategory }: Props) {
+  const router = useRouter(); // refresh() updates the topic count in the page header
   const [posts, setPosts] = useState<BoardPost[]>(initialPosts);
   const [composing, setComposing] = useState(false);
   const [title, setTitle] = useState("");
@@ -79,6 +81,7 @@ export function BoardsClient({ initialPosts, currentUser, currentUserId, boardCa
   function handleBlocked(post: BoardPost) {
     setPosts((prev) => prev.filter((p) => p.authorId !== post.authorId));
     setJustBlocked(post.authorName);
+    router.refresh();
   }
 
   /** Bring an unblocked pilot's posts back. */
@@ -93,6 +96,7 @@ export function BoardsClient({ initialPosts, currentUser, currentUserId, boardCa
         posts: (Omit<BoardPost, "authorName"> & { author: { name: string | null } })[];
       };
       setPosts(data.posts.map((p) => ({ ...p, authorName: p.author.name ?? "Unknown Pilot" })));
+      router.refresh();
     } catch {
       setError("Unblocked. Reload the page to see their posts.");
     }
@@ -144,6 +148,7 @@ export function BoardsClient({ initialPosts, currentUser, currentUserId, boardCa
       setTitle("");
       setBody("");
       setComposing(false);
+      router.refresh();
     } catch {
       setError("Connection error.");
     } finally {

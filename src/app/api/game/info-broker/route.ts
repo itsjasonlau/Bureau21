@@ -1,4 +1,5 @@
 import { guardedPilotUpdate } from "@/lib/economy";
+import { itemTierLabel } from "@/lib/item-labels";
 import { prisma } from "@/lib/prisma";
 import { throttleUser } from "@/lib/rate-limit";
 import { requireUser } from "@/lib/require-user";
@@ -82,6 +83,7 @@ export async function POST(request: Request) {
         name: i.name,
         type: i.type,
         tier: i.tier,
+        tierLabel: itemTierLabel(i),
       })),
       syndicate: target.syndicateMember
         ? { name: target.syndicateMember.syndicate.name, tag: target.syndicateMember.syndicate.tag }

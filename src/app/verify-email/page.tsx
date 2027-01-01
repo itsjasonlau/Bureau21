@@ -46,7 +46,7 @@ function VerifyEmailForm() {
       <p className="mt-6 text-sm text-emerald-300">
         Email confirmed.{" "}
         <Link href="/lobby" className="underline hover:text-emerald-200">
-          Return to the lobby
+          Return to the Bridge
         </Link>
       </p>
     );

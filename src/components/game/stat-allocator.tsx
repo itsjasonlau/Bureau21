@@ -7,6 +7,7 @@ interface Props {
   unspentPoints: number;
   level: number;
   hpPerPoint: number;
+  confidenceCap: number;
 }
 
 const STATS = [
@@ -14,10 +15,10 @@ const STATS = [
   { key: "strength", label: "Strength", color: "text-red-400" },
   { key: "speed", label: "Speed", color: "text-cyan-400" },
   { key: "endurance", label: "Endurance", color: "text-amber-400" },
-  { key: "confidence", label: "Confidence (max 50)", color: "text-yellow-400" },
+  { key: "confidence", label: "Confidence", color: "text-yellow-400" },
 ] as const;
 
-export function StatAllocator({ unspentPoints, level, hpPerPoint: hpp }: Props) {
+export function StatAllocator({ unspentPoints, level, hpPerPoint: hpp, confidenceCap }: Props) {
   const router = useRouter();
   const [remaining, setRemaining] = useState(unspentPoints);
   const [loading, setLoading] = useState<string | null>(null);
@@ -72,7 +73,7 @@ export function StatAllocator({ unspentPoints, level, hpPerPoint: hpp }: Props) 
             className="flex items-center justify-between rounded border border-slate-800 bg-black/40 px-3 py-2"
           >
             <div>
-              <span className={`text-[11px] font-semibold ${s.color}`}>{s.label}</span>
+              <span className={`text-[11px] font-semibold ${s.color}`}>{s.label}{s.key === "confidence" && ` (max ${confidenceCap})`}</span>
               <span className="ml-2 text-[10px] text-slate-400">
                 +1 per point
               </span>

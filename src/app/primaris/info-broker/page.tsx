@@ -22,7 +22,7 @@ export default async function InfoBrokerPage() {
             <span className="text-slate-700">/</span>
             <span className="text-[11px] text-purple-400">Info Broker</span>
           </div>
-          <PixelBanner scene="info-broker" title="Info Broker" subtitle="Buy intel on other pilots and syndicates." />
+          <PixelBanner scene="info-broker" title="Info Broker" subtitle="Buy the full stats of another pilot." />
           <InfoBrokerClient credits={pilot.credits} />
         </div>
       </main>

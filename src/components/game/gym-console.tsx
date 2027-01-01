@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useMemo } from "react";
+import { formatStat } from "@/components/format";
 import { GYM_TRAINING } from "@/lib/balance";
 import { GAME_CONSTANTS } from "@/lib/constants";
 import { formatGameShortDate } from "@/components/format";
@@ -301,7 +302,7 @@ export function GymConsole({ initial, serverNow }: Props) {
                 { label: "Speed", value: state.speed, color: "text-accent" },
                 { label: "Endurance", value: state.endurance, color: "text-warning" },
                 { label: "Panic", value: state.panic, color: "text-purple-400" },
-                { label: "Confidence", value: state.confidence, cap: state.confidenceCap, color: "text-success", note: "Battle only" },
+                { label: "Confidence", value: Number(formatStat(state.confidence)), cap: state.confidenceCap, color: "text-success", note: "Battle only" },
               ].map(({ label, value, cap, color, note }) => (
                 <div key={label} className="flex items-center justify-between">
                   <span className="text-[10px] uppercase tracking-wide text-ink-faint">
