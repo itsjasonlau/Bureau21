@@ -37,7 +37,7 @@ function ShipRow({ ship, available, count, onCount }: ShipRowProps) {
   const empty = available === 0;
   return (
     <li className="flex items-center gap-3 py-2.5">
-      <ShipBadge ship={ship} className="h-11 w-11" isDim={empty} />
+      <ShipBadge ship={ship} className="h-11 w-11 max-[359px]:h-8 max-[359px]:w-8" isDim={empty} />
       <div className="min-w-0 flex-1">
         <label htmlFor={id} className="block text-sm font-semibold text-ink">
           {spec.name} <span aria-hidden="true" className="text-[12px] font-normal text-ink-muted">{spec.tons}t</span>

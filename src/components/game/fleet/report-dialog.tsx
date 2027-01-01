@@ -17,21 +17,23 @@ export function ReportDialog({ report, onClose }: { report: BattleReportView; on
   const isStill = useMotionPreference();
   const [summary] = useState(() => summarizeReport(report));
   const { won, headline, fought, them } = summary;
-  const [isOver, setIsOver] = useState(!fought || isStill);
+  const hasReplay = fought && !isStill;
+  const [isPlayed, setIsPlayed] = useState(false);
+  const isOver = !hasReplay || isPlayed;
   const result = fought ? (won ? "You won" : "You lost") : "No fight";
   const where = report.kind === "raid" ? ` against the ${report.place.toLowerCase()}` : ` at ${report.place}`;
   const when = formatMoment(Date.parse(report.happenedAt), nowMs);
 
   return (
-    <FleetDialog title={isOver ? headline : report.place} onClose={onClose} focusAfter="reports-title" isWide={fought}>
+    <FleetDialog title={isOver ? headline : report.place} onClose={onClose} focusAfter="reports-title" isWide={fought} startAtTitle={!hasReplay}>
       <p className="mt-1 text-[13px] text-ink-muted">
         <span className={isOver ? `font-semibold ${won ? "text-success" : "text-danger"}` : "sr-only"}>{result}</span>
         <span className={isOver ? undefined : "sr-only"}>{where}, </span>
         {when}
       </p>
-      {fought ? (
+      {hasReplay ? (
         <div className="-mx-4 mt-3 sm:-mx-6">
-          <BattleReplay summary={summary} enemyName={report.kind === "raid" ? report.place : them.name} isStill={isStill} onOver={setIsOver} />
+          <BattleReplay summary={summary} enemyName={report.kind === "raid" ? report.place : them.name} onOver={setIsPlayed} />
         </div>
       ) : null}
       {isOver ? <BattleReport report={report} /> : null}

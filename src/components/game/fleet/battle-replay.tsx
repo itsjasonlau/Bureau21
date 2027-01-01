@@ -38,10 +38,10 @@ function TonsLeft({ side, label, rounds, scale, isEnemy }: TonsLeftProps) {
 }
 
 /** Runs the replay clock: holds it while hidden or scrolled away, and reports rounds and the end. */
-function useReplay(timeline: ReplayTimeline, roundAt: (ms: number) => number, startOver: boolean) {
+function useReplay(timeline: ReplayTimeline, roundAt: (ms: number) => number) {
   const frame = useRef<HTMLDivElement>(null);
-  const [round, setRound] = useState(() => roundAt(startOver ? REPLAY_TOTAL_MS : 0));
-  const [over, setOver] = useState(startOver);
+  const [round, setRound] = useState(0);
+  const [over, setOver] = useState(false);
 
   useEffect(() => {
     if (over) {
@@ -85,18 +85,16 @@ function useReplay(timeline: ReplayTimeline, roundAt: (ms: number) => number, st
 interface BattleReplayProps {
   summary: ReportSummary;
   enemyName: string;
-  /** Shows the last moment at once and never moves. */
-  isStill: boolean;
   onOver: (isOver: boolean) => void;
 }
 
 /** The fight, played from the report's rounds and losses. */
-export function BattleReplay({ summary, enemyName, isStill, onOver }: BattleReplayProps) {
+export function BattleReplay({ summary, enemyName, onOver }: BattleReplayProps) {
   const [timeline] = useState(() => new ReplayTimeline(REPLAY_TOTAL_MS));
   const [shape] = useState<StageShape>(() => (window.matchMedia(WIDE_STAGE).matches ? "wide" : "tall"));
   const script = useMemo(() => buildReplay(summary), [summary]);
   const roundAt = useCallback((ms: number) => roundsOver(script, ms), [script]);
-  const { frame, round, over, skip, restart } = useReplay(timeline, roundAt, isStill);
+  const { frame, round, over, skip, restart } = useReplay(timeline, roundAt);
   const scale = Math.max(summary.you.tonsBefore, summary.them.tonsBefore);
 
   useEffect(() => onOver(over), [over, onOver]);
@@ -114,11 +112,9 @@ export function BattleReplay({ summary, enemyName, isStill, onOver }: BattleRepl
         <p className="text-[12px] leading-snug text-ink-muted">
           {script.drawsEveryShip ? "Every ship is shown." : "Not every ship is drawn. The tons are exact."}
         </p>
-        {isStill ? null : (
-          <ActionButton size="sm" className="shrink-0" onClick={over ? restart : skip}>
-            {over ? "Watch again" : "Skip to result"}
-          </ActionButton>
-        )}
+        <ActionButton size="sm" className="shrink-0" onClick={over ? restart : skip}>
+          {over ? "Watch again" : "Skip to result"}
+        </ActionButton>
       </div>
     </div>
   );
