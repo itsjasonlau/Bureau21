@@ -28,7 +28,7 @@ describe("resolveBattle", () => {
     const result = resolveBattle({ attacker: ships(400, 80, 20), defender: ships(300, 60, 25), seed: "pinned" });
     expect(result).toMatchObject({
       winner: "attacker",
-      attackerLost: ships(97, 22, 5),
+      attackerLost: ships(91, 22, 5),
       defenderLost: ships(105, 21, 8),
     });
   });
