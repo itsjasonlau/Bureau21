@@ -30,6 +30,20 @@ function choosePilot(root: THREE.Object3D, slug: string) {
 
 The seven differ in looks only. They have the same height, skeleton, movements and footprint.
 
+## Letting the light pulse
+
+The cracks, the heart and the glowing gear use the materials `skin-<slug>`, `glow-<slug>` and `gear-<slug>`. glTF movements cannot change a material in three.js, so the pulse is a few lines in the scene. Read the starting value once and multiply it:
+
+```ts
+const lights: { m: THREE.MeshStandardMaterial; base: number }[] = [];
+root.getObjectByName(slug)!.traverse((o) => {
+  const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
+  if (m && /^(skin|glow|gear)-/.test(m.name) && !lights.some((l) => l.m === m)) lights.push({ m, base: m.emissiveIntensity });
+});
+// every frame, t in seconds; skip it when the player prefers reduced motion
+for (const { m, base } of lights) m.emissiveIntensity = base * (0.9 + 0.2 * Math.sin(t * 2.2));
+```
+
 ## Size and direction
 
 About 1.6 units to the top of the head, feet at the origin, facing +Z, left hand on +X. Crests and the halo reach higher. Set `frustumCulled = false` on the meshes, or give them a generous bounding sphere, because the movements leave the resting bounds.
@@ -49,3 +63,7 @@ About 1.6 units to the top of the head, feet at the origin, facing +Z, left hand
 - The four single movements start and end in the first pose of `idle`, so a 0.15 to 0.25 second crossfade is enough, and repeating them is clean.
 - Plants should stand about 0.35 units in front of the pilot (+Z).
 - The watering can, trowel and picked pod are part of the clips. They hang on the right hand as `tool-can`, `tool-trowel` and `tool-pod`, and each clip scales them in and out. To keep one hidden, set `visible = false`.
+
+## Worn equipment
+
+`wear-trainee-vest` is one worked example: the Trainee Vest from `public/equipment/armor`, on the same skeleton, 520 triangles, and it fits every version. The icons in `public/equipment` are flat drawings, so each item has to be modelled before it can be worn. Armour that follows the torso needs one new shape each. Weapons need one shape each, hung on `handR`, plus new movements to hold them.
