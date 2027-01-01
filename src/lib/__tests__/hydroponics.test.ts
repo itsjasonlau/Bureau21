@@ -125,6 +125,26 @@ describe("processOfflineProgress", () => {
     expect(next.properties[0].plots[0]).toMatchObject({ cropId: "marijuana", harvested: false });
   });
 
+  it("does not replay a past absence when the page is loaded again and again", () => {
+    const start = stateWith([grownPlot({ plantedAt: NOW - 7 * 24 * HOUR })], { lastOnline: NOW - 7 * 24 * HOUR, staff: [staff({})] });
+    const first = processOfflineProgress(start, 1_000_000, NOW);
+    const growthMs = first.state.properties[0].plots[0].growthMs;
+    const reloadEveryMs = 61_000;
+    const reloads = Math.ceil((3 * growthMs) / reloadEveryMs);
+
+    let state = first.state;
+    let harvests = first.report.autoHarvests;
+    for (let i = 1; i <= reloads; i++) {
+      const result = processOfflineProgress(state, 1_000_000, NOW + i * reloadEveryMs);
+      state = result.state;
+      harvests += result.report.autoHarvests;
+    }
+
+    // One from the absence, one it left ripe, then only what really grew since.
+    expect(reloads).toBeGreaterThan(10);
+    expect(harvests).toBeLessThanOrEqual(2 + Math.ceil((reloads * reloadEveryMs) / growthMs));
+  });
+
   it("deducts wages for the elapsed hours", () => {
     const state = stateWith([], { lastOnline: NOW - 3 * HOUR, staff: [staff({ wagePerHour: 10 })] });
     const result = processOfflineProgress(state, 1_000, NOW);
