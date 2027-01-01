@@ -1,6 +1,6 @@
 /** Shared by the report form, the API and the admin queue. No server imports. */
 
-export const REPORT_CONTENT_TYPES = ["chat", "quickpost", "board", "profile"] as const;
+export const REPORT_CONTENT_TYPES = ["chat", "quickpost", "board", "profile", "syndicate"] as const;
 export type ReportContentType = (typeof REPORT_CONTENT_TYPES)[number];
 
 export const CONTENT_TYPE_LABELS: Record<ReportContentType, string> = {
@@ -8,6 +8,7 @@ export const CONTENT_TYPE_LABELS: Record<ReportContentType, string> = {
   quickpost: "Quick post",
   board: "Board post",
   profile: "Profile",
+  syndicate: "Syndicate",
 };
 
 export const REPORT_REASONS = [

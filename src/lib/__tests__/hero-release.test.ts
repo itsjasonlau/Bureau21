@@ -3,7 +3,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const h = vi.hoisted(() => {
   const state = { heroes: [] as { id: string; pilotId: string; heroSlug: string; active: boolean }[], log: [] as string[] };
   const tx = {
-    $queryRaw: async () => { state.log.push("lock"); return []; },
+    $queryRaw: async (sql: TemplateStringsArray) => {
+      const isRowLock = /FROM "PilotState" WHERE "id" = .*FOR UPDATE/.test(sql.join("?"));
+      state.log.push(isRowLock ? "lock" : "unlocked query");
+      return [];
+    },
     playerHero: {
       findFirst: async ({ where }: { where: { id: string; pilotId: string } }) =>
         state.heroes.find((x) => x.id === where.id && x.pilotId === where.pilotId) ?? null,

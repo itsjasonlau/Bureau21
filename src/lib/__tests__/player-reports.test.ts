@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => ({
   quickFind: vi.fn(),
   pilotFind: vi.fn(),
   create: vi.fn(),
+  syndicateFind: vi.fn(),
   reportFind: vi.fn(),
   reportUpdateMany: vi.fn(),
   reportFindMany: vi.fn(),
@@ -29,6 +30,7 @@ vi.mock("@/lib/prisma", () => ({
     boardPost: { findUnique: mocks.boardFind },
     quickPost: { findFirst: mocks.quickFind },
     pilotState: { findUnique: mocks.pilotFind },
+    syndicate: { findUnique: mocks.syndicateFind },
     user: { findMany: mocks.userFindMany },
     playerReport: {
       create: mocks.create,
@@ -120,6 +122,26 @@ describe("POST /api/game/report", () => {
     await report({ contentType: "profile", contentId: "pest", reason: "other" });
 
     expect(mocks.create.mock.calls[0][0].data).toMatchObject({ snapshot: "Callsign: BadName", reportedUserId: "pest" });
+  });
+
+  it("reports a syndicate's public text against its leader", async () => {
+    mocks.syndicateFind.mockResolvedValue({ name: "Rude Name", tag: "RUD", description: "Rude text", leaderId: "pilot-pest" });
+    mocks.pilotFind.mockResolvedValue({ user: PEST });
+
+    expect((await report({ contentType: "syndicate", contentId: "s1", reason: "hate" })).status).toBe(201);
+
+    expect(mocks.pilotFind.mock.calls[0][0].where).toEqual({ id: "pilot-pest" });
+    expect(mocks.create.mock.calls[0][0].data).toMatchObject({
+      snapshot: "[RUD] Rude Name\n\nRude text",
+      reportedUserId: "pest",
+    });
+  });
+
+  it("answers 404 for a syndicate that has disbanded", async () => {
+    mocks.syndicateFind.mockResolvedValue(null);
+
+    expect((await report({ contentType: "syndicate", contentId: "gone", reason: "hate" })).status).toBe(404);
+    expect(mocks.create).not.toHaveBeenCalled();
   });
 
   it("refuses a second report of the same thing", async () => {

@@ -51,6 +51,16 @@ async function loadContent(
       });
       return pilot && { author: pilot.user, text: `Callsign: ${pilot.callsign}` };
     }
+    case "syndicate": {
+      const syndicate = await prisma.syndicate.findUnique({
+        where: { id: contentId },
+        select: { name: true, tag: true, description: true, leaderId: true },
+      });
+      const leader =
+        syndicate &&
+        (await prisma.pilotState.findUnique({ where: { id: syndicate.leaderId }, select: { user: playerSelect } }));
+      return leader && { author: leader.user, text: `[${syndicate.tag}] ${syndicate.name}\n\n${syndicate.description}` };
+    }
   }
 }
 

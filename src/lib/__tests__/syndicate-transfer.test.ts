@@ -11,7 +11,11 @@ const h = vi.hoisted(() => {
   };
   const membersOf = (id: string) => state.members.filter((m) => m.syndicateId === id);
   const tx = {
-    $queryRaw: async () => { state.log.push("lock"); return []; },
+    $queryRaw: async (sql: TemplateStringsArray) => {
+      const isRowLock = /FROM "Syndicate" WHERE "id" = .*FOR UPDATE/.test(sql.join("?"));
+      state.log.push(isRowLock ? "lock" : "unlocked query");
+      return [];
+    },
     syndicateMember: {
       findUnique: async ({ where }: { where: { pilotId: string } }) => { state.log.push(`read ${where.pilotId}`); return state.members.find((m) => m.pilotId === where.pilotId) ?? null; },
       count: async ({ where }: { where: { syndicateId: string } }) => membersOf(where.syndicateId).length,

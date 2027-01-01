@@ -3,6 +3,7 @@ import { FIGHT_PIT_BALANCE } from "@/lib/balance";
 import { panicGainOnLoss, resolvePvpBattle, simulateWinChance, type PvpPilotInput } from "@/lib/battle-engine";
 import { EconomyError, guardedPilotUpdate, settleLevelProgression } from "@/lib/economy";
 import { pitEntryFee } from "@/lib/fight-pit";
+import { INT32_MAX, creditsHeadroom } from "@/lib/int32";
 import { prisma } from "@/lib/prisma";
 import { secureRandom } from "@/lib/secure-random";
 import { planMotivationSpend } from "@/lib/vitals";
@@ -54,7 +55,7 @@ export async function resolveNpcFight(
   const won = outcome.winner === "attacker";
 
   // The engine's credit purse is PvP-only; the caller's payout applies here.
-  const creditsDelta = won ? payout.purse : -entryFee;
+  const creditsDelta = won ? creditsHeadroom(pilot.credits, payout.purse) : -entryFee;
   const xpReward = won ? payout.winXp : payout.lossXp;
   // The engine never leaves a fighter below 1 LF.
   const lfLost = Math.max(0, pilot.lifeForce - outcome.attackerLfAfter);
@@ -66,7 +67,7 @@ export async function resolveNpcFight(
   const updated = await guardedPilotUpdate(
     prisma,
     userId,
-    { ...spend.guard, lifeForce: pilot.lifeForce, credits: { gte: entryFee } },
+    { ...spend.guard, lifeForce: pilot.lifeForce, credits: { gte: entryFee, lte: INT32_MAX - Math.max(0, creditsDelta) } },
     {
       ...spend.data,
       credits: { increment: creditsDelta },

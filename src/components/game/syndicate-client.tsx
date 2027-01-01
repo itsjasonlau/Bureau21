@@ -1,5 +1,6 @@
 "use client";
 
+import { ReportButton } from "@/components/game/report-button";
 import { SYNDICATE_CREATION_COST } from "@/lib/syndicate";
 import { useState } from "react";
 
@@ -458,10 +459,15 @@ export function SyndicateClient({
                         <div className="shrink-0 text-right">
                           <div className="text-[10px]">
                             <div className="text-slate-400">{s.memberCount} members</div>
-                            <div className="text-amber-300 font-mono mt-0.5">{s.treasury} ₹</div>
+                            <div className="text-amber-300 font-mono mt-0.5">{s.treasury} cr</div>
                           </div>
                         </div>
                       </div>
+                      {s.leaderId !== pilotId && (
+                        <div className="mt-2 flex flex-wrap gap-2">
+                          <ReportButton contentType="syndicate" contentId={s.id} name={`syndicate ${s.name}`} />
+                        </div>
+                      )}
                     </div>
                   </div>
                 );

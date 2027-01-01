@@ -3,6 +3,7 @@ import { FIGHT_PIT_BALANCE } from "@/lib/balance";
 import { simulateWinChance } from "@/lib/battle-engine";
 import { GAME_CONSTANTS } from "@/lib/constants";
 import { pitEntryFee, pitOpponent, pitPurse, referencePilot } from "@/lib/fight-pit";
+import { INT32_MAX } from "@/lib/int32";
 import type { Rng } from "@/lib/secure-random";
 
 const DAY_MS = 86_400_000;
@@ -125,6 +126,18 @@ describe("POST /api/game/outer-ring", () => {
       lifeForce: me.lifeForce,
       credits: { gte: pitEntryFee(30) },
     });
+  });
+
+  it("never pays a pilot past the Int32 credit cap", async () => {
+    const me = pilot(30, { credits: INT32_MAX - 5, strength: 5_000 });
+    mocks.loadPilotForPlay.mockResolvedValue(me);
+    acceptWrites(me);
+
+    const body = await (await outerRingPost(post({ targetSlug: "voidborn-sentinel" }))).json();
+
+    expect(body.won).toBe(true);
+    expect(body.netCredits).toBe(5);
+    expect(mocks.guardedPilotUpdate.mock.calls[0][2].credits.lte).toBe(INT32_MAX - 5);
   });
 
   it("refuses client-sent stats or rewards, and unknown targets", async () => {
