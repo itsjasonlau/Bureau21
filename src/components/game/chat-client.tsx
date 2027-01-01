@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { formatGameTime } from "@/components/format";
+import { BlockButton, BlockedPilots } from "@/components/game/player-block";
 import { ActionButton } from "@/components/ui/action-button";
 import { Panel } from "@/components/ui/panel";
 
@@ -23,10 +24,12 @@ interface ChatMsg {
 
 interface Props {
   initialMessages: ChatMsg[];
+  initialCursor: string | null;
   currentUser: string;
+  currentUserId: string;
 }
 
-export function ChatClient({ initialMessages, currentUser }: Props) {
+export function ChatClient({ initialMessages, initialCursor, currentUser, currentUserId }: Props) {
   const [messages, setMessages] = useState<ChatMsg[]>(initialMessages);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
@@ -38,6 +41,7 @@ export function ChatClient({ initialMessages, currentUser }: Props) {
   // Mirror of atBottom for the poller, so scrolling does not restart the interval.
   const atBottomRef = useRef(true);
   const [unread, setUnread] = useState(0);
+  const [menuFor, setMenuFor] = useState<string | null>(null);
 
   // Track if the user is scrolled to bottom
   function handleScroll() {
@@ -54,29 +58,39 @@ export function ChatClient({ initialMessages, currentUser }: Props) {
 
   // Auto-scroll if at bottom
   useEffect(() => {
-    if (atBottom) {
+    // Do not scroll away from an open safety menu.
+    if (atBottom && !messages.some((m) => m.id === menuFor)) {
       bottomRef.current?.scrollIntoView({ behavior: "smooth" });
       setUnread(0);
     }
-  }, [messages, atBottom]);
+  }, [messages, atBottom, menuFor]);
 
-  // Newest message id the SERVER has sent us. Locally appended sends do not
-  // move it, so a message posted by someone else just before ours is not skipped.
-  const cursorRef = useRef<string | null>(initialMessages.at(-1)?.id ?? null);
+  // Newest message id the SERVER has examined for us, which may be one hidden
+  // by a block. Locally appended sends do not move it, so a message posted by
+  // someone else just before ours is not skipped.
+  const cursorRef = useRef<string | null>(initialCursor);
+  // Pilots blocked on this page. A poll already in flight when the block was
+  // made can still carry their messages.
+  const blockedRef = useRef<ReadonlySet<string>>(new Set());
+  const [justBlocked, setJustBlocked] = useState<string | null>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
   const lastInputRef = useRef(Date.now());
   const pollsSinceFullRef = useRef(0);
+  // Set after an unblock: the next poll must reload the history.
+  const resyncRef = useRef(false);
 
   const fetchMessages = useCallback(async (signal: AbortSignal) => {
     // Incremental by default; a periodic full fetch re-syncs if the cursor
     // message was ever deleted (an unknown cursor returns nothing).
-    const full = !cursorRef.current || pollsSinceFullRef.current >= FULL_RESYNC_EVERY_POLLS;
+    const full = resyncRef.current || !cursorRef.current || pollsSinceFullRef.current >= FULL_RESYNC_EVERY_POLLS;
+    resyncRef.current = false;
     const url = full ? "/api/game/chat" : `/api/game/chat?after=${encodeURIComponent(cursorRef.current!)}`;
     try {
       const res = await fetch(url, { cache: "no-store", signal });
-      if (!res.ok) return;
+      if (!res.ok) throw new Error(`chat poll failed: ${res.status}`);
       const data = await res.json();
       if (signal.aborted) return;
-      const fetched: ChatMsg[] = data.messages.map(
+      const received: ChatMsg[] = data.messages.map(
         (m: { id: string; body: string; author: { id: string; name: string | null }; createdAt: string }) => ({
           id: m.id,
           body: m.body,
@@ -85,9 +99,9 @@ export function ChatClient({ initialMessages, currentUser }: Props) {
           createdAt: m.createdAt,
         })
       );
+      const fetched = received.filter((m) => !blockedRef.current.has(m.authorId));
       pollsSinceFullRef.current = full ? 0 : pollsSinceFullRef.current + 1;
-      if (fetched.length > 0) cursorRef.current = fetched[fetched.length - 1].id;
-      else if (full) cursorRef.current = null;
+      cursorRef.current = data.cursor ?? null;
 
       setMessages((prev) => {
         const known = new Set(prev.map((m) => m.id));
@@ -101,7 +115,8 @@ export function ChatClient({ initialMessages, currentUser }: Props) {
       });
       if (data.onlineCount != null) setOnlineCount(data.onlineCount);
     } catch {
-      // Aborted on unmount, or a transient network failure: the next poll retries.
+      // Aborted on unmount, or a transient failure: the next poll retries.
+      if (full) resyncRef.current = true;
     }
   }, []);
 
@@ -149,6 +164,23 @@ export function ChatClient({ initialMessages, currentUser }: Props) {
       document.removeEventListener("visibilitychange", onVisibility);
     };
   }, [fetchMessages]);
+
+  useEffect(() => {
+    if (menuFor) menuRef.current?.scrollIntoView({ block: "nearest" });
+  }, [menuFor]);
+
+  function handleBlocked(authorId: string, authorName: string) {
+    blockedRef.current = new Set([...blockedRef.current, authorId]);
+    setMessages((prev) => prev.filter((m) => m.authorId !== authorId));
+    setMenuFor(null);
+    setJustBlocked(authorName);
+  }
+
+  function handleUnblocked(authorId: string) {
+    blockedRef.current = new Set([...blockedRef.current].filter((id) => id !== authorId));
+    setJustBlocked(null);
+    resyncRef.current = true;
+  }
 
   async function send() {
     const text = input.trim();
@@ -202,88 +234,114 @@ export function ChatClient({ initialMessages, currentUser }: Props) {
   const fmt = formatGameTime;
 
   return (
-    <Panel as="div" padding="none" className="flex h-[70vh] flex-col overflow-hidden">
-      {/* Header */}
-      <div className="flex items-center justify-between border-b border-edge bg-surface-raised/60 px-3 py-2">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-ink-muted">Station Chat</p>
-        {onlineCount != null && (
-          <div className="flex items-center gap-1.5">
-            <span className="h-1.5 w-1.5 rounded-full bg-success shadow-sm shadow-success/50" />
-            <span className="text-[11px] font-semibold text-success">{onlineCount} online</span>
-          </div>
-        )}
-      </div>
-
-      {/* Message feed */}
-      <div ref={feedRef} onScroll={handleScroll} className="relative flex-1 overflow-y-auto px-3 py-3 space-y-1.5">
-        {messages.length === 0 && (
-          <p className="py-8 text-center text-[12px] text-ink-muted">
-            No messages yet. Start the conversation.
-          </p>
-        )}
-        {messages.map((msg) => {
-          const isMe = msg.authorName === currentUser;
-          return (
-            <div key={msg.id} className={`flex gap-2 ${isMe ? "flex-row-reverse" : ""}`}>
-              <div
-                className={`max-w-[75%] rounded-control border px-3 py-1.5 text-[13px] text-ink ${
-                  isMe
-                    ? "border-accent/30 bg-accent/10"
-                    : "border-edge bg-surface-sunken"
-                }`}
-              >
-                {!isMe && (
-                  <Link
-                    href={`/pilot/${msg.authorId}`}
-                    className="mb-0.5 block text-[11px] font-semibold text-accent underline decoration-accent/40 underline-offset-2 hover:decoration-accent"
-                  >
-                    {msg.authorName}
-                  </Link>
-                )}
-                <span>{msg.body}</span>
-              </div>
-              <span className="self-end text-[11px] tabular-nums text-ink-faint">{fmt(msg.createdAt)}</span>
+    <>
+      <Panel as="div" padding="none" className="flex h-[70vh] flex-col overflow-hidden">
+        {/* Header */}
+        <div className="flex items-center justify-between border-b border-edge bg-surface-raised/60 px-3 py-2">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-ink-muted">Station Chat</p>
+          {onlineCount != null && (
+            <div className="flex items-center gap-1.5">
+              <span className="h-1.5 w-1.5 rounded-full bg-success shadow-sm shadow-success/50" />
+              <span className="text-[11px] font-semibold text-success">{onlineCount} online</span>
             </div>
-          );
-        })}
-        <div ref={bottomRef} />
-
-        {/* Unread badge */}
-        {unread > 0 && !atBottom && (
-          <button
-            onClick={scrollToBottom}
-            className="sticky bottom-2 left-1/2 z-10 min-h-[44px] -translate-x-1/2 rounded-chip border border-accent/40 bg-surface-raised px-4 py-1 text-[12px] font-semibold text-accent shadow-lg transition-colors hover:bg-accent/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
-          >
-            {unread} new message{unread > 1 ? "s" : ""} ↓
-          </button>
-        )}
-      </div>
-
-      {/* Input */}
-      <div className="border-t border-edge bg-surface-raised/40 p-3">
-        {error && (
-          <p className="mb-1.5 text-[12px] text-danger">{error}</p>
-        )}
-        <div className="flex gap-2">
-          <input aria-label="Chat message"
-            type="text"
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            onKeyDown={handleKeyDown}
-            placeholder="Type a message... (Enter to send)"
-            maxLength={500}
-            className="min-h-[44px] min-w-0 flex-1 rounded-control border border-edge bg-surface-sunken px-3 py-2 text-base text-ink placeholder:text-ink-faint focus:border-accent/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 sm:text-[13px]"
-          />
-          <ActionButton
-            variant="primary"
-            onClick={send}
-            disabled={!input.trim() || sending}
-          >
-            {sending ? "..." : "Send"}
-          </ActionButton>
+          )}
         </div>
-        <p className="mt-1.5 text-[11px] text-ink-faint">Auto-refreshes every 5s (15s when idle) · 3s cooldown between messages</p>
-      </div>
-    </Panel>
+
+        {/* Message feed */}
+        <div ref={feedRef} onScroll={handleScroll} className="relative flex-1 overflow-y-auto px-3 py-3 space-y-1.5">
+          {messages.length === 0 && (
+            <p className="py-8 text-center text-[12px] text-ink-muted">
+              No messages yet. Start the conversation.
+            </p>
+          )}
+          {messages.map((msg) => {
+            const isMe = msg.authorId === currentUserId;
+            const menuOpen = menuFor === msg.id;
+            return (
+              <div key={msg.id}>
+                <div className={`flex gap-2 ${isMe ? "flex-row-reverse" : ""}`}>
+                  <div
+                    className={`min-w-0 max-w-[75%] break-words rounded-control border px-3 py-1.5 text-[13px] text-ink ${
+                      isMe
+                        ? "border-accent/30 bg-accent/10"
+                        : "border-edge bg-surface-sunken"
+                    }`}
+                  >
+                    {!isMe && (
+                      <Link
+                        href={`/pilot/${msg.authorId}`}
+                        className="mb-0.5 block text-[11px] font-semibold text-accent underline decoration-accent/40 underline-offset-2 hover:decoration-accent"
+                      >
+                        {msg.authorName}
+                      </Link>
+                    )}
+                    <span>{msg.body}</span>
+                  </div>
+                  <span className="shrink-0 self-end whitespace-nowrap text-[11px] tabular-nums text-ink-faint">{fmt(msg.createdAt)}</span>
+                  {!isMe && msg.authorId && (
+                    <button
+                      type="button"
+                      aria-label={`Safety options for ${msg.authorName}`}
+                      aria-expanded={menuOpen}
+                      onClick={() => setMenuFor(menuOpen ? null : msg.id)}
+                      className="inline-flex h-11 w-11 shrink-0 items-center justify-center self-end rounded-control text-[16px] text-ink-muted transition-colors hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
+                    >
+                      ⋯
+                    </button>
+                  )}
+                </div>
+                {menuOpen && (
+                  <div ref={menuRef} className="mt-1 flex flex-wrap items-center gap-2">
+                    <BlockButton
+                      userId={msg.authorId}
+                      name={msg.authorName}
+                      onChange={() => handleBlocked(msg.authorId, msg.authorName)}
+                    />
+                  </div>
+                )}
+              </div>
+            );
+          })}
+          <div ref={bottomRef} />
+
+          {/* Unread badge */}
+          {unread > 0 && !atBottom && (
+            <button
+              onClick={scrollToBottom}
+              className="sticky bottom-2 left-1/2 z-10 min-h-[44px] -translate-x-1/2 rounded-chip border border-accent/40 bg-surface-raised px-4 py-1 text-[12px] font-semibold text-accent shadow-lg transition-colors hover:bg-accent/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
+            >
+              {unread} new message{unread > 1 ? "s" : ""} ↓
+            </button>
+          )}
+        </div>
+
+        {/* Input */}
+        <div className="border-t border-edge bg-surface-raised/40 p-3">
+          {error && (
+            <p className="mb-1.5 text-[12px] text-danger">{error}</p>
+          )}
+          <div className="flex gap-2">
+            <input aria-label="Chat message"
+              type="text"
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              onKeyDown={handleKeyDown}
+              placeholder="Type a message... (Enter to send)"
+              maxLength={500}
+              className="min-h-[44px] min-w-0 flex-1 rounded-control border border-edge bg-surface-sunken px-3 py-2 text-base text-ink placeholder:text-ink-faint focus:border-accent/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 sm:text-[13px]"
+            />
+            <ActionButton
+              variant="primary"
+              onClick={send}
+              disabled={!input.trim() || sending}
+            >
+              {sending ? "..." : "Send"}
+            </ActionButton>
+          </div>
+          <p className="mt-1.5 text-[11px] text-ink-faint">Auto-refreshes every 5s (15s when idle) · 3s cooldown between messages</p>
+        </div>
+      </Panel>
+      <BlockedPilots key={justBlocked} justBlocked={justBlocked} onUnblocked={handleUnblocked} />
+    </>
   );
 }

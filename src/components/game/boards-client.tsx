@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { formatGameDate } from "@/components/format";
+import { BlockButton, BlockedPilots } from "@/components/game/player-block";
 import { ActionButton } from "@/components/ui/action-button";
 import { Panel } from "@/components/ui/panel";
 
@@ -58,10 +59,11 @@ const VOTE_CLASS =
 interface Props {
   initialPosts: BoardPost[];
   currentUser: string;
+  currentUserId: string;
   boardCategory?: string;
 }
 
-export function BoardsClient({ initialPosts, currentUser, boardCategory }: Props) {
+export function BoardsClient({ initialPosts, currentUser, currentUserId, boardCategory }: Props) {
   const [posts, setPosts] = useState<BoardPost[]>(initialPosts);
   const [composing, setComposing] = useState(false);
   const [title, setTitle] = useState("");
@@ -70,6 +72,30 @@ export function BoardsClient({ initialPosts, currentUser, boardCategory }: Props
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [expanded, setExpanded] = useState<string | null>(null);
+
+  const [justBlocked, setJustBlocked] = useState<string | null>(null);
+
+  function handleBlocked(post: BoardPost) {
+    setPosts((prev) => prev.filter((p) => p.authorId !== post.authorId));
+    setJustBlocked(post.authorName);
+  }
+
+  /** Bring an unblocked pilot's posts back. */
+  async function reload() {
+    setJustBlocked(null);
+    try {
+      const res = await fetch(`/api/game/boards?category=${encodeURIComponent(boardCategory ?? "")}`, {
+        cache: "no-store",
+      });
+      if (!res.ok) throw new Error(`boards reload failed: ${res.status}`);
+      const data = (await res.json()) as {
+        posts: (Omit<BoardPost, "authorName"> & { author: { name: string | null } })[];
+      };
+      setPosts(data.posts.map((p) => ({ ...p, authorName: p.author.name ?? "Unknown Pilot" })));
+    } catch {
+      setError("Unblocked. Reload the page to see their posts.");
+    }
+  }
 
   async function vote(postId: string, direction: 1 | -1) {
     try {
@@ -136,13 +162,14 @@ export function BoardsClient({ initialPosts, currentUser, boardCategory }: Props
         </ActionButton>
       </div>
 
+      {error && (
+        <p role="alert" className="text-[12px] text-danger">{error}</p>
+      )}
+
       {/* Compose form */}
       {composing && (
         <Panel variant="success" glow>
           <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.18em] text-success">New Post</p>
-          {error && (
-            <p className="mb-2 text-[12px] text-danger">{error}</p>
-          )}
           <div className="space-y-2">
             {!boardCategory && (
               <select aria-label="Board category"
@@ -232,11 +259,18 @@ export function BoardsClient({ initialPosts, currentUser, boardCategory }: Props
                     className={`${VOTE_CLASS} hover:bg-danger/10 hover:text-danger`}
                   >▼</button>
                 </div>
+                {post.authorId !== currentUserId && (
+                  <div className="mt-1 flex flex-wrap items-center gap-2">
+                    <BlockButton userId={post.authorId} name={post.authorName} onChange={() => handleBlocked(post)} />
+                  </div>
+                )}
               </div>
             )}
           </Panel>
         ))
       )}
+
+      <BlockedPilots key={justBlocked} justBlocked={justBlocked} onUnblocked={() => void reload()} />
     </div>
   );
 }
