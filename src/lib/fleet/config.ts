@@ -36,12 +36,12 @@ export const YARD = {
 
 export const BATTLE = {
   ENGINE_VERSION: 1,
-  COUNTER: 1.5,
+  COUNTER: 1.8,
   DAMAGE_PER_ROUND: 0.12,
   MAX_ROUNDS: 8,
   BREAK_AT_LOSS: 0.35,
   ROUND_SWING: 0.1,
-  BATTLE_SWING: 0.1,
+  BATTLE_SWING: 0.2,
   OWNER_SALVAGE: 0.15,
   WINNER_SALVAGE: 0.1,
 } as const;

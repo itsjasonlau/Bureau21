@@ -195,7 +195,7 @@ describe("launchBlock", () => {
   });
 
   it("names the first thing to do", () => {
-    expect(launchBlock({ ...ready, raidsFinished: 0, emailOk: false }, now)).toBe("Finish one pirate raid before you take land.");
+    expect(launchBlock({ ...ready, raidsFinished: 0, emailOk: false }, now)).toBe("Win one pirate raid before you take land.");
     expect(launchBlock({ ...ready, emailOk: false }, now)).toBe("Verify your email address before you take land.");
   });
 
