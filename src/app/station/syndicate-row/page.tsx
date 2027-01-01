@@ -65,7 +65,7 @@ export default async function SyndicateRowPage() {
           </div>
 
           {/* Header */}
-          <PixelBanner scene="syndicate-row" title="Syndicate Row" subtitle="Form alliances, pool treasury, and earn collective bonuses. Found a syndicate or join with a tag." />
+          <PixelBanner scene="syndicate-row" title="Syndicate Row" subtitle="Found a syndicate or join with a tag." />
 
           <SyndicateClient
             pilotId={pilot.id}

@@ -271,7 +271,7 @@ export function SyndicateClient({
               🎖️ Found a Syndicate
             </p>
             <p className="text-[10px] text-slate-500">
-              Create your own faction to recruit pilots, pool resources, and dominate the fringe.
+              Create your own syndicate. Other pilots join with your tag.
             </p>
             <p className="mt-1 text-[11px] text-amber-300">
               Founding fee: {SYNDICATE_CREATION_COST.toLocaleString()} credits, refunded if the name or tag is taken.
@@ -341,9 +341,8 @@ export function SyndicateClient({
             <p className="font-semibold text-slate-400">Founding Benefits:</p>
             <ul className="space-y-0.5">
               <li>✓ Become the Faction Leader with full control</li>
-              <li>✓ Access shared Treasury for pooled resources</li>
-              <li>✓ Recruit members and assign roles</li>
-              <li>✓ Participate in Syndicate Wars (coming soon)</li>
+              <li>✓ Your name and tag on the syndicate list</li>
+              <li>✓ Hand leadership to another member at any time</li>
             </ul>
           </div>
 
@@ -398,8 +397,8 @@ export function SyndicateClient({
             <p className="font-semibold text-slate-400">Finding a Faction:</p>
             <ul className="space-y-0.5">
               <li>• Browse active syndicates below for their tags</li>
-              <li>• Asks faction leader and already members first</li>
-              <li>• Once accepted, gain access to treasury and team benefits</li>
+              <li>• Enter a tag to join straight away</li>
+              <li>• You can leave at any time</li>
             </ul>
           </div>
         </div>

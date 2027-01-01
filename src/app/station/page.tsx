@@ -61,7 +61,7 @@ const DISTRICTS: District[] = [
   {
     name: "Syndicate Row",
     href: "/station/syndicate-row",
-    description: "Form or join a syndicate. Share treasury, earn guild bonuses, and recruit allies.",
+    description: "Found a syndicate, or join one with its tag.",
     icon: "⬡",
     status: "live",
     tone: "accent",
