@@ -10,9 +10,9 @@ import { z } from "zod";
 const COOLDOWN_MINUTES = 60;
 
 const JOBS = [
-  { id: "courier", label: "Courier Run", description: "Deliver a priority data-package to the outer docks.", levelReq: 1, creditReward: 60, xpReward: 20, durationLabel: "1 hr" },
-  { id: "hauler",  label: "Cargo Hauler", description: "Transport bulk freight across three sector waypoints.", levelReq: 5, creditReward: 150, xpReward: 50, durationLabel: "1 hr" },
-  { id: "contractor", label: "Independent Contractor", description: "Execute a classified retrieval contract for an unknown client.", levelReq: 10, creditReward: 300, xpReward: 100, durationLabel: "1 hr" },
+  { id: "courier", label: "Courier Run", description: "Deliver a priority data-package to the outer docks.", levelReq: 1, creditReward: 60, xpReward: 20, durationLabel: "then 1 hr wait" },
+  { id: "hauler",  label: "Cargo Hauler", description: "Transport bulk freight across three sector waypoints.", levelReq: 5, creditReward: 150, xpReward: 50, durationLabel: "then 1 hr wait" },
+  { id: "contractor", label: "Independent Contractor", description: "Execute a classified retrieval contract for an unknown client.", levelReq: 10, creditReward: 300, xpReward: 100, durationLabel: "then 1 hr wait" },
 ] as const;
 
 type JobId = "courier" | "hauler" | "contractor";
@@ -65,7 +65,7 @@ export async function POST(request: Request) {
   if (elapsedMinutes < COOLDOWN_MINUTES) {
     const remaining = Math.ceil(COOLDOWN_MINUTES - elapsedMinutes);
     return NextResponse.json(
-      { error: `You are already on assignment. Return in ${remaining} minute${remaining === 1 ? "" : "s"}.` },
+      { error: `You have already taken a contract. You can pick the next one in ${remaining} minute${remaining === 1 ? "" : "s"}.` },
       { status: 429 }
     );
   }
@@ -95,7 +95,7 @@ export async function POST(request: Request) {
   );
   if (!paid) {
     return NextResponse.json(
-      { error: "You are already on assignment." },
+      { error: "You have already taken a contract." },
       { status: 429 }
     );
   }

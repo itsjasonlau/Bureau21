@@ -124,14 +124,12 @@ export function OperatorShowcase({
             <h3>{operator.title}</h3>
             <p>{operator.summary}</p>
           </div>
-          <div className={styles.perk}>
-            <span>INNATE ADVANTAGE</span>
-            <h4>{operator.perk.name}</h4>
-            <div>
-              <strong>{operator.perk.value}</strong>
-              <span>{operator.perk.stat}</span>
+          {operator.difference && (
+            <div className={styles.difference}>
+              <h4>{operator.difference.label}</h4>
+              <p>{operator.difference.detail}</p>
             </div>
-          </div>
+          )}
           <div className={styles.controls}>
             <button
               type="button"

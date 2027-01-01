@@ -38,12 +38,16 @@ export default async function BoardCategoryPage({ params }: { params: Promise<{ 
   if (!boardName) notFound();
 
   const blocked = await getBlockedUserIds(session.user.id);
-  const posts = await prisma.boardPost.findMany({
-    where: { category, ...visibleAuthors(blocked) },
-    orderBy: { createdAt: "desc" },
-    take: 50,
-    include: { author: { select: { id: true, name: true } } },
-  });
+  const where = { category, ...visibleAuthors(blocked) };
+  const [posts, topicCount] = await Promise.all([
+    prisma.boardPost.findMany({
+      where,
+      orderBy: { createdAt: "desc" },
+      take: 50,
+      include: { author: { select: { id: true, name: true } } },
+    }),
+    prisma.boardPost.count({ where }),
+  ]);
 
   return (
     <>
@@ -58,7 +62,7 @@ export default async function BoardCategoryPage({ params }: { params: Promise<{ 
             <span className="truncate text-[12px] font-semibold text-accent">{boardName}</span>
           </Panel>
 
-          <PixelBanner scene="boards" title={boardName} subtitle={`${posts.length} topic${posts.length !== 1 ? "s" : ""}`} />
+          <PixelBanner scene="boards" title={boardName} subtitle={`${topicCount} topic${topicCount !== 1 ? "s" : ""}`} />
 
           <BoardsClient
             initialPosts={posts.map((p) => ({

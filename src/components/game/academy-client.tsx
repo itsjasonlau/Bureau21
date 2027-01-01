@@ -26,7 +26,7 @@ const STAT_CARDS = [
     color: "cyan",
     description:
       "Controls how your Strength is distributed between offence (ATK) and defence (DEF). 70/30 split means 70% goes to ATK and 30% to DEF.",
-    tip: "Adjust your split in the Settings section of the Station. Higher ATK wins faster; higher DEF lets you survive longer.",
+    tip: "Set your split with the calculator above, then press Save Split. Higher ATK wins faster; higher DEF lets you survive longer.",
   },
   {
     stat: "Speed",
@@ -34,15 +34,15 @@ const STAT_CARDS = [
     color: "violet",
     description:
       "Decides who strikes first, and gives a chance to dodge each incoming strike: 25% at equal Speed, rising with how much faster you are than the attacker, up to 40%.",
-    tip: "Speed is critical in close fights. Twice your opponent's Speed doubles your dodge chance.",
+    tip: "Speed is critical in close fights. You reach the 40% dodge cap at 1.6 times the attacker's Speed.",
   },
   {
     stat: "Confidence",
     icon: "🔥",
     color: "emerald",
     description:
-      "Boosts ATK and damage output during battle. Confidence grows by winning fights and shrinks from losses. Caps at 75.",
-    tip: "Chain victories to stack Confidence before challenging tough opponents.",
+      "Raises your critical hit chance, by up to 8% at full Confidence. Stat points raise it for good, up to 50. Unit 627 can reach 100, but needs all of it for the full 8%. Wins add 0.05 and losses take 0.0125, and those battle changes reset each midnight, Hong Kong time.",
+    tip: "Battle wins can add less than 1 point a day. Stat points do the real work.",
   },
   {
     stat: "Panic",
@@ -58,13 +58,13 @@ const STAT_CARDS = [
     color: "rose",
     description:
       "Your combat HP. Reaching 0 means defeat. Restores slowly over time, or at once with a Blue Herb.",
-    tip: "Never enter a hard fight below 50% Life Force — opponent crits can end a battle in two hits.",
+    tip: "Never enter a hard fight below 50% Life Force. Opponent crits can end a battle in two hits.",
   },
 ];
 
 const BATTLE_TIPS = [
-  { icon: "🎯", title: "Know your target", body: "Check an opponent's level requirement before fighting. Enemies 3+ levels above you deal proportionally more damage." },
-  { icon: "📈", title: "Win streaks matter", body: "Back-to-back victories compound your Confidence bonus, making each subsequent fight easier. Chain easy targets first." },
+  { icon: "🎯", title: "Know your target", body: "Check an opponent's level before fighting. Each level they have over you adds 8% to their damage, up to 30%." },
+  { icon: "🧘", title: "Lost a few? Calm down", body: "Every loss adds Panic, and Panic makes enemy critical hits more likely. Train Panic Control at the gym before you go back in." },
   { icon: "🛡️", title: "Gear fills the gap", body: "Even a Tier 1 weapon or shield provides a flat ATK/DEF bonus that can flip a borderline fight in your favour." },
   { icon: "⏱️", title: "Timing your heals", body: "Life Force restores 1 point every 2 minutes passively. Use a Blue Herb to recover faster before important fights." },
   { icon: "🔄", title: "Split is situational", body: "Use a high ATK split (70+) against fragile targets for fast kills. Flip to higher DEF (40 ATK / 60 DEF) when tanking strong bosses." },
@@ -223,7 +223,7 @@ export function AcademyClient({ pilotStrength, pilotSplit, pilotWeaponBonus, pil
 
         {pilotLevel < 5 && (
           <p className="mt-4 rounded-md border border-amber-900/40 bg-amber-900/10 px-3 py-2 text-xs text-amber-300">
-            Tip: At your current level, focus on Strength training first — even a 1.0 increase in Strength is worth more than tweaking the split.
+            Tip: At your current level, train Strength first. It raises ATK and DEF together, while the split only moves points between them.
           </p>
         )}
 

@@ -180,6 +180,7 @@ export function BankClient({
 
   // Verify limitless card status on mount (in case SSR prop was stale)
   useEffect(() => {
+    if (!hasVentureCard) return; // the wealth desk answers 403 without the card
     fetch("/api/game/wealth", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -188,7 +189,7 @@ export function BankClient({
       .then((r) => r.json())
       .then((d) => { if (typeof d.hasLimitlessCard === "boolean") setHasLimitlessCard(d.hasLimitlessCard); })
       .catch(() => {});
-  }, []);
+  }, [hasVentureCard]);
 
   const api = async (action: string, extra: Record<string, unknown> = {}) => {
     setLoading(true);

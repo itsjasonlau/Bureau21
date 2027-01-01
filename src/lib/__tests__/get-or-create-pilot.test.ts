@@ -2,7 +2,15 @@ import { Prisma } from "@prisma/client";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { findUnique, create } = vi.hoisted(() => ({ findUnique: vi.fn(), create: vi.fn() }));
-vi.mock("@/lib/prisma", () => ({ prisma: { pilotState: { findUnique, create } } }));
+// A password account: its display name is the pilot name typed at sign-up.
+vi.mock("@/lib/prisma", () => {
+  const prisma = {
+    pilotState: { findUnique, create },
+    user: { findUnique: vi.fn(async () => ({ hashedPassword: "hash" })) },
+    $transaction: (run: (tx: unknown) => unknown) => run(prisma),
+  };
+  return { prisma };
+});
 
 import { getOrCreatePilotState } from "@/lib/game-state";
 
@@ -40,6 +48,13 @@ describe("getOrCreatePilotState", () => {
     create.mockResolvedValueOnce({ id: "p1" });
     await expect(getOrCreatePilotState("u1", "  Ace  ")).resolves.toBe(PILOT);
     expect(create.mock.calls[0][0].data).toMatchObject({ userId: "u1", callsign: "Ace" });
+  });
+
+  it("creates the pilot with the docking bay and the drill ready to use", async () => {
+    findUnique.mockResolvedValueOnce(null).mockResolvedValueOnce(PILOT);
+    create.mockResolvedValueOnce({ id: "p1" });
+    await getOrCreatePilotState("u1", "Ace");
+    expect(create.mock.calls[0][0].data).toMatchObject({ lastDockAt: new Date(0), lastFabAt: new Date(0) });
   });
 
   it("re-reads the winner's row when a parallel request created it first (P2002)", async () => {

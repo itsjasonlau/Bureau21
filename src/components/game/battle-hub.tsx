@@ -2,7 +2,9 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import type { ArenaMatch, ArenaSearchResult } from "@/lib/arena-search";
 import type { BattleOutcome } from "@/lib/battle-engine";
+import { formatSignedStat } from "@/components/format";
 import { ActionButton } from "@/components/ui/action-button";
 import { Panel } from "@/components/ui/panel";
 import { SectionHeader } from "@/components/ui/section-header";
@@ -32,11 +34,38 @@ export function BattleHub({ initialLogs, pilotLevel, watchlistCount, initialTarg
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [outcome, setOutcome] = useState<BattleOutcome | null>(null);
+  const [found, setFound] = useState<ArenaSearchResult | null>(null);
   const [logs, setLogs] = useState(initialLogs);
 
-  async function handleFight(e: React.FormEvent) {
+  async function handleSearch(e: React.FormEvent) {
     e.preventDefault();
     if (!callsign.trim() || loading) return;
+    setLoading(true);
+    setError(null);
+    setOutcome(null);
+    setFound(null);
+
+    try {
+      const res = await fetch(`/api/game/battle/search?q=${encodeURIComponent(callsign.trim())}`, { cache: "no-store" });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error ?? "Search failed.");
+        return;
+      }
+      const result = data as ArenaSearchResult;
+      if (result.matches.length === 0) {
+        setError("No pilot matches that callsign or pilot ID.");
+        return;
+      }
+      setFound(result);
+    } catch {
+      setError("Connection error. Try again.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function fight(target: ArenaMatch) {
     setLoading(true);
     setError(null);
     setOutcome(null);
@@ -45,7 +74,7 @@ export function BattleHub({ initialLogs, pilotLevel, watchlistCount, initialTarg
       const res = await fetch("/api/game/battle", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ targetCallsign: callsign.trim() }),
+        body: JSON.stringify({ targetUserId: target.userId }),
       });
       const data = await res.json();
 
@@ -54,13 +83,14 @@ export function BattleHub({ initialLogs, pilotLevel, watchlistCount, initialTarg
         return;
       }
 
+      setFound(null);
       setOutcome(data.outcome as BattleOutcome);
 
       if (data.outcome) {
         setLogs((prev) => [
           {
             id: Date.now().toString(),
-            opponentName: callsign.trim(),
+            opponentName: target.callsign,
             result: data.outcome.winner === "attacker" ? "win" : "loss",
             xpGained: data.outcome.attackerXp,
             creditsGained: data.outcome.attackerCredits,
@@ -122,39 +152,71 @@ export function BattleHub({ initialLogs, pilotLevel, watchlistCount, initialTarg
       <Panel variant="danger" glow>
         <SectionHeader level={2} tone="danger" title="Engage a Pilot" />
         <p className="mt-2 text-[12px] leading-relaxed text-ink-muted">
-          Combat is a way of life on Sol Prime. Enter a full or partial callsign or pilot ID
-          below to search for possible targets.{" "}
+          Combat is a way of life on Bureau 21. Enter a callsign, part of one, or a pilot ID, then pick
+          who to fight.{" "}
           (Change <Link href="/battle/settings" className={LINK_CLASS}>combat settings</Link>).{" "}
           If you&apos;re not quite ready to fight, pay a visit to the{" "}
           <Link href="/battle/simulator" className={LINK_CLASS}>Combat Simulator</Link>{" "}
           to train.
         </p>
 
-        <form onSubmit={handleFight} className="mt-3 flex flex-wrap items-center gap-2 sm:flex-nowrap">
+        <form onSubmit={handleSearch} className="mt-3 flex flex-wrap items-center gap-2 sm:flex-nowrap">
           <label htmlFor="battle-target" className="shrink-0 text-[12px] text-ink-muted">
             Target:
           </label>
           <input
             id="battle-target"
-            aria-label="Target callsign"
+            aria-label="Target callsign or pilot ID"
             type="text"
             value={callsign}
             onChange={(e) => setCallsign(e.target.value)}
-            placeholder="Enter callsign..."
+            placeholder="Callsign or pilot ID"
             maxLength={40}
             className="min-h-[44px] min-w-0 flex-1 rounded-control border border-edge bg-surface-sunken px-3 text-base text-ink placeholder:text-ink-faint focus:border-accent/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 sm:text-[13px]"
           />
           <ActionButton
             type="submit"
-            variant="danger"
             disabled={!callsign.trim()}
             loading={loading}
-            loadingLabel="Engaging"
+            loadingLabel="Please wait"
             className="w-full sm:w-auto"
           >
-            Fight
+            Search
           </ActionButton>
         </form>
+
+        {found && (
+          <div className="mt-3">
+            <p role="status" className="text-[12px] text-ink-muted">
+              {found.hasMore
+                ? `Showing the first ${found.matches.length} pilots. Type more of the callsign to narrow it down.`
+                : `${found.matches.length} pilot${found.matches.length === 1 ? "" : "s"} found. Pick who to fight.`}
+            </p>
+            <ul className="mt-2 space-y-1">
+              {found.matches.map((match) => (
+                <li key={match.userId} className="ui-tile flex items-center justify-between gap-2 px-3 py-1.5 text-[12px]">
+                  <div className="min-w-0">
+                    <Link href={`/pilot/${match.userId}`} className={`${LINK_CLASS} block truncate`}>
+                      {match.callsign}
+                    </Link>
+                    <span className="text-ink-faint">
+                      Level {match.level} · ID {match.pilotId}
+                    </span>
+                  </div>
+                  <ActionButton
+                    variant="danger"
+                    size="sm"
+                    disabled={loading}
+                    onClick={() => fight(match)}
+                    aria-label={`Fight ${match.callsign}`}
+                  >
+                    Fight
+                  </ActionButton>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
 
         {error && (
           <p role="alert" className="mt-3 rounded-control border border-danger/40 bg-danger/10 px-3 py-2 text-[12px] text-danger">
@@ -186,7 +248,7 @@ export function BattleHub({ initialLogs, pilotLevel, watchlistCount, initialTarg
             )}
             <StatTile
               label="Confidence"
-              value={`${outcome.attackerConfDelta > 0 ? "+" : ""}${outcome.attackerConfDelta}`}
+              value={formatSignedStat(outcome.attackerConfDelta)}
               tone={outcome.attackerConfDelta > 0 ? "accent" : "danger"}
             />
           </div>

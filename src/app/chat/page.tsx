@@ -30,7 +30,7 @@ export default async function ChatPage() {
             <span className="text-[12px] font-semibold text-accent">Town Hall</span>
           </Panel>
 
-          <PixelBanner scene="chat" title="Town Hall" subtitle="Open comms channel. Refreshes every 10 seconds." />
+          <PixelBanner scene="chat" title="Town Hall" subtitle="Open comms channel." />
 
           <ChatClient
             initialMessages={messages.map((m) => ({

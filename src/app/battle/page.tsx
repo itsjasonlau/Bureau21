@@ -5,7 +5,7 @@ import { StatAllocator } from "@/components/game/stat-allocator";
 import { TopBar } from "@/components/layout/top-bar";
 import { Breadcrumb } from "@/components/ui/breadcrumb";
 import { loadPilotForPlay } from "@/lib/pilot-sync";
-import { hpPerPoint } from "@/lib/constants";
+import { getConfidenceCap, hpPerPoint } from "@/lib/constants";
 import { prisma } from "@/lib/prisma";
 import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
@@ -68,6 +68,7 @@ export default async function BattlePage({
               unspentPoints={pilot.unspentPoints}
               level={pilot.level}
               hpPerPoint={hpPerPoint(pilot.level)}
+              confidenceCap={getConfidenceCap(pilot.characterSlug)}
             />
           )}
 

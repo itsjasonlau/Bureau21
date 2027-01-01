@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { GAME_CONSTANTS } from "@/lib/constants";
 
 interface Props {
@@ -88,11 +89,11 @@ export function HerbUseButton({ initialHerbs, initialLf, maxLf }: Props) {
       )}
 
       <p className="mt-2 text-[10px] text-slate-400">
-        Grow Blue Herbs at the{" "}
-        <a href="/station/hydroponics" className="text-emerald-700 hover:text-emerald-400 underline">
-          Hydroponics Bay
-        </a>
-        .
+        Expeditions from the{" "}
+        <Link href="/primaris/exploration-bay" className="text-emerald-400 underline hover:text-emerald-300">
+          Exploration Bay
+        </Link>{" "}
+        sometimes bring back Blue Herbs.
       </p>
     </div>
   );

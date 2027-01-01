@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import type { BattleOutcome } from "@/lib/battle-engine";
+import { formatSignedStat } from "@/components/format";
 import { ActionButton } from "@/components/ui/action-button";
 import { Panel } from "@/components/ui/panel";
 import { SectionHeader } from "@/components/ui/section-header";
@@ -138,9 +139,9 @@ export function EngageButton({ targetCallsign, winPct, avgRounds, avgLfRemaining
                     <StatTile label="Credits looted" tone="warning" value={`+${rewards.credits}`} />
                   )}
                   <StatTile
-                    label="Max confidence"
+                    label="Confidence"
                     tone={rewards.confDelta >= 0 ? "accent" : "danger"}
-                    value={`${rewards.confDelta >= 0 ? "+" : ""}${rewards.confDelta.toFixed(4)}`}
+                    value={formatSignedStat(rewards.confDelta)}
                   />
                 </div>
               )}

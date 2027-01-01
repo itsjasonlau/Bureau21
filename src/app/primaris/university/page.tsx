@@ -31,7 +31,7 @@ export default async function UniversityCampusPage() {
             <span className="text-[11px] text-cyan-400">University</span>
           </div>
 
-          <PixelBanner scene="university" title="Bureau 21 Institute of Applied Sciences" subtitle="Est. Cycle 4.217 — Sol Prime Campus" />
+          <PixelBanner scene="university" title="Bureau 21 Institute of Applied Sciences" subtitle="Est. Cycle 4.217" />
 
           {/* Description */}
           <div className="rounded-md border border-slate-800 bg-[#0a0d11] p-4">
