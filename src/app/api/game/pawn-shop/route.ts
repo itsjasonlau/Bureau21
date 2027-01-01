@@ -1,6 +1,6 @@
 import { EconomyError, economyErrorResponse, economyTx } from "@/lib/economy";
 import { getOrCreatePilotState } from "@/lib/game-state";
-import { creditsHeadroom } from "@/lib/casino";
+import { creditsHeadroom } from "@/lib/int32";
 import { pawnValue } from "@/lib/pawn";
 import { prisma } from "@/lib/prisma";
 import { throttleUser } from "@/lib/rate-limit";

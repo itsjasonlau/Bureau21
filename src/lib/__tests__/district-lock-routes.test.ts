@@ -34,7 +34,6 @@ vi.mock("@/lib/prisma", () => ({
   },
 }));
 
-import { POST as underbellyPost } from "@/app/api/game/underbelly/route";
 import { POST as joinSyndicatePost } from "@/app/api/game/syndicate/join/route";
 
 function post(body: unknown): Request {
@@ -60,35 +59,26 @@ beforeEach(() => {
 });
 
 describe("district locks are enforced by the API routes", () => {
-  it("underbelly refuses a pilot younger than its unlock day, without touching credits", async () => {
-    mocks.getOrCreatePilotState.mockResolvedValue(pilotAged(GAME_CONSTANTS.UNLOCK_UNDERBELLY_DAY - 1));
+  it("syndicate join refuses a pilot younger than Syndicate Row's unlock day", async () => {
+    mocks.getOrCreatePilotState.mockResolvedValue(pilotAged(GAME_CONSTANTS.UNLOCK_SYNDICATE_ROW_DAY - 1));
 
-    const response = await underbellyPost(post({ bet: 50 }));
+    const response = await joinSyndicatePost(post({ tag: "NOVA" }));
 
     expect(response.status).toBe(403);
     const body = await response.json();
     expect(body.code).toBe("district_locked");
     expect(body.error).toContain("Unlocks in 1 day");
-    expect(mocks.guardedPilotUpdate).not.toHaveBeenCalled();
+    expect(mocks.syndicateFindUnique).not.toHaveBeenCalled();
   });
 
-  it("underbelly plays once the district is open", async () => {
-    mocks.getOrCreatePilotState.mockResolvedValue(pilotAged(GAME_CONSTANTS.UNLOCK_UNDERBELLY_DAY));
-    mocks.guardedPilotUpdate.mockResolvedValue({ credits: 10_050 });
-
-    const response = await underbellyPost(post({ bet: 50 }));
-
-    expect(response.status).toBe(200);
-    expect(mocks.guardedPilotUpdate).toHaveBeenCalledTimes(1);
-  });
-
-  it("syndicate join refuses a pilot younger than Syndicate Row's unlock day", async () => {
-    mocks.getOrCreatePilotState.mockResolvedValue(pilotAged(0));
+  it("syndicate join reaches the tag lookup once the district is open", async () => {
+    mocks.getOrCreatePilotState.mockResolvedValue(pilotAged(GAME_CONSTANTS.UNLOCK_SYNDICATE_ROW_DAY));
+    mocks.syndicateMemberFindUnique.mockResolvedValue(null);
+    mocks.syndicateFindUnique.mockResolvedValue(null);
 
     const response = await joinSyndicatePost(post({ tag: "NOVA" }));
 
-    expect(response.status).toBe(403);
-    expect((await response.json()).code).toBe("district_locked");
-    expect(mocks.syndicateFindUnique).not.toHaveBeenCalled();
+    expect(response.status).toBe(404);
+    expect(mocks.syndicateFindUnique).toHaveBeenCalledTimes(1);
   });
 });

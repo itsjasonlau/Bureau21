@@ -7,11 +7,9 @@ type Scene =
   | "academy"
   | "docking-bay"
   | "syndicate-row"
-  | "underbelly"
   | "outer-ring"
   | "hydroponics"
   | "fabrication"
-  | "casino"
   | "training-grounds"
   | "fishing-hut"
   | "fight-pit"
@@ -54,11 +52,9 @@ const PALETTES: Record<string, Pal> = {
   "academy":          { sky1: "#04080f", sky2: "#081830", sky3: "#0c2850", sun: "#22d3ee", neon1: "#22d3ee", neon2: "#3b82f6", building: "#081828", buildingDark: "#040c18", accent: "#22d3ee" },
   "docking-bay":      { sky1: "#06080f", sky2: "#0a1828", sky3: "#142840", sun: "#60a5fa", neon1: "#60a5fa", neon2: "#22d3ee", building: "#0c1420", buildingDark: "#060a14", accent: "#60a5fa" },
   "syndicate-row":    { sky1: "#0a040f", sky2: "#180830", sky3: "#2a1050", sun: "#a855f7", neon1: "#a855f7", neon2: "#ec4899", building: "#140828", buildingDark: "#0a0418", accent: "#a855f7" },
-  "underbelly":       { sky1: "#08010f", sky2: "#150830", sky3: "#2a1050", sun: "#ff2d7b", neon1: "#ff2d7b", neon2: "#7b2fff", building: "#1a0838", buildingDark: "#0a0418", accent: "#c084fc" },
   "outer-ring":       { sky1: "#0f0404", sky2: "#200808", sky3: "#3a1010", sun: "#ef4444", neon1: "#ef4444", neon2: "#f97316", building: "#180808", buildingDark: "#0a0404", accent: "#ef4444" },
   "hydroponics":      { sky1: "#020f08", sky2: "#04200c", sky3: "#083818", sun: "#10b981", neon1: "#10b981", neon2: "#22d3ee", building: "#0a1810", buildingDark: "#040c08", accent: "#10b981" },
   "fabrication":      { sky1: "#0f0804", sky2: "#201508", sky3: "#382410", sun: "#f97316", neon1: "#f97316", neon2: "#ef4444", building: "#181008", buildingDark: "#0c0804", accent: "#f97316" },
-  "casino":           { sky1: "#08010f", sky2: "#150830", sky3: "#2a1050", sun: "#ff2d7b", neon1: "#ff2d7b", neon2: "#7b2fff", building: "#1a0838", buildingDark: "#0a0418", accent: "#ff2d7b" },
   "training-grounds": { sky1: "#0a0408", sky2: "#1a0818", sky3: "#2a1028", sun: "#ef4444", neon1: "#ef4444", neon2: "#f59e0b", building: "#140818", buildingDark: "#0a0410", accent: "#ef4444" },
   "fishing-hut":      { sky1: "#02080f", sky2: "#041830", sky3: "#062848", sun: "#38bdf8", neon1: "#38bdf8", neon2: "#22d3ee", building: "#081828", buildingDark: "#040c18", accent: "#38bdf8" },
   "fight-pit":        { sky1: "#0f0204", sky2: "#280810", sky3: "#3a0c18", sun: "#ef4444", neon1: "#ef4444", neon2: "#dc2626", building: "#200810", buildingDark: "#0c0408", accent: "#ef4444" },
@@ -613,7 +609,7 @@ function SceneDetails({ scene, p }: { scene: Scene; p: Pal }) {
         <rect x="287" y="145" width="1" height="8" fill={p.neon1} opacity={0.2} />
         <rect x="287" y="155" width="1" height="3" fill={p.neon1} opacity={0.1} />
         <rect x="349" y="160" width="1" height="6" fill={p.neon2} opacity={0.15} />
-        {/* Contraband crates */}
+        {/* Cargo crates */}
         <rect x="295" y="175" width="12" height="10" fill={p.building} />
         <rect x="295" y="175" width="12" height="10" fill="none" stroke={p.neon1} strokeWidth="0.5" opacity={0.4} />
         <rect x="312" y="172" width="14" height="13" fill={p.building} />
@@ -621,54 +617,6 @@ function SceneDetails({ scene, p }: { scene: Scene; p: Pal }) {
         <rect x="330" y="177" width="10" height="8" fill={p.building} />
         <rect x="330" y="177" width="10" height="8" fill="none" stroke={p.neon1} strokeWidth="0.5" opacity={0.35} />
         <Searchlight x={250} y={90} angle={10} color={p.neon1} length={65} />
-      </g>
-    );
-    case "underbelly": return (
-      <g>
-        {/* Grimy underground district */}
-        <rect x="200" y="100" width="240" height="92" fill={p.buildingDark} />
-        {/* Overhead pipes and ducts */}
-        <rect x="200" y="95" width="240" height="5" fill={p.building} />
-        <rect x="210" y="85" width="8" height="10" fill={p.building} />
-        <rect x="310" y="82" width="8" height="13" fill={p.building} />
-        <rect x="420" y="86" width="8" height="9" fill={p.building} />
-        {/* Dripping pipes */}
-        <rect x="213" y="95" width="1" height="6" fill={p.neon1} opacity={0.2} />
-        <rect x="313" y="95" width="1" height="8" fill={p.neon2} opacity={0.15} />
-        <rect x="423" y="95" width="1" height="5" fill={p.neon1} opacity={0.18} />
-        {/* Neon-lit storefronts */}
-        <rect x="210" y="118" width="55" height="50" fill={p.building} />
-        <NeonSign x={212} y={108} w={51} h={10} text="DANGER" color={p.neon1} />
-        <Windows x={215} y={122} cols={4} rows={3} size={4} gap={5} c1={p.neon1} c2={p.neon2} />
-        <rect x="275" y="115" width="55" height="53" fill={p.building} />
-        <NeonSign x={277} y={105} w={51} h={10} text="NO LAW" color={p.neon2} />
-        <Windows x={280} y={120} cols={4} rows={3} size={4} gap={5} c1={p.neon2} c2={p.neon1} />
-        <rect x="340" y="118" width="55" height="50" fill={p.building} />
-        <NeonSign x={342} y={108} w={51} h={10} text="VICE" color={p.neon1} />
-        <Windows x={345} y={122} cols={4} rows={3} size={4} gap={5} c1={p.neon1} c2={p.neon2} />
-        {/* Graffiti-like neon splashes */}
-        <rect x="220" y="148" width="8" height="3" fill={p.neon1} opacity={0.15} />
-        <rect x="290" y="145" width="6" height="6" fill={p.neon2} opacity={0.1} />
-        <rect x="355" y="150" width="10" height="2" fill={p.neon1} opacity={0.12} />
-        {/* Shady figures */}
-        {[215,260,310,365,405].map((fx, i) => (
-          <g key={`uf${i}`}>
-            <rect x={fx} y={168} width="5" height="5" fill="#0a0418" opacity={0.5 + (i % 2) * 0.1} />
-            <rect x={fx - 1} y={173} width="7" height="10" fill="#0a0418" opacity={0.4 + (i % 2) * 0.1} />
-            <rect x={fx + 1} y={170} width="2" height="1" fill={i % 2 === 0 ? p.neon1 : p.neon2} opacity={0.45} />
-          </g>
-        ))}
-        {/* Rats */}
-        <rect x="250" y="186" width="4" height="2" fill="#0a0418" opacity={0.3} />
-        <rect x="254" y="185" width="2" height="1" fill="#0a0418" opacity={0.2} />
-        <rect x="380" y="188" width="3" height="2" fill="#0a0418" opacity={0.25} />
-        {/* Smoke/steam */}
-        <rect x="265" y="160" width="4" height="10" fill="#fff" opacity={0.03} />
-        <rect x="335" y="158" width="4" height="12" fill="#fff" opacity={0.025} />
-        {/* Broken sign */}
-        <rect x="400" y="120" width="30" height="9" fill={p.neon2} opacity={0.06} />
-        <rect x="400" y="120" width="30" height="9" fill="none" stroke={p.neon2} strokeWidth="0.5" strokeDasharray="3 2" />
-        <text x="415" y="127" textAnchor="middle" fill={p.neon2} fontSize="5" fontFamily="monospace" opacity={0.35} shapeRendering="auto">BR?KEN</text>
       </g>
     );
     case "outer-ring": return (
@@ -794,56 +742,6 @@ function SceneDetails({ scene, p }: { scene: Scene; p: Pal }) {
         <circle cx="260" cy="115" r="5" fill={p.neon1} opacity={0.08} shapeRendering="auto" />
         <NeonSign x={260} y={92} w={60} h={10} text="FORGE" color={p.neon1} />
         <NeonSign x={340} y={92} w={60} h={10} text="CRAFT" color={p.neon2} />
-      </g>
-    );
-    case "casino": return (
-      <g>
-        {/* Grand casino facade */}
-        <rect x="210" y="85" width="220" height="107" fill={p.buildingDark} />
-        <rect x="210" y="85" width="220" height="3" fill={p.neon1} opacity={0.5} />
-        {/* Ornate entrance */}
-        <rect x="285" y="150" width="70" height="42" fill={p.building} opacity={0.6} />
-        <path d="M285 150 L320 130 L355 150" fill={p.neon1} opacity={0.08} />
-        <rect x="290" y="155" width="60" height="2" fill={p.neon1} opacity={0.3} />
-        {/* Card symbols */}
-        <text x="252" y="115" fill={p.neon1} fontSize="10" fontFamily="monospace" opacity={0.3} shapeRendering="auto">♠</text>
-        <text x="320" y="148" fill={p.neon2} fontSize="8" fontFamily="monospace" opacity={0.25} shapeRendering="auto">♦</text>
-        <text x="388" y="115" fill={p.neon1} fontSize="10" fontFamily="monospace" opacity={0.3} shapeRendering="auto">♣</text>
-        <text x="320" y="115" fill={p.neon2} fontSize="12" fontFamily="monospace" opacity={0.2} shapeRendering="auto">♥</text>
-        {/* Slot machine row */}
-        {[225,255,365,395].map((sx, i) => (
-          <g key={`sl${i}`}>
-            <rect x={sx} y={130} width={18} height={30} fill={p.building} />
-            <rect x={sx} y={130} width={18} height={30} fill="none" stroke={i % 2 === 0 ? p.neon1 : p.neon2} strokeWidth="0.5" opacity={0.5} />
-            <rect x={sx + 3} y={135} width={4} height={6} fill={p.neon1} opacity={0.3} />
-            <rect x={sx + 9} y={135} width={4} height={6} fill={p.neon2} opacity={0.25} />
-            <rect x={sx + 3} y={144} width={4} height={6} fill={p.neon2} opacity={0.2} />
-            <rect x={sx + 9} y={144} width={4} height={6} fill={p.neon1} opacity={0.25} />
-          </g>
-        ))}
-        {/* Roulette table glow */}
-        <circle cx="320" cy="172" r="14" fill={p.neon1} opacity={0.05} shapeRendering="auto" />
-        <circle cx="320" cy="172" r="14" fill="none" stroke={p.neon1} strokeWidth="1" opacity={0.2} shapeRendering="auto" />
-        <circle cx="320" cy="172" r="8" fill="none" stroke={p.neon2} strokeWidth="0.5" opacity={0.15} shapeRendering="auto" />
-        <rect x="318" y="170" width="4" height="4" fill={p.neon1} opacity={0.4} />
-        {/* Neon signs — flashy */}
-        <NeonSign x={230} y={87} w={80} h={12} text="CASINO" color={p.neon1} glow={0.18} />
-        <NeonSign x={330} y={87} w={80} h={12} text="JACKPOT" color={p.neon2} glow={0.15} />
-        <NeonSign x={275} y={102} w={90} h={10} text="HIGH STAKES" color={p.neon1} />
-        {/* Marquee lights around entrance */}
-        {[286,296,306,316,326,336,346,354].map((lx, i) => (
-          <rect key={`ml${i}`} x={lx} y={148} width="3" height="3" fill={i % 2 === 0 ? p.neon1 : p.neon2} opacity={0.3 + (i % 3) * 0.1} />
-        ))}
-        {/* Dollar signs floating */}
-        <text x="240" y="145" fill={p.neon2} fontSize="6" fontFamily="monospace" opacity={0.2} shapeRendering="auto">$</text>
-        <text x="395" y="140" fill={p.neon1} fontSize="6" fontFamily="monospace" opacity={0.18} shapeRendering="auto">$</text>
-        {/* Dice */}
-        <rect x="210" y="170" width="10" height="10" fill={p.building} />
-        <rect x="210" y="170" width="10" height="10" fill="none" stroke={p.neon2} strokeWidth="0.5" opacity={0.4} />
-        <rect x="212" y="172" width="2" height="2" fill={p.neon2} opacity={0.4} />
-        <rect x="216" y="176" width="2" height="2" fill={p.neon2} opacity={0.4} />
-        <Searchlight x={320} y={85} angle={-20} color={p.neon1} length={70} />
-        <Searchlight x={320} y={85} angle={20} color={p.neon2} length={70} />
       </g>
     );
     case "training-grounds": return (

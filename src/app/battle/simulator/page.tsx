@@ -79,10 +79,7 @@ export default async function SimulatorPage() {
               maxTrains: GAME_CONSTANTS.BATTLE_VILLAGE_TRAINS_PER_DAY,
               creditReward: Math.floor(pilot.level * SIMULATOR_BALANCE.CREDIT_MULTIPLIER),
               xpReward: Math.floor(pilot.level * SIMULATOR_BALANCE.XP_MULTIPLIER),
-              levelChance: SIMULATOR_BALANCE.LEVEL_CHANCE,
               level: pilot.level,
-              xp: pilot.xp,
-              credits: pilot.credits,
             }}
           />
         </div>

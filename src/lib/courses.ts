@@ -15,7 +15,7 @@ const COURSE_CATALOG: Omit<Course, "active">[] = [
   { slug: "terraforming", name: "Terraforming 101", description: "Planetary surface engineering. Boosts hydroponics growth.", maxPoints: 1000 },
   { slug: "void_fishing", name: "Void Fishing 101", description: "Deep-space aquatic extraction. Rarer catches at the Fishing Hut (up to +10% at mastery).", maxPoints: 1000 },
   { slug: "xenobiology", name: "Xenobiology 101", description: "Alien organism classification. Up to +10% XP from expeditions at mastery.", maxPoints: 1000 },
-  { slug: "probability", name: "Probability Theory 101", description: "Statistical analysis and odds calculation. Improves Casino returns.", maxPoints: 1000 },
+  { slug: "probability", name: "Probability Theory 101", description: "Statistical analysis and odds calculation.", maxPoints: 1000 },
   { slug: "hydroculture", name: "Hydroculture 101", description: "Advanced hydroponic cultivation. Higher herb yields.", maxPoints: 1000 },
   { slug: "station_design", name: "Station Design 101", description: "Habitat construction and layout. Unlocks cosmetic upgrades.", maxPoints: 1000 },
   { slug: "command", name: "Command Theory 103", description: "Leadership and fleet coordination. Syndicate bonuses.", maxPoints: 1000 },

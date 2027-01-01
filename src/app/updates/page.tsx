@@ -14,6 +14,12 @@ interface PatchNote {
 
 const PATCH_NOTES: PatchNote[] = [
   {
+    version: "0.7.0",
+    date: "2027-01-01",
+    tag: "content",
+    entries: ["The Casino and the Underbelly have closed."],
+  },
+  {
     version: "0.6.0",
     date: "2026-03-21",
     tag: "live",

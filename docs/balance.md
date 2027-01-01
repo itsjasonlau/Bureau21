@@ -1,7 +1,7 @@
 # Bureau 21 balance pass
 
 Every number below lives in one file: **`src/lib/balance.ts`**. Change it
-there and run `npx vitest run`: the edge, parity, gym and simulation tests
+there and run `npx vitest run`: the parity, gym and simulation tests
 say if a number left its target band.
 
 ## 1. Before / after
@@ -23,27 +23,14 @@ say if a number left its target band.
 |---|---|---|
 | Credits per session | 405 x level | 30 x level (`SIMULATOR_BALANCE.CREDIT_MULTIPLIER`) |
 | Credits per day (15 sessions), level 10 | 60,750 | 4,500 |
-| Level gamble requirement | none (free 1% level at 0 XP) | XP >= 50% of the level's requirement (500 XP at level 10), checked in the guarded write too |
 
-### Casino (payout tables only; RNG unchanged)
+The simulator pays credits or XP only. Its 1% level gamble was removed.
 
-| Game | Win chance | Before | Edge | After | Edge |
-|---|---|---|---|---|---|
-| Dice over 7 / under 7 | 15/36 | 1.9x | 20.8% | 2.3x | 4.17% |
-| Dice exactly 7 | 6/36 | 4x | 33.3% | 5.75x | 4.17% |
-| Coin flip | 1/2 | 1.95x | 2.5% | 1.92x | 4.0% |
-| Slots pair | 51.7% | 1.2x | | 1.4x | |
-| Slots triples 🎰💎⚡🔥💀🪙 | 6.8% total | 50/20/10/5/3/2 | 18.9% overall | 75/30/15/6/4/2 | 5.24% overall |
-| Underbelly dice | 45% | 1.9x | 14.5% | 2.12x | 4.6% |
-| Void Runner (crash) | 0.97/m | | 3% | unchanged | 3% |
-| Blackjack | | 3:2, insurance 2:1 | ~0.6% with perfect basic strategy | unchanged | rules left alone per brief |
+### Gambling (removed)
 
-Blackjack is the one game outside 3-6%: its edge depends on how the player
-plays, and the brief was to leave its rules alone. Typical (imperfect) play
-loses 2-4%. If the owner wants it inside the band, 6:5 blackjack adds ~1.4%.
-
-Payouts are now computed in integer hundredths (`payoutFor`), because
-`Math.floor(100 * 2.3)` is 229 in floating point.
+The casino (crash, slots, blackjack, dice, coin flip), the Underbelly dice and
+the paid 300 credit mecha pack are gone, with their payout tables and routes.
+The free daily mecha pack stays. Old `CasinoBet` rows are kept untouched.
 
 ### PvP combat (`src/lib/battle-engine.ts`)
 
@@ -129,7 +116,6 @@ Motivation regenerates about 96 per day.
 | Station actions (1h) | ~17,500 cr + 21,600 XP (free scans every 2s, plus fuel spent mining) | ~3,100 cr by mining (24 cr/fuel), or ~2,600 cr + 3,900 XP by scanning (20 cr/fuel) | fuel-bound either way |
 | Motivation (96/day) | ~1,250 cr (all smuggler) | ~620 cr (any activity), or ~510 cr in the Fight Pit (5.3 cr/motivation) | all activities now pay about the same |
 | Combat simulator (15/day) | 60,750 cr | 4,500 cr | or 900 XP |
-| Casino | -2.5% to -33% of stake | -3% to -6% of stake | |
 | PvP | transfers only (65 cr at level 10, 10%/day defender loss cap) | unchanged | zero-sum |
 | **Total** | **~79,500 cr/day** | **~8,200 cr/day** | |
 
