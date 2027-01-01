@@ -142,7 +142,7 @@ Two kinds of player do see a change:
 A harvester saves taps and earns nothing extra, so it costs its wage. A gardener already picks, so a harvester adds nothing beside one.
 
 ### Not for sale
-The engine never reads these, so both pages hide them and the server refuses them (`not-for-sale.ts`). Owners keep what they have and nothing was refunded.
+These give the player nothing, so both pages hide them and the server refuses them (`not-for-sale.ts`). Owners keep what they have and nothing was refunded.
 
 | Item | Why it does nothing | Most one player could have spent |
 |---|---|---|
@@ -150,11 +150,10 @@ The engine never reads these, so both pages hide them and the server refuses the
 | Automation Rig, all levels on 15 properties | Its wage discount is never applied | 244,800 credits |
 | Risk Reduction I, II, III (`sec1` to `sec3`) | Random events are switched off | 78 research points |
 | Auto-Sell Threshold (`log3`) | Auto-sell was never built | 20 research points |
+| Extended Offline I, II (`log1`, `log2`) | Crops ignore the offline cap, so a longer one only charges more hours of wages | 40 research points |
 | Security staff | Random events are switched off | 300 to 1,200 credits per hire, plus 20 credits an hour per skill level while away. No upper limit |
 
 Guards already hired are still paid while away. The staff panels say so, and the player can let them go.
-
-Extended Offline I and II (`log1`, `log2`, 40 research points) are still sold but give no benefit. Crops ignore the offline cap, and the cap only limits how many hours of wages are charged, so a longer one costs more.
 
 ## Tuning Balance Numbers
 

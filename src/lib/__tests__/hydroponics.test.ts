@@ -263,7 +263,7 @@ describe("things that do nothing", () => {
       ...[...RESTING_RESEARCH].map((techId) => ({ action: "unlockTech" as const, techId })),
       ...[...RESTING_ROLES].map((role) => ({ action: "hireStaff" as const, role, skillLevel: 1 })),
     ];
-    expect(refused).toHaveLength(7);
+    expect(refused).toHaveLength(9);
     for (const action of refused) expect(rich(action)).toEqual({ ok: false, error: NOT_FOR_SALE });
   });
 
