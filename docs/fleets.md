@@ -1,0 +1,49 @@
+# Fleets, sectors and invasions (stage 2)
+
+Binding rules for the fleet module. Numbers live in `src/lib/fleet/config.ts`; shapes in `src/lib/fleet/types.ts`.
+
+## Ships
+Clerk 1 ton, Swarm. Bailiff 5 tons, Screen. Inspector 20 tons, Lance.
+Swarm beats Lance, Lance beats Screen, Screen beats Swarm. 1 alloy builds 10 tons, so ships are ordered in batches worth a whole number of alloy.
+
+## Alloy and the yard
+- Alloy starts at 0, is made only from ore (1 to 1), and is never sold, bought or passed on.
+- Smelting uses yard capacity: 60 a day, accruing continuously, saved up to 180. A new yard starts with 60.
+- Building costs alloy plus credits and takes time. Orders run one after another, at most 3 open.
+- Dock space counts every ship a pilot has: docked, being built, and away.
+
+## Pirate raids
+Ships go out from the station and the battle settles at once. Losses are permanent. Three raids per HKT day. A win pays credits and a little ore. Finishing one raid, won or lost, is required before taking land.
+
+## Land
+- 12 holdings in 4 inner sectors, each 1 hour away. Pirates hold all of them at first.
+- A pilot can hold 2. Attacks under way count toward that limit at launch.
+- Mine: ore collected daily. Dock: more dock space. Relay: faster travel for its owner. Refinery: cheaper building.
+- At most 3,000 tons per side. Garrison plus reinforcements under way may not exceed it.
+- Pirate land is fought over the moment a fleet arrives.
+
+## Invading another pilot
+1. Launch. The defender sees who is coming, when, and a rough size, never the ship mix. Recall is possible until arrival.
+2. On arrival the fleet lays siege and cannot leave. The battle time is the first defence hour that is at least 8 hours after arrival and not before the holding's protection ends. Protection delays battles; it never blocks a launch.
+3. The defender may reinforce until the battle. Garrison ships cannot withdraw once a siege has begun.
+4. One battle per holding per defence hour. If several fleets are besieging, the one with the most tonnage fights (earlier arrival breaks a tie) and the rest wait for the next defence hour. This stops a friendly token fleet from being used as a shield.
+5. Attacker wins: takes the holding, survivors become its garrison, surviving defenders and every other besieger fly home. Defender wins: surviving attackers fly home.
+6. An empty garrison is taken without a fight.
+7. Protection after a capture: 72 hours, or 24 hours if there was no defender to fight.
+8. Defence hour is an HKT hour, 20:00 at first. A change takes effect after 72 hours and does not move a battle already set.
+
+To take any land: account at least 3 days old, one raid finished, and a verified email when the site can send email.
+
+## Battles
+Deterministic from a server-made seed. A side that has lost 35% of its tonnage breaks and loses; damage stops there. No home bonus. Alloy from wrecks: each owner gets back 15% of their own losses, the winner also gets 10% of everything destroyed. Rounded down.
+
+## Settling
+Nothing depends on a timer. Each event stores its due time and is settled in time order by whoever next reads or acts.
+- Reading fleet state settles all due holdings, then the reader's builds and returning fleets.
+- Every command settles first, then checks its rules.
+- Lock order: `Holding` rows by id, then `Shipyard` rows by pilot id, then `PilotState`. Never take an earlier lock while holding a later one.
+- Ship and alloy changes write `FleetLedger` rows in the same transaction. Unique keys make a repeat impossible.
+- `requestKey` makes smelt, build, raid and launch safe to retry.
+
+## Later stages
+Middle and outer rings, shared syndicate land, allied reinforcements, scouts, pirate counterattacks, bigger ships.

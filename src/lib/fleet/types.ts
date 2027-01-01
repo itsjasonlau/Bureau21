@@ -1,0 +1,119 @@
+/** Shapes shared by the fleet engine, the API and the screens. No server imports. */
+
+export const SHIP_KEYS = ["clerk", "bailiff", "inspector"] as const;
+export type ShipKey = (typeof SHIP_KEYS)[number];
+export type WeaponType = "swarm" | "screen" | "lance";
+
+/** Ship counts. Every key is present. */
+export type ShipCounts = Record<ShipKey, number>;
+
+export type Side = "attacker" | "defender";
+export type HoldingKind = "mine" | "dock" | "relay" | "refinery";
+export type RaidTier = "picket" | "convoy" | "flotilla";
+export type FleetStatus = "travelling" | "sieging" | "garrison" | "returning";
+
+export interface BattleRound {
+  attackerTons: number;
+  defenderTons: number;
+}
+
+export interface BattleOutcome {
+  winner: Side;
+  attackerBefore: ShipCounts;
+  defenderBefore: ShipCounts;
+  attackerLost: ShipCounts;
+  defenderLost: ShipCounts;
+  rounds: BattleRound[];
+}
+
+export interface BattleReportView extends BattleOutcome {
+  id: string;
+  kind: "raid" | "invasion";
+  place: string;
+  attackerName: string;
+  defenderName: string;
+  /** The viewer's side. */
+  you: Side;
+  happenedAt: string;
+  landTaken: boolean;
+  alloyRecovered: number;
+  creditsGained: number;
+  oreGained: number;
+  seen: boolean;
+}
+
+export interface FleetView {
+  id: string;
+  status: FleetStatus;
+  purpose: "attack" | "garrison";
+  holdingKey: string;
+  ships: ShipCounts;
+  tons: number;
+  departedAt: string;
+  arrivesAt: string | null;
+  battleAt: string | null;
+  returnsAt: string | null;
+  canRecall: boolean;
+}
+
+/** An attack on the viewer's land. Never carries the ship mix. */
+export interface IncomingView {
+  holdingKey: string;
+  attackerName: string;
+  status: "travelling" | "sieging";
+  arrivesAt: string;
+  battleAt: string;
+  size: "small" | "medium" | "large";
+}
+
+export interface HoldingView {
+  key: string;
+  name: string;
+  sector: string;
+  kind: HoldingKind;
+  owner: { name: string; isYou: boolean } | null;
+  /** Pirate strength when unowned, otherwise null. */
+  pirateTons: number | null;
+  travelSeconds: number;
+  protectedUntil: string | null;
+  defenceHour: number;
+  nextDefenceHour: { hour: number; from: string } | null;
+  /** Only filled in for the viewer's own land. */
+  garrison: ShipCounts | null;
+  oreReady: number;
+}
+
+export interface BuildOrderView {
+  id: string;
+  ship: ShipKey;
+  quantity: number;
+  completesAt: string;
+}
+
+export interface FleetState {
+  now: string;
+  ore: number;
+  credits: number;
+  alloy: number;
+  capacity: number;
+  capacityMax: number;
+  buildCreditsPerAlloy: number;
+  dockUsed: number;
+  dockMax: number;
+  hangar: ShipCounts;
+  orders: BuildOrderView[];
+  raidsLeft: number;
+  /** Why the viewer may not take land yet, or null. */
+  landBlockedReason: string | null;
+  holdingLimit: number;
+  holdings: HoldingView[];
+  fleets: FleetView[];
+  incoming: IncomingView[];
+  reports: BattleReportView[];
+}
+
+/** Every fleet POST answers with this on success, or `{ error }` with a 4xx. */
+export interface FleetCommandResponse {
+  state: FleetState;
+  battle?: BattleReportView;
+}

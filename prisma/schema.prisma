@@ -9,100 +9,105 @@ datasource db {
 }
 
 model User {
-  id             String    @id @default(cuid())
-  name           String?
-  email          String?   @unique
-  emailVerified  DateTime?
-  image          String?
-  hashedPassword String?
-  role           String    @default("player")
-  suspended      Boolean   @default(false)
-  walletAddress  String?
-  pilotState     PilotState?
-  accounts       Account[]
-  sessions       Session[]
+  id                 String        @id @default(cuid())
+  name               String?
+  email              String?       @unique
+  emailVerified      DateTime?
+  image              String?
+  hashedPassword     String?
+  role               String        @default("player")
+  suspended          Boolean       @default(false)
+  walletAddress      String?
+  pilotState         PilotState?
+  accounts           Account[]
+  sessions           Session[]
   boardPosts         BoardPost[]
   chatMessages       ChatMessage[]
-  quickPostsSent     QuickPost[]     @relation("QuickPostFrom")
-  quickPostsReceived QuickPost[]     @relation("QuickPostTo")
-  createdAt          DateTime  @default(now())
-  updatedAt          DateTime  @updatedAt
+  quickPostsSent     QuickPost[]   @relation("QuickPostFrom")
+  quickPostsReceived QuickPost[]   @relation("QuickPostTo")
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
 }
 
 model PilotState {
-  id                String          @id @default(cuid())
-  userId            String          @unique
-  callsign          String
-  characterSlug     String          @default("base-red")
-  gender            String          @default("unspecified")
-  level             Int             @default(1)
-  xp                Int             @default(0)
-  credits           Int             @default(300)
-  tokens            Int             @default(0)
-  fuel              Int             @default(10)
-  hull              Int             @default(100)
-  lifeForce         Int             @default(15)
-  motivation        Int             @default(100)
-  strength          Float           @default(3.0)
-  speed             Float           @default(5.0)
-  endurance         Float           @default(0.2)
-  panic             Float           @default(0.0)
-  confidence        Float           @default(5.0)
-  lastConfidenceResetAt DateTime    @default(now())
-  atkSplit          Int             @default(50)
-  appearanceSelections Int          @default(0)
-  appearanceNeedsSetup Boolean      @default(false)
-  theme             String          @default("original")
-  customQuicklinks  String          @default("[]")
-  gymStreak         Int             @default(0)
-  currentSector     String          @default("Fringe Expanse")
-  kills             Int             @default(0)
-  bounty            Int             @default(0)
-  ore               Int             @default(0)
-  herbs             Int             @default(0)
-  lastActionAt      DateTime        @default(now())
-  lastFuelRegen     DateTime        @default(now())
-  lastGymAt         DateTime?
-  lastMotivationAt  DateTime        @default(now())
-  lastHydroAt       DateTime        @default(now())
-  lastDockAt        DateTime        @default(now())
-  lastFabAt         DateTime        @default(now())
-  lastPackAt        DateTime?
-  lastOutpostClaim  DateTime?
-  fish              Int             @default(0)
-  creditsBank       Int             @default(0)
-  loanAmount        Int             @default(0)
-  loanCreatedAt     DateTime?
-  bondAmount        Int             @default(0)
-  bondRate          Float           @default(0)
-  bondDays          Int             @default(0)
-  bondCreatedAt     DateTime?
-  bondMaturesAt     DateTime?
-  bondLastClaimedAt DateTime?
-  gymEnergy         Int             @default(27)
-  lastGymEnergyAt   DateTime        @default(now())
-  autoHerbs         Boolean         @default(false)
-  hideBattleLogs    Boolean         @default(false)
-  battleCooldown    Int             @default(5)
-  combatStimUse     String          @default("attack_or_defend")
-  simTrainsToday    Int             @default(0)
-  lastSimTrainAt    DateTime?
-  lastAttackedAt    DateTime?
-  unspentPoints     Int             @default(0)
-  missions          Mission[]
-  inventory         InventoryItem[]
-  battleLogs        BattleLog[]
-  syndicateMember   SyndicateMember?
-  heroes            PlayerHero[]
-  studies           StudyProgress[]
-  gymLogs           GymLog[]
-  hydroponics       HydroponicsData?
-  wealthInvestments WealthInvestment[]
-  casinoBets        CasinoBet[]
-  watchlistOwned    Watchlist[]     @relation("WatchlistOwner")
-  watchlistTargeted Watchlist[]     @relation("WatchlistTarget")
-  createdAt         DateTime        @default(now())
-  updatedAt         DateTime        @updatedAt
+  id                    String             @id @default(cuid())
+  userId                String             @unique
+  callsign              String
+  characterSlug         String             @default("base-red")
+  gender                String             @default("unspecified")
+  level                 Int                @default(1)
+  xp                    Int                @default(0)
+  credits               Int                @default(300)
+  tokens                Int                @default(0)
+  fuel                  Int                @default(10)
+  hull                  Int                @default(100)
+  lifeForce             Int                @default(15)
+  motivation            Int                @default(100)
+  strength              Float              @default(3.0)
+  speed                 Float              @default(5.0)
+  endurance             Float              @default(0.2)
+  panic                 Float              @default(0.0)
+  confidence            Float              @default(5.0)
+  lastConfidenceResetAt DateTime           @default(now())
+  atkSplit              Int                @default(50)
+  appearanceSelections  Int                @default(0)
+  appearanceNeedsSetup  Boolean            @default(false)
+  theme                 String             @default("original")
+  customQuicklinks      String             @default("[]")
+  gymStreak             Int                @default(0)
+  currentSector         String             @default("Fringe Expanse")
+  kills                 Int                @default(0)
+  bounty                Int                @default(0)
+  ore                   Int                @default(0)
+  herbs                 Int                @default(0)
+  lastActionAt          DateTime           @default(now())
+  lastFuelRegen         DateTime           @default(now())
+  lastGymAt             DateTime?
+  lastMotivationAt      DateTime           @default(now())
+  lastHydroAt           DateTime           @default(now())
+  lastDockAt            DateTime           @default(now())
+  lastFabAt             DateTime           @default(now())
+  lastPackAt            DateTime?
+  lastOutpostClaim      DateTime?
+  fish                  Int                @default(0)
+  creditsBank           Int                @default(0)
+  loanAmount            Int                @default(0)
+  loanCreatedAt         DateTime?
+  bondAmount            Int                @default(0)
+  bondRate              Float              @default(0)
+  bondDays              Int                @default(0)
+  bondCreatedAt         DateTime?
+  bondMaturesAt         DateTime?
+  bondLastClaimedAt     DateTime?
+  gymEnergy             Int                @default(27)
+  lastGymEnergyAt       DateTime           @default(now())
+  autoHerbs             Boolean            @default(false)
+  hideBattleLogs        Boolean            @default(false)
+  battleCooldown        Int                @default(5)
+  combatStimUse         String             @default("attack_or_defend")
+  simTrainsToday        Int                @default(0)
+  lastSimTrainAt        DateTime?
+  lastAttackedAt        DateTime?
+  unspentPoints         Int                @default(0)
+  missions              Mission[]
+  inventory             InventoryItem[]
+  battleLogs            BattleLog[]
+  syndicateMember       SyndicateMember?
+  heroes                PlayerHero[]
+  studies               StudyProgress[]
+  gymLogs               GymLog[]
+  hydroponics           HydroponicsData?
+  wealthInvestments     WealthInvestment[]
+  casinoBets            CasinoBet[]
+  watchlistOwned        Watchlist[]        @relation("WatchlistOwner")
+  watchlistTargeted     Watchlist[]        @relation("WatchlistTarget")
+  shipyard              Shipyard?
+  hangar                HangarStack[]
+  shipOrders            ShipOrder[]
+  holdings              Holding[]
+  fleets                Fleet[]
+  createdAt             DateTime           @default(now())
+  updatedAt             DateTime           @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
@@ -125,7 +130,7 @@ model WealthInvestment {
 }
 
 model BattleLog {
-  id            String     @id @default(cuid())
+  id            String   @id @default(cuid())
   pilotId       String
   opponentName  String
   result        String
@@ -133,7 +138,7 @@ model BattleLog {
   creditsGained Int
   roundsCount   Int
   logText       String
-  createdAt     DateTime   @default(now())
+  createdAt     DateTime @default(now())
 
   pilot PilotState @relation(fields: [pilotId], references: [id], onDelete: Cascade)
 
@@ -158,17 +163,17 @@ model InventoryItem {
 }
 
 model Mission {
-  id           String   @id @default(cuid())
-  pilotId      String
-  title        String
-  description  String
-  rewardXp     Int
+  id            String   @id @default(cuid())
+  pilotId       String
+  title         String
+  description   String
+  rewardXp      Int
   rewardCredits Int
-  targetCount  Int
-  currentCount Int      @default(0)
-  completed    Boolean  @default(false)
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  targetCount   Int
+  currentCount  Int      @default(0)
+  completed     Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
 
   pilot PilotState @relation(fields: [pilotId], references: [id], onDelete: Cascade)
 
@@ -224,26 +229,26 @@ model Syndicate {
 }
 
 model SyndicateMember {
-  id          String    @id @default(cuid())
+  id          String   @id @default(cuid())
   syndicateId String
-  pilotId     String    @unique
-  role        String    @default("member")
-  joinedAt    DateTime  @default(now())
+  pilotId     String   @unique
+  role        String   @default("member")
+  joinedAt    DateTime @default(now())
 
-  syndicate   Syndicate  @relation(fields: [syndicateId], references: [id], onDelete: Cascade)
-  pilot       PilotState @relation(fields: [pilotId], references: [id], onDelete: Cascade)
+  syndicate Syndicate  @relation(fields: [syndicateId], references: [id], onDelete: Cascade)
+  pilot     PilotState @relation(fields: [pilotId], references: [id], onDelete: Cascade)
 }
 
 model QuickPost {
-  id          String   @id @default(cuid())
-  fromId      String
-  toId        String
-  body        String
-  read        Boolean  @default(false)
-  createdAt   DateTime @default(now())
+  id        String   @id @default(cuid())
+  fromId    String
+  toId      String
+  body      String
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
 
   from User @relation("QuickPostFrom", fields: [fromId], references: [id], onDelete: Cascade)
-  to   User @relation("QuickPostTo",   fields: [toId],   references: [id], onDelete: Cascade)
+  to   User @relation("QuickPostTo", fields: [toId], references: [id], onDelete: Cascade)
 
   @@index([toId])
   @@index([fromId])
@@ -285,8 +290,8 @@ model VerificationToken {
 }
 
 model GameGlobal {
-  id            String @id @default("singleton")
-  bankTreasury  Int    @default(0)
+  id           String @id @default("singleton")
+  bankTreasury Int    @default(0)
 }
 
 model PlayerHero {
@@ -327,8 +332,8 @@ model StudyProgress {
 
   pilot PilotState @relation(fields: [pilotId], references: [id], onDelete: Cascade)
 
-  @@index([pilotId])
   @@unique([pilotId, course])
+  @@index([pilotId])
 }
 
 model HydroponicsData {
@@ -394,4 +399,129 @@ model PlayerReport {
   resolvedById   String?
 
   @@index([status, createdAt])
+}
+
+// Fleets: docs/fleets.md. Battles keep plain ids and name snapshots so history survives account deletion.
+
+model Shipyard {
+  pilotId       String    @id
+  alloy         Int       @default(0)
+  capacity      Int       @default(60)
+  capacityAt    DateTime  @default(now())
+  raidsFinished Int       @default(0)
+  raidsToday    Int       @default(0)
+  lastRaidAt    DateTime?
+  createdAt     DateTime  @default(now())
+
+  pilot PilotState @relation(fields: [pilotId], references: [id], onDelete: Cascade)
+}
+
+model HangarStack {
+  pilotId  String
+  shipKey  String
+  quantity Int
+
+  pilot PilotState @relation(fields: [pilotId], references: [id], onDelete: Cascade)
+
+  @@id([pilotId, shipKey])
+}
+
+model ShipOrder {
+  id          String    @id @default(cuid())
+  pilotId     String
+  shipKey     String
+  quantity    Int
+  alloySpent  Int
+  creditSpent Int
+  startsAt    DateTime
+  completesAt DateTime
+  deliveredAt DateTime?
+  createdAt   DateTime  @default(now())
+
+  pilot PilotState @relation(fields: [pilotId], references: [id], onDelete: Cascade)
+
+  @@index([pilotId, deliveredAt, completesAt])
+}
+
+model Holding {
+  key                  String    @id
+  ownerId              String?
+  capturedAt           DateTime?
+  protectedUntil       DateTime?
+  defenceHour          Int       @default(20)
+  pendingDefenceHour   Int?
+  pendingDefenceHourAt DateTime?
+  oreClaimedAt         DateTime?
+
+  owner PilotState? @relation(fields: [ownerId], references: [id], onDelete: SetNull)
+
+  @@index([ownerId])
+}
+
+model Fleet {
+  id         String    @id @default(cuid())
+  pilotId    String
+  holdingKey String
+  purpose    String
+  status     String
+  departedAt DateTime  @default(now())
+  arrivesAt  DateTime
+  battleAt   DateTime?
+  returnsAt  DateTime?
+
+  pilot  PilotState   @relation(fields: [pilotId], references: [id], onDelete: Cascade)
+  stacks FleetStack[]
+
+  @@index([pilotId, status])
+  @@index([holdingKey, status])
+}
+
+model FleetStack {
+  fleetId  String
+  shipKey  String
+  quantity Int
+
+  fleet Fleet @relation(fields: [fleetId], references: [id], onDelete: Cascade)
+
+  @@id([fleetId, shipKey])
+}
+
+model FleetBattle {
+  id            String   @id @default(cuid())
+  kind          String
+  place         String
+  holdingKey    String?
+  attackerId    String
+  attackerName  String
+  defenderId    String?
+  defenderName  String
+  winner        String
+  landTaken     Boolean  @default(false)
+  happenedAt    DateTime
+  seed          String
+  engineVersion Int
+  outcome       Json
+  attackerAlloy Int      @default(0)
+  defenderAlloy Int      @default(0)
+  credits       Int      @default(0)
+  ore           Int      @default(0)
+  attackerSeen  Boolean  @default(false)
+  defenderSeen  Boolean  @default(false)
+
+  @@index([attackerId, happenedAt])
+  @@index([defenderId, happenedAt])
+}
+
+/// Append only. Explains every change in alloy and ships.
+model FleetLedger {
+  id        String   @id @default(cuid())
+  pilotId   String
+  kind      String
+  itemKey   String
+  delta     Int
+  refId     String
+  uniqueKey String   @unique
+  createdAt DateTime @default(now())
+
+  @@index([pilotId, createdAt])
 }
