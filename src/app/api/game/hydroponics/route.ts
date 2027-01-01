@@ -116,6 +116,8 @@ async function applyOfflineProgress(tx: Tx, pilotId: string, stored: Hydroponics
 export async function GET() {
   const auth = await requireUser();
   if (!auth.ok) return auth.response;
+  const limited = throttleUser("hydroponics-load", auth.userId);
+  if (limited) return limited;
 
   const pilot = await getOrCreatePilotState(auth.userId, auth.name);
   await ensureStateRow(pilot.id);
