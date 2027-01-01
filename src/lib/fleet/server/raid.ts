@@ -6,7 +6,7 @@ import { BATTLE, LAND, RAIDS, RAIDS_PER_DAY } from "@/lib/fleet/config";
 import { yardCommand, type CommandContext, type Commander } from "@/lib/fleet/server/command";
 import { RaceLostError } from "@/lib/fleet/server/db";
 import { PIRATES } from "@/lib/fleet/server/holdings";
-import { newSeed } from "@/lib/fleet/server/battles";
+import { battleFigures, newSeed } from "@/lib/fleet/server/battles";
 import {
   findRequest, grantAlloy, grantRewards, recordShips, rememberRequest, takeFromHangar, toCounts,
 } from "@/lib/fleet/server/store";
@@ -54,6 +54,7 @@ async function fight(context: CommandContext, tier: RaidTier, ships: ShipCounts)
       id, kind: "raid", place: raid.name, attackerId: pilotId, attackerName: callsign, defenderName: PIRATES,
       winner: outcome.winner, happenedAt: now, seed, engineVersion: BATTLE.ENGINE_VERSION,
       outcome: outcome as unknown as Prisma.InputJsonValue, attackerAlloy, credits: paid.credits, ore: paid.ore, alloy,
+      ...battleFigures(outcome, now),
     },
   });
 }

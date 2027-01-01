@@ -34,9 +34,9 @@ export async function giveLand(
   });
 }
 
-export async function returnToPirates(tx: Db, holdingKey: string, at: Date): Promise<void> {
+export async function returnToPirates(tx: Db, holdingKey: string, at: Date): Promise<Holding> {
   await endTenure(tx, holdingKey, at);
-  await tx.holding.update({
+  return tx.holding.update({
     where: { key: holdingKey },
     data: { ...START_HOURS, ownerId: null, capturedAt: null, protectedUntil: null, oreClaimedAt: null, piratesAt: null },
   });

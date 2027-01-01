@@ -4,7 +4,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   requireUser: vi.fn(), getOrCreatePilotState: vi.fn(), smelt: vi.fn(), build: vi.fn(), raid: vi.fn(), launch: vi.fn(),
   recall: vi.fn(), setDefenceHour: vi.fn(), claimOre: vi.fn(), abandon: vi.fn(), markReportSeen: vi.fn(),
-  openFleetState: vi.fn(), readFleetState: vi.fn(),
+  openFleetState: vi.fn(), readFleetState: vi.fn(), upgradeDock: vi.fn(), readStandings: vi.fn(),
+}));
+vi.mock("next/cache", () => ({ unstable_cache: (read: () => unknown) => read }));
+vi.mock("@/lib/fleet/server/dock", () => ({ upgradeDock: mocks.upgradeDock }));
+vi.mock("@/lib/fleet/server/standings", async (original) => ({
+  ...(await original<typeof import("@/lib/fleet/server/standings")>()), readStandings: mocks.readStandings,
 }));
 vi.mock("@/lib/prisma", () => ({ prisma: {} }));
 vi.mock("@/lib/require-user", () => ({ requireUser: mocks.requireUser }));
@@ -23,6 +28,8 @@ import { POST as abandon } from "@/app/api/game/fleet/abandon/route";
 import { POST as build } from "@/app/api/game/fleet/build/route";
 import { POST as claim } from "@/app/api/game/fleet/claim/route";
 import { POST as defenceHour } from "@/app/api/game/fleet/defence-hour/route";
+import { POST as dockUpgrade } from "@/app/api/game/fleet/dock-upgrade/route";
+import { GET as standings } from "@/app/api/game/fleet/standings/route";
 import { POST as launch } from "@/app/api/game/fleet/launch/route";
 import { POST as raid } from "@/app/api/game/fleet/raid/route";
 import { POST as recall } from "@/app/api/game/fleet/recall/route";
@@ -46,6 +53,7 @@ const ROUTES = [
   ["defence-hour", defenceHour, mocks.setDefenceHour, { holdingKey: "tithe-mine", hour: 0 }],
   ["claim", claim, mocks.claimOre, { holdingKey: "tithe-mine" }],
   ["abandon", abandon, mocks.abandon, { holdingKey: "tithe-mine" }],
+  ["dock-upgrade", dockUpgrade, mocks.upgradeDock, { level: 0, requestKey }],
   ["report-seen", reportSeen, mocks.markReportSeen, { battleId: "b1" }],
 ] as const;
 
@@ -113,6 +121,31 @@ describe("fleet routes", () => {
     // A route that throws is answered with a 500 and logged by src/instrumentation.ts.
     await expect(GET()).rejects.toMatchObject({ code });
     await expect(smelt(post({ ore: 1, requestKey }))).rejects.toMatchObject({ code });
+  });
+
+  it("shows the standings with the viewer's own place, and hides pilot ids", async () => {
+    const scores = Array.from({ length: 25 }, (_, i) => ({ pilotId: `p${i}`, value: 50 - Math.floor(i / 2) }));
+    const top = scores.slice(0, 20).map((score, i) => ({ ...score, userId: `u${i}`, callsign: `C${i}`, characterSlug: "x", place: 1 }));
+    const board = { scores: [...scores, { pilotId: "pilot", value: 1.25 }], top };
+    const empty = { scores: [], top: [] };
+    mocks.readStandings.mockResolvedValue({ updatedAt: "now", boards: { landDays: board, tonsDestroyed: empty, defencesWon: empty } });
+    const body = await (await standings()).json();
+    expect(body.season.name).toBe("Trial season");
+    expect(body.boards.landDays.top).toHaveLength(20);
+    expect(body.boards.landDays.you).toEqual({ place: 26, value: 1.2 });
+    expect(body.boards.defencesWon).toEqual({ top: [], you: { place: null, value: 0 } });
+    expect(JSON.stringify(body)).not.toContain("pilotId");
+
+    const statuses: number[] = [];
+    for (let i = 0; i < 31; i += 1) statuses.push((await standings()).status);
+    expect(statuses.at(-1)).toBe(429);
+    mocks.requireUser.mockResolvedValue({ ok: false, response: new Response(null, { status: 401 }) });
+    expect((await standings()).status).toBe(401);
+  });
+
+  it("says the shipyard is not open when the standings tables are missing", async () => {
+    mocks.readStandings.mockRejectedValue(known("P2010", { code: "42P01" }));
+    expect((await standings()).status).toBe(503);
   });
 
   it("limits how fast one pilot can send orders", async () => {

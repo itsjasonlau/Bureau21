@@ -31,7 +31,7 @@ export function fleetErrorResponse(error: unknown): Response {
   return economyErrorResponse(error);
 }
 
-async function commander(user: { userId: string; name: string | null }): Promise<Commander> {
+export async function commander(user: { userId: string; name: string | null }): Promise<Commander> {
   const pilot = await getOrCreatePilotState(user.userId, user.name);
   return { userId: user.userId, pilotId: pilot.id };
 }

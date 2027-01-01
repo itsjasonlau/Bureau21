@@ -13,6 +13,7 @@ CREATE TABLE "Shipyard" (
     "capacity" INTEGER NOT NULL DEFAULT 60,
     "capacityPart" INTEGER NOT NULL DEFAULT 0,
     "capacityAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "dockLevel" INTEGER NOT NULL DEFAULT 0,
     "raidsFinished" INTEGER NOT NULL DEFAULT 0,
     "raidsToday" INTEGER NOT NULL DEFAULT 0,
     "lastRaidAt" TIMESTAMP(3),
@@ -118,6 +119,10 @@ CREATE TABLE "FleetBattle" (
     "credits" INTEGER NOT NULL DEFAULT 0,
     "ore" INTEGER NOT NULL DEFAULT 0,
     "alloy" INTEGER NOT NULL DEFAULT 0,
+    "hktDay" INTEGER NOT NULL,
+    "attackerTons" INTEGER NOT NULL,
+    "attackerTonsLost" INTEGER NOT NULL,
+    "defenderTonsLost" INTEGER NOT NULL,
     "attackerSeen" BOOLEAN NOT NULL DEFAULT false,
     "defenderSeen" BOOLEAN NOT NULL DEFAULT false,
 
@@ -172,6 +177,9 @@ CREATE INDEX "FleetBattle_attackerId_happenedAt_idx" ON "FleetBattle"("attackerI
 CREATE INDEX "FleetBattle_defenderId_happenedAt_idx" ON "FleetBattle"("defenderId", "happenedAt");
 
 -- CreateIndex
+CREATE INDEX "FleetBattle_kind_happenedAt_idx" ON "FleetBattle"("kind", "happenedAt");
+
+-- CreateIndex
 CREATE UNIQUE INDEX "FleetLedger_uniqueKey_key" ON "FleetLedger"("uniqueKey");
 
 -- CreateIndex
@@ -199,7 +207,7 @@ ALTER TABLE "Fleet" ADD CONSTRAINT "Fleet_pilotId_fkey" FOREIGN KEY ("pilotId") 
 ALTER TABLE "FleetStack" ADD CONSTRAINT "FleetStack_fleetId_fkey" FOREIGN KEY ("fleetId") REFERENCES "Fleet"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 
-ALTER TABLE "Shipyard" ADD CONSTRAINT "Shipyard_nonnegative" CHECK ("alloy" >= 0 AND "capacity" >= 0 AND "capacityPart" >= 0);
+ALTER TABLE "Shipyard" ADD CONSTRAINT "Shipyard_nonnegative" CHECK ("alloy" >= 0 AND "capacity" >= 0 AND "capacityPart" >= 0 AND "dockLevel" >= 0);
 ALTER TABLE "HangarStack" ADD CONSTRAINT "HangarStack_nonnegative" CHECK ("quantity" >= 0);
 ALTER TABLE "FleetStack" ADD CONSTRAINT "FleetStack_nonnegative" CHECK ("quantity" >= 0);
 ALTER TABLE "ShipOrder" ADD CONSTRAINT "ShipOrder_positive" CHECK ("quantity" > 0);

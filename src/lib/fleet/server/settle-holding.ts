@@ -3,9 +3,9 @@ import { RaceLostError, fleetTx, lockHolding, lockYards, tryLockHolding } from "
 import { fightForHolding } from "@/lib/fleet/server/invasion";
 import { LIMITS } from "@/lib/fleet/server/limits";
 import { flyBack, joinGarrison } from "@/lib/fleet/server/moves";
-import { pirateAttack } from "@/lib/fleet/server/pirates";
+import { pirateAttack, piratesFightFirst } from "@/lib/fleet/server/pirates";
 import {
-  besiegersOf, garrisonOf, loadSite, nextEvent, pilotsInvolved, type Site, type SiteEvent, type SiteFleet,
+  besiegersDue, garrisonOf, loadSite, nextEvent, pilotsInvolved, type Site, type SiteEvent, type SiteFleet,
 } from "@/lib/fleet/server/site";
 import { battleTimeFor, pickBesieger } from "@/lib/fleet/rules";
 
@@ -25,11 +25,15 @@ async function arrive(tx: Db, site: Site, fleet: SiteFleet, at: Date, now: Date)
 }
 
 async function battle(tx: Db, site: Site, at: Date, now: Date): Promise<void> {
-  const ready = besiegersOf(site).filter((fleet) => fleet.battleAt && fleet.battleAt <= at);
+  const ready = besiegersDue(site, at);
   const own = ready.find((fleet) => fleet.pilotId === site.holding.ownerId);
   // Nobody fights their own garrison. The rest are settled as the next event.
-  if (own) await joinGarrison(tx, garrisonOf(site), own, at);
-  else await fightForHolding(tx, site, pickBesieger(ready), at, now);
+  if (own) {
+    await joinGarrison(tx, garrisonOf(site), own, at);
+    return;
+  }
+  const besieger = pickBesieger(ready);
+  await (piratesFightFirst(site, besieger, at) ? pirateAttack(tx, site, at, now) : fightForHolding(tx, site, besieger, at, now));
 }
 
 function applyEvent(tx: Db, site: Site, event: SiteEvent, now: Date): Promise<void> {

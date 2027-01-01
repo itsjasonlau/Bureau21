@@ -1,4 +1,4 @@
-import { LAND, NO_SHIPS, PIRATE_ATTACK, SHIPS, YARD } from "@/lib/fleet/config";
+import { DOCK_UPGRADES, LAND, NO_SHIPS, PIRATE_ATTACK, SHIPS, YARD } from "@/lib/fleet/config";
 import { seededRandom } from "@/lib/fleet/random";
 import { SHIP_KEYS, type LandCondition, type ShipCounts, type ShipKey, type SizeBand } from "@/lib/fleet/types";
 import { hktDayStart, hktHour, isSameHktDay } from "@/lib/hkt";
@@ -86,6 +86,14 @@ export function orderCost(
   };
 }
 
+export const dockTonsAt = (level: number): number => YARD.DOCK_TONS + level * YARD.DOCK_STEP_TONS;
+
+/** The next step from `level`, or null at the top. */
+export function dockUpgradeFrom(level: number): { alloy: number; credits: number; dockTons: number } | null {
+  const cost = DOCK_UPGRADES[level];
+  return cost ? { ...cost, dockTons: dockTonsAt(level + 1) } : null;
+}
+
 /* Defence hours */
 
 export interface DefenceHours {
@@ -139,8 +147,15 @@ export function keepPirateDay(holding: DefenceHours, attackAt: Date, now: Date):
   return isSameHktDay(moved, attackAt) ? moved : attackAt;
 }
 
-export const pirateAttackTons = (garrisonTons: number): number =>
-  Math.max(1, Math.floor(garrisonTons * PIRATE_ATTACK.GARRISON_SHARE));
+/** What pirates bring against land they usually hold with `landTons`. */
+export function pirateAttackTons(garrisonTons: number, landTons: number): number {
+  if (garrisonTons <= 0) return landTons;
+  const wanted = Math.max(garrisonTons * PIRATE_ATTACK.GARRISON_SHARE, landTons * PIRATE_ATTACK.LAND_SHARE);
+  return Math.min(LAND.BATTLE_LIMIT_TONS, Math.floor(wanted));
+}
+
+/** When a siege and pirates are due in the same hour the larger force fights. A tie goes to the pilot. */
+export const piratesGoFirst = (pirateTons: number, besiegerTons: number): boolean => pirateTons > besiegerTons;
 
 /* Fleets */
 

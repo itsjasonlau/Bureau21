@@ -62,6 +62,16 @@ export interface FleetView {
   canRecall: boolean;
 }
 
+/** The next step for the pilot's own dock. */
+export interface DockUpgradeView {
+  /** The level it starts from. Send it back with the order. */
+  level: number;
+  alloy: number;
+  credits: number;
+  /** `dockMax` once it is bought. */
+  dockMax: number;
+}
+
 /** An attack on the viewer's land. Never carries the ship mix. */
 export interface IncomingView {
   holdingKey: string;
@@ -123,6 +133,11 @@ export interface FleetState {
   buildCreditsPerAlloy: number;
   dockUsed: number;
   dockMax: number;
+  /** Steps bought so far, out of `dockLevelMax`. */
+  dockLevel?: number;
+  dockLevelMax?: number;
+  /** Null at the top level. */
+  dockUpgrade?: DockUpgradeView | null;
   hangar: ShipCounts;
   orders: BuildOrderView[];
   raidsLeft: number;
@@ -134,6 +149,32 @@ export interface FleetState {
   fleets: FleetView[];
   incoming: IncomingView[];
   reports: BattleReportView[];
+}
+
+export const STANDING_KEYS = ["landDays", "tonsDestroyed", "defencesWon"] as const;
+export type StandingKey = (typeof STANDING_KEYS)[number];
+
+export interface StandingRow {
+  /** Equal values share a place. */
+  place: number;
+  userId: string;
+  callsign: string;
+  characterSlug: string | null;
+  value: number;
+  isYou: boolean;
+}
+
+export interface StandingBoard {
+  top: StandingRow[];
+  /** The viewer's own place, in the top or not. Null place until they score. */
+  you: { place: number | null; value: number };
+}
+
+/** GET /api/game/fleet/standings */
+export interface StandingsResponse {
+  season: { name: string; startsAt: string };
+  updatedAt: string;
+  boards: Record<StandingKey, StandingBoard>;
 }
 
 /** Every fleet POST answers with this on success, or `{ error }` with a 4xx. */

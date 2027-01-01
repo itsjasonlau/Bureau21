@@ -11,7 +11,8 @@ import { INT32_MAX } from "@/lib/int32";
 
 export async function loadPerks(tx: Db, pilotId: string): Promise<Perks> {
   const owned = await tx.holding.findMany({ where: { ownerId: pilotId }, select: { key: true } });
-  return perksOf(owned.map((holding) => holding.key));
+  const yard = await tx.shipyard.findUniqueOrThrow({ where: { pilotId }, select: { dockLevel: true } });
+  return perksOf(owned.map((holding) => holding.key), yard.dockLevel);
 }
 
 export async function smelt(who: Commander, input: { ore: number; requestKey: string }): Promise<void> {
