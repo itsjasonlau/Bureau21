@@ -1,0 +1,301 @@
+/**
+ * The garden itself. React hands it the save; it works out what changed and
+ * plays it: a new crop sends the pilot over, an emptied bed bursts and its
+ * produce flies to the store, an undone action simply disappears again.
+ */
+import * as THREE from "three";
+import { getCurrentSeason, getInventoryCap, inventoryTotal } from "@/lib/hydroponics/engine";
+import type { HydroponicsGameState, PlotState } from "@/lib/hydroponics/types";
+import { isRipe, nextStageChange } from "@/lib/garden/growth";
+import { DOMES, domeFor, gardenBounds, nextDome, type DomeSpot, type Point } from "@/lib/garden/layout";
+import { standFor } from "@/lib/garden/path";
+import { Backdrop } from "./backdrop";
+import { Beds, type BedVisual } from "./beds";
+import { DomeView } from "./domes";
+import { disposeGreenery } from "./greenery";
+import { MARKET, disposeLandmarks, type Landmark } from "./landmarks";
+import { createMaterial, shared } from "./materials";
+import { Outside } from "./outside";
+import { Pilot } from "./pilot";
+import { cropLook, disposePlants } from "./plants";
+import { Rig } from "./rig";
+import { Robots } from "./robots";
+import { Sparks } from "./sparks";
+import { StoreFill } from "./store-fill";
+import { bridgeBetween, padGeometry, shuttleGeometry } from "./structure";
+import { Sun } from "./sun";
+import { PAD_RADIUS } from "@/lib/garden/layout";
+
+const FRESH_PLANTING_MS = 6_000;
+const MAX_PIECES = 9;
+const INTRO_SECONDS = 4.6;
+const INTRO_ROOM = 1.55;
+
+export interface WorldEvents {
+  /** Some produce reached the store. */
+  onLanded: () => void;
+  onPlanted: () => void;
+  onRipe: (plotId: string) => void;
+  /** Called after every drawn frame, to move labels. */
+  onFrame: () => void;
+}
+
+export class GardenWorld {
+  readonly rig = new Rig();
+  readonly beds = new Beds();
+  readonly outside = new Outside();
+  readonly pilot: Pilot;
+  readonly sparks: Sparks;
+  readonly renderer: THREE.WebGLRenderer;
+  private readonly scene = new THREE.Scene();
+  private readonly sky = new THREE.Scene();
+  private readonly skyCamera = new THREE.Camera();
+  private readonly backdrop = new Backdrop();
+  private readonly robots = new Robots();
+  private readonly sun = new Sun();
+  private readonly pixels = { value: 900 };
+  private readonly solid = createMaterial();
+  private readonly cold = createMaterial({ cold: true });
+  private readonly domes = new Map<string, DomeView>();
+  private readonly fill = new StoreFill();
+  private readonly pad: THREE.Group;
+  private readonly frustum = new THREE.Frustum();
+  private state: HydroponicsGameState | null = null;
+  private clockOffset = 0;
+  private stageChangeAt: number | null = null;
+  private time = 0;
+  private calm = false;
+
+  constructor(canvas: HTMLCanvasElement, private readonly events: WorldEvents, lowPower: boolean) {
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance", stencil: false });
+    this.renderer.autoClear = false;
+    this.renderer.toneMapping = THREE.NoToneMapping;
+    this.sun.attach(this.renderer, this.scene, lowPower);
+    this.sky.add(this.backdrop.mesh);
+    this.sparks = new Sparks(this.pixels);
+    this.pilot = new Pilot(standFor("p1_1"), () => this.sun.refresh());
+    this.pad = this.buildPad();
+    this.scene.add(this.pad, this.beds.group, this.robots.group, this.pilot.group, this.sparks.group, this.fill.group);
+  }
+
+  private buildPad(): THREE.Group {
+    const group = new THREE.Group();
+    const pad = new THREE.Mesh(padGeometry(PAD_RADIUS), this.solid);
+    const shuttle = new THREE.Mesh(shuttleGeometry(), this.solid);
+    pad.position.set(MARKET.x, 0, MARKET.z);
+    shuttle.position.set(MARKET.x, 0.2, MARKET.z);
+    shuttle.rotation.y = 0.35;
+    const bridge = new THREE.Mesh(bridgeBetween(DOMES[0], { ...MARKET, radius: PAD_RADIUS }), this.solid);
+    for (const m of [pad, shuttle, bridge]) { m.castShadow = true; m.receiveShadow = true; }
+    group.add(pad, shuttle, bridge);
+    return group;
+  }
+
+  get now(): number { return Date.now() + this.clockOffset; }
+
+  setCalm(calm: boolean): void {
+    this.calm = calm;
+    shared.uWind.value = calm ? 0 : 1;
+  }
+
+  /** Every dome on screen, owned first, then the next one for sale. */
+  shownDomes(): DomeSpot[] {
+    return [...this.domes.values()].map((d) => d.dome);
+  }
+
+  isForSale(propertyId: string): boolean { return this.domes.get(propertyId)?.mode === "cold"; }
+
+  get landmarks(): Landmark[] {
+    return [MARKET, ...[...this.domes.values()].flatMap((d) => d.landmarks)];
+  }
+
+  sync(state: HydroponicsGameState, clockOffset: number): void {
+    this.clockOffset = clockOffset;
+    const first = this.state === null;
+    this.state = state;
+    const now = this.now;
+    this.syncDomes(state, now, first);
+    const { planted, emptied } = this.beds.sync(state, now);
+    if (!first) {
+      planted.forEach((bed) => this.welcome(bed, now));
+      emptied.forEach(({ bed, plot }) => this.seeOff(bed, plot, now));
+    }
+    const crew = this.landmarks.find((l) => l.id === "crew");
+    if (crew) this.robots.sync(state.staff, crew);
+    this.fill.set(inventoryTotal(state.inventory) / getInventoryCap(state.techUnlocked));
+    this.stageChangeAt = nextStageChange(state, now);
+    this.sun.refresh();
+  }
+
+  private syncDomes(state: HydroponicsGameState, now: number, first: boolean): void {
+    const ownedIds = state.properties.map((p) => p.id);
+    const next = nextDome(ownedIds);
+    const season = getCurrentSeason(state.seasonEpoch, now).id;
+    const wanted = new Map<string, "alive" | "cold">(ownedIds.map((id) => [id, "alive"] as const));
+    if (next) wanted.set(next.propertyId, "cold");
+    for (const [id, view] of this.domes) {
+      if (wanted.get(id) === view.mode) continue;
+      this.scene.remove(view.group);
+      view.dispose();
+      this.domes.delete(id);
+    }
+    for (const [id, mode] of wanted) {
+      if (!this.domes.has(id)) {
+        const view = new DomeView(domeFor(id), mode, { solid: this.solid, cold: this.cold }, this.pixels);
+        if (!first && mode === "alive" && !this.calm) view.startWaking();
+        this.domes.set(id, view);
+        this.scene.add(view.group);
+      }
+      this.domes.get(id)?.setSeason(season);
+    }
+    for (const p of state.properties) this.domes.get(p.id)?.setEquipment(p.equipment);
+    const store = this.landmarks.find((l) => l.id === "store");
+    if (store) this.fill.place(store);
+    this.rig.setBounds(gardenBounds(this.shownDomes()));
+  }
+
+  /** A crop appeared. New ones are planted by the pilot, restored ones are simply there again. */
+  private welcome(bed: BedVisual, now: number): void {
+    const age = now - (bed.plot.plantedAt ?? now);
+    if (age > FRESH_PLANTING_MS || this.calm) return;
+    bed.waiting = true;
+    this.pilot.add({
+      plotId: bed.plot.id, clip: "plant",
+      onDone: () => {
+        Object.assign(bed, { waiting: false, popAge: 0 });
+        this.sparks.burst(new THREE.Vector3(bed.x, 0.6, bed.z), ["#8a5a3c", "#b98456", "#8fe3ff"], 16, 2);
+        this.sun.refresh();
+        this.events.onPlanted();
+      },
+    });
+  }
+
+  private seeOff(bed: BedVisual, plot: PlotState, now: number): void {
+    if (bed.waiting) {
+      bed.waiting = false;
+      this.pilot.cancel(plot.id);
+      return;
+    }
+    if (!plot.cropId || !isRipe(plot, now)) return;
+    const look = cropLook(plot.cropId);
+    const from = new THREE.Vector3(bed.x, 0.5 + look.heart * 0.6, bed.z);
+    if (this.calm) { this.events.onLanded(); return; }
+    this.sparks.burst(from, [look.light, "#ffffff", "#7fe08a", look.light], 30, 4.2);
+    this.sparks.send(plot.cropId, from, Math.min(MAX_PIECES, Math.max(3, plot.yieldAmount)), () => this.storePoint(), () => {
+      this.fill.bump();
+      this.events.onLanded();
+    });
+    this.pilot.celebrate();
+  }
+
+  /** The store when it can be seen, otherwise the edge of the screen nearest the counter. */
+  private storePoint(): THREE.Vector3 {
+    const store = this.landmarks.find((l) => l.id === "store");
+    const at = new THREE.Vector3(store?.x ?? 0, 2.5, store?.z ?? 0);
+    const seen = at.clone().project(this.rig.camera);
+    if (Math.abs(seen.x) < 0.98 && Math.abs(seen.y) < 0.98) return at;
+    const corner = this.rig.groundAt(0.1, 0.96, 3);
+    return corner ? new THREE.Vector3(corner.x, 3, corner.z) : at;
+  }
+
+  /** Opens wide with the glass and the planet in view, then drifts in. */
+  reveal(seconds = INTRO_SECONDS): void {
+    const near = this.rig.framing(DOMES[0]);
+    const far = this.rig.framing(DOMES[0], INTRO_ROOM);
+    this.rig.place(far.x, far.z, far.distance);
+    this.rig.glideTo(near.x, near.z, near.distance, this.calm ? 0 : seconds);
+  }
+
+  show(propertyId: string, seconds = 1.1, room = 1): void {
+    const f = this.rig.framing(domeFor(propertyId), room);
+    this.rig.glideTo(f.x, f.z, f.distance, this.calm ? 0 : seconds);
+  }
+
+  /** Pulls back until every dome is in view. */
+  overview(seconds: number): void {
+    const b = gardenBounds(this.shownDomes());
+    const span = Math.max((b.maxX - b.minX) / Math.min(1.3, this.rig.camera.aspect), (b.maxZ - b.minZ) * 0.95);
+    this.rig.glideTo((b.minX + b.maxX) / 2, (b.minZ + b.maxZ) / 2, span * 2.05, this.calm ? 0 : seconds);
+  }
+
+  resize(width: number, height: number, ratio: number): void {
+    this.renderer.setPixelRatio(ratio);
+    this.renderer.setSize(width, height, false);
+    this.rig.resize(width / height);
+    this.outside.resize(width / height);
+    this.backdrop.repaint(this.renderer, width, height);
+    this.pixels.value = (height * ratio) / Math.tan(THREE.MathUtils.degToRad(13)) / 2;
+    if (this.state) this.rig.setBounds(gardenBounds(this.shownDomes()));
+  }
+
+  /** True when the picture is changing in a way that deserves every frame. */
+  get lively(): boolean {
+    return this.rig.moving || this.pilot.busy || this.sparks.busy || [...this.domes.values()].some((d) => d.waking);
+  }
+
+  get nextChangeAt(): number | null { return this.stageChangeAt; }
+
+  draw(dt: number): void {
+    const now = this.now;
+    if (!this.calm) this.time += dt;
+    shared.uTime.value = this.time;
+    this.rig.update(dt);
+    const wasBusy = this.pilot.busy;
+    this.pilot.update(dt);
+    if (!this.calm) this.robots.update(dt, this.time);
+    this.sparks.update(dt);
+    this.fill.update(dt);
+    this.domes.forEach((d) => d.update(dt));
+    this.frustum.setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(this.rig.camera.projectionMatrix, this.rig.camera.matrixWorldInverse));
+    const { busy, grew } = this.beds.update(now, dt, this.time, (id) => this.isVisible(id));
+    grew.forEach((bed) => this.celebrateGrowth(bed));
+    if (busy || grew.length > 0 || (wasBusy && !this.pilot.busy) || [...this.domes.values()].some((d) => d.waking)) this.sun.refresh();
+    this.sun.follow(this.rig.x, this.rig.z, this.rig.distance, this.rig.camera.aspect);
+    this.render();
+    this.events.onFrame();
+  }
+
+  private isVisible(propertyId: string): boolean {
+    const dome = domeFor(propertyId);
+    return this.frustum.intersectsSphere(new THREE.Sphere(new THREE.Vector3(dome.x, 1, dome.z), dome.radius + 1));
+  }
+
+  private celebrateGrowth(bed: BedVisual): void {
+    if (!bed.plot.cropId || this.state === null) return;
+    this.stageChangeAt = nextStageChange(this.state, this.now);
+    const at = new THREE.Vector3(bed.x, 0.9, bed.z);
+    if (bed.stage === 3) {
+      this.sparks.burst(at, [cropLook(bed.plot.cropId).light, "#ffffff"], 20, 2.8, 0.25);
+      this.events.onRipe(bed.plot.id);
+    } else {
+      this.sparks.burst(at, ["#8fe07f", "#c8f59a"], 8, 1.6, 0.4);
+    }
+  }
+
+  private render(): void {
+    const { renderer, rig } = this;
+    this.backdrop.shift(rig.x, rig.z);
+    this.outside.update(this.time, rig.x, rig.z);
+    renderer.clear();
+    renderer.render(this.sky, this.skyCamera);
+    renderer.render(this.outside.scene, this.outside.camera);
+    renderer.clearDepth();
+    renderer.render(this.scene, rig.camera);
+  }
+
+  /** Screen position, 0 to 1, of a point in the garden. */
+  project(at: Point, y: number): { x: number; y: number; inFront: boolean } {
+    const p = new THREE.Vector3(at.x, y, at.z).project(this.rig.camera);
+    return { x: p.x / 2 + 0.5, y: 0.5 - p.y / 2, inFront: p.z < 1 };
+  }
+
+  dispose(): void {
+    this.domes.forEach((d) => d.dispose());
+    this.pad.traverse((o) => { if (o instanceof THREE.Mesh) o.geometry.dispose(); });
+    for (const part of [this.beds, this.robots, this.sparks, this.pilot, this.outside, this.backdrop, this.fill, this.sun, this.solid, this.cold]) part.dispose();
+    disposePlants();
+    disposeGreenery();
+    disposeLandmarks();
+    this.renderer.dispose();
+  }
+}

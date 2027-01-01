@@ -1,0 +1,130 @@
+/** Bought equipment, standing where it works: sprinklers and lamps over the beds, cameras and rigs at the rim. */
+import * as THREE from "three";
+import { BED_PITCH_X, BED_SIZE, type DomeSpot } from "@/lib/garden/layout";
+import { ball, box, cylinder, finish, merge, pose, tube } from "./geo";
+import { shared } from "./materials";
+
+const COPPER = "#c07a45";
+const WHITE = "#ece7da";
+const DROPS_PER_HEAD = 26;
+const SPRAY_HEIGHT = 1.02;
+
+interface Spot { x: number; z: number }
+
+/** One sprinkler per gap between beds, in every row. */
+function sprinklerSpots(dome: DomeSpot): Spot[] {
+  return dome.beds.filter((b) => b.col > 0 || dome.cols === 1).map((b) => ({ x: b.x - dome.x - BED_PITCH_X / 2, z: b.z - dome.z - 0.55 }));
+}
+
+function sprinklers(dome: DomeSpot, level: number): THREE.BufferGeometry[] {
+  return sprinklerSpots(dome).flatMap(({ x, z }) => [
+    cylinder(0.045, 0.06, SPRAY_HEIGHT, { color: COPPER }, 7).translate(x, SPRAY_HEIGHT / 2, z),
+    cylinder(0.16, 0.1, 0.1, { color: WHITE }, 9).translate(x, SPRAY_HEIGHT, z),
+    ball(0.07, { color: "#7fe3ff", glow: 1 }, 0).translate(x, SPRAY_HEIGHT + 0.08, z),
+    ...Array.from({ length: level }, (_, i) => cylinder(0.11, 0.11, 0.05, { color: "#7fe3ff", glow: 0.8 }, 9).translate(x, 0.34 + i * 0.16, z)),
+  ]);
+}
+
+/** A hoop of pink light over each bed. More levels, more hoops. */
+function lamps(dome: DomeSpot, level: number): THREE.BufferGeometry[] {
+  return dome.beds.flatMap((b) => {
+    const [x, z] = [b.x - dome.x, b.z - dome.z];
+    const back = z - BED_SIZE / 2 - 0.1;
+    return [
+      tube([[x, 0.1, back], [x, 2.2, back - 0.05], [x, 2.72, back + 0.35], [x, 2.78, z - 0.1]], 0.045, { color: WHITE }, 12, 6),
+      ...Array.from({ length: level }, (_, i) => finish(new THREE.TorusGeometry(0.86 - i * 0.26, 0.05, 5, 26).rotateX(Math.PI / 2), { color: "#ff8fd0", glow: 1 }).translate(x, 2.72 + i * 0.07, z)),
+      box(0.05, 0.04, 1.7, { color: WHITE }).translate(x, 2.76, z),
+    ];
+  });
+}
+
+function rim(dome: DomeSpot, angle: number, lift: number): [number, number, number] {
+  return [Math.cos(angle) * (dome.radius - 0.75), lift, Math.sin(angle) * (dome.radius - 0.75)];
+}
+
+function cameras(dome: DomeSpot, level: number): THREE.BufferGeometry[] {
+  return Array.from({ length: level }, (_, i) => {
+    const angle = 0.35 + i * 2.1;
+    return pose(merge([
+      cylinder(0.05, 0.07, 1.5, { color: WHITE }, 6).translate(0, 0.9, 0),
+      ball(0.19, { color: "#55636b" }, 1).translate(0, 1.72, 0),
+      ball(0.08, { color: "#ff7a5c", glow: 1 }, 0).translate(0.15, 1.72, 0),
+    ]), { at: rim(dome, angle, 0), turn: [0, Math.PI - angle, 0] });
+  });
+}
+
+function rigs(dome: DomeSpot, level: number): THREE.BufferGeometry[] {
+  return Array.from({ length: level }, (_, i) => {
+    const angle = 1.35 + i * 2.1;
+    return pose(merge([
+      cylinder(0.3, 0.36, 0.3, { color: "#d9a13f" }, 10).translate(0, 0.3, 0),
+      tube([[0, 0.4, 0], [0.1, 1.2, 0], [0.7, 1.5, 0], [1.05, 1.05, 0]], 0.09, { color: "#d9a13f" }, 9, 6),
+      ball(0.13, { color: "#5ff3e4", glow: 0.9 }, 0).translate(1.05, 1.0, 0),
+    ]), { at: rim(dome, angle, 0), turn: [0, Math.PI - angle, 0] });
+  });
+}
+
+export function fittingsGeometry(dome: DomeSpot, equipment: Readonly<Record<string, number>>): THREE.BufferGeometry | null {
+  const parts = [
+    ...(equipment.irrigation ? sprinklers(dome, equipment.irrigation) : []),
+    ...(equipment.grow_lights ? lamps(dome, equipment.grow_lights) : []),
+    ...(equipment.cameras ? cameras(dome, equipment.cameras) : []),
+    ...(equipment.automation ? rigs(dome, equipment.automation) : []),
+  ];
+  return parts.length > 0 ? merge(parts) : null;
+}
+
+/** Faint pink cones under the lamps. */
+export function lampLight(dome: DomeSpot, level: number): THREE.Mesh {
+  const cones = dome.beds.map((b) => {
+    const cone = new THREE.CylinderGeometry(0.82, 1.06, 2.2, 18, 1, true).translate(b.x - dome.x, 1.6, b.z - dome.z);
+    return finish(cone, { color: "#ff8fd0", glow: (_x, y) => (y - 0.5) / 2.2 });
+  });
+  const material = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+    uniforms: { uLevel: { value: 0.07 + level * 0.03 } },
+    vertexShader: "attribute vec2 aGlowSway; varying float vFade; void main(){ vFade = aGlowSway.x; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }",
+    fragmentShader: "varying float vFade; uniform float uLevel; void main(){ gl_FragColor = vec4(1.0,0.42,0.75, vFade*vFade*uLevel); }",
+  });
+  const mesh = new THREE.Mesh(merge(cones), material);
+  mesh.renderOrder = 4;
+  return mesh;
+}
+
+/** Water thrown in arcs, worked out on the graphics chip so it costs nothing to run. */
+export function spray(dome: DomeSpot, level: number, pixels: { value: number }): THREE.Points {
+  const spots = sprinklerSpots(dome);
+  const count = spots.length * DROPS_PER_HEAD;
+  const start = new Float32Array(count * 3);
+  const flight = new Float32Array(count * 3);
+  spots.forEach(({ x, z }, s) => {
+    for (let i = 0; i < DROPS_PER_HEAD; i++) {
+      const k = s * DROPS_PER_HEAD + i;
+      start.set([x, SPRAY_HEIGHT + 0.08, z], k * 3);
+      flight.set([(i / DROPS_PER_HEAD) * Math.PI * 2, 0.75 + ((i * 7) % 5) * 0.14, ((i * 13) % DROPS_PER_HEAD) / DROPS_PER_HEAD], k * 3);
+    }
+  });
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.BufferAttribute(start, 3));
+  geo.setAttribute("aFlight", new THREE.BufferAttribute(flight, 3));
+  geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), dome.radius);
+  const material = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false,
+    uniforms: { uTime: shared.uTime, uPixels: pixels, uOn: { value: 0.35 + level * 0.2 } },
+    vertexShader: /* glsl */ `
+      attribute vec3 aFlight; uniform float uTime; uniform float uPixels; varying float vAlpha;
+      void main() {
+        float cycle = fract(uTime * 0.14 + position.x * 0.05 + position.z * 0.03);
+        float t = fract(uTime * 1.1 + aFlight.z);
+        vec3 p = position;
+        float a = aFlight.x + uTime * 0.8;
+        p.x += cos(a) * aFlight.y * 1.5 * t; p.z += sin(a) * aFlight.y * 1.5 * t;
+        p.y += 1.3 * t - 2.1 * t * t;
+        vAlpha = smoothstep(0.0, 0.08, cycle) * smoothstep(0.62, 0.5, cycle) * (1.0 - t * 0.5);
+        vec4 mv = modelViewMatrix * vec4(p, 1.0);
+        gl_Position = projectionMatrix * mv; gl_PointSize = uPixels * 0.075 / -mv.z;
+      }`,
+    fragmentShader: "uniform float uOn; varying float vAlpha; void main(){ float d = length(gl_PointCoord-0.5)*2.0; if (d > 1.0) discard; gl_FragColor = vec4(0.82,0.96,1.0, vAlpha*uOn*(1.0-d*d)); }",
+  });
+  return new THREE.Points(geo, material);
+}

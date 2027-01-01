@@ -713,3 +713,21 @@ body::before {
   background-size: 24px 24px;
   background-position: center bottom;
 }
+
+/* ───────── Garden (/garden) ───────── */
+@keyframes garden-rise {
+  from { opacity: 0; transform: translateY(14px) scale(0.97); }
+}
+@keyframes garden-beckon {
+  50% { box-shadow: 0 0 0 9px rgb(255 210 122 / 0); }
+}
+.garden-rise,
+.garden-sheet,
+.garden-tray { animation: garden-rise 260ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
+.garden-beckon { box-shadow: 0 0 0 0 rgb(255 210 122 / 0.7); animation: garden-beckon 1.5s ease-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .garden-rise,
+  .garden-sheet,
+  .garden-tray,
+  .garden-beckon { animation: none; }
+}

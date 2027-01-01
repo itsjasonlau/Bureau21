@@ -17,6 +17,7 @@ import {
   getInventoryCap, getMaxStaff, getSellPrice, getTechEffect, harvestPlot,
   inventoryKey, inventoryTotal, plantCrop, uid,
 } from "./engine";
+import { withFirstPlantingSpeed } from "./first-planting";
 import type { EventLogEntry, HydroponicsGameState, PlotState, StaffMember } from "./types";
 
 const INT32_MAX = 2_147_483_647;
@@ -98,7 +99,7 @@ function plantOne(
   const crop = CROPS.find((c) => c.id === cropId);
   if (!plot || plot.cropId || !crop || crop.unlockTier > maxOwnedTier(state)) return null;
   const { plot: planted, seedCost } = plantCrop(plot, crop.id, state, now);
-  return { state: replacePlot(state, planted), seedCost };
+  return { state: replacePlot(state, withFirstPlantingSpeed(planted, state)), seedCost };
 }
 
 /** Harvests one ready plot into inventory. Returns null if not ready or storage is full. */
