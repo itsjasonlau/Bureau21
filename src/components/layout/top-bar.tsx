@@ -1,4 +1,5 @@
 import { VerifyEmailBanner } from "@/components/auth/verify-email-banner";
+import { PilotAvatar } from "@/components/game/pilot/pilot-art";
 import { TopBarFrame } from "@/components/layout/top-bar-frame";
 import type { BureauNavLink } from "@/lib/navigation";
 import { prisma } from "@/lib/prisma";
@@ -8,6 +9,7 @@ import Link from "next/link";
 /** The only pilot fields the bar renders. */
 export interface TopBarPilot {
   callsign: string;
+  characterSlug: string;
   level: number;
   customQuicklinks: string;
 }
@@ -28,7 +30,7 @@ export async function TopBar({ session, pilot: pilotProp }: TopBarProps) {
     pilotProp ??
     (await prisma.pilotState.findUnique({
       where: { userId: session.user.id },
-      select: { callsign: true, level: true, customQuicklinks: true },
+      select: { callsign: true, characterSlug: true, level: true, customQuicklinks: true },
     }));
 
   let customQuicklinks: BureauNavLink[] = [];
@@ -46,11 +48,14 @@ export async function TopBar({ session, pilot: pilotProp }: TopBarProps) {
       isAdmin={isAdmin}
       quicklinks={customQuicklinks}
       pilotSlot={
-        <Link href="/house" className="hidden max-w-[11rem] shrink-0 text-right sm:block">
-          <p className="truncate text-[11px] text-ink-muted">{pilot?.callsign ?? session.user.name ?? session.user.email}</p>
-          <p className={`text-[11px] uppercase tracking-wider ${isAdmin ? "text-warning" : "text-accent"}`}>
-            Lv.{pilot?.level ?? 1} · {session.user.role}
-          </p>
+        <Link href="/house" className="hidden max-w-[14rem] shrink-0 items-center gap-2 text-right sm:flex">
+          <span className="min-w-0">
+            <span className="block truncate text-[11px] text-ink-muted">{pilot?.callsign ?? session.user.name ?? session.user.email}</span>
+            <span className={`block text-[11px] uppercase tracking-wider ${isAdmin ? "text-warning" : "text-accent"}`}>
+              Lv.{pilot?.level ?? 1} · {session.user.role}
+            </span>
+          </span>
+          <PilotAvatar slug={pilot?.characterSlug} size={36} decorative />
         </Link>
       }
       banner={session.user.emailVerified === false ? <VerifyEmailBanner /> : null}

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import type { BattleOutcome } from "@/lib/battle-engine";
 import { formatSignedStat } from "@/components/format";
+import { PilotVersus } from "@/components/game/pilot/pilot-versus";
 import { ActionButton } from "@/components/ui/action-button";
 import { Panel } from "@/components/ui/panel";
 import { SectionHeader } from "@/components/ui/section-header";
@@ -17,6 +18,8 @@ function prefersReducedMotion(): boolean {
 
 interface Props {
   targetCallsign: string;
+  targetSlug: string;
+  you: { callsign: string; slug: string };
   winPct: number;
   avgRounds: number;
   avgLfRemaining: number;
@@ -28,7 +31,7 @@ function winTone(winPct: number): { text: string; bar: string } {
   return { text: "text-danger", bar: "bg-danger" };
 }
 
-export function EngageButton({ targetCallsign, winPct, avgRounds, avgLfRemaining }: Props) {
+export function EngageButton({ targetCallsign, targetSlug, you, winPct, avgRounds, avgLfRemaining }: Props) {
   const [loading, setLoading] = useState(false);
   const [outcome, setOutcome] = useState<BattleOutcome | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -84,6 +87,11 @@ export function EngageButton({ targetCallsign, winPct, avgRounds, avgLfRemaining
     return (
       <Panel variant={resultVariant} glow className="space-y-3">
         <SectionHeader level={2} title="Combat!" eyebrow={`vs ${targetCallsign}`} />
+        <PilotVersus
+          you={you}
+          rival={{ callsign: targetCallsign, slug: targetSlug }}
+          winner={!revealDone ? undefined : won ? "you" : "rival"}
+        />
 
         {/* Round-by-round log */}
         <ol className="ui-tile space-y-0.5 p-3 font-mono text-[12px] leading-relaxed">
@@ -197,7 +205,7 @@ export function EngageButton({ targetCallsign, winPct, avgRounds, avgLfRemaining
       )}
 
       <div className="mt-3 text-center">
-        <ActionButton variant="danger" onClick={handleEngage} loading={loading} loadingLabel="Engaging...">
+        <ActionButton variant="danger" className="max-w-full [overflow-wrap:anywhere]" onClick={handleEngage} loading={loading} loadingLabel="Engaging...">
           {`Engage ${targetCallsign}`}
         </ActionButton>
       </div>

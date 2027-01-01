@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { PilotAvatar } from "@/components/game/pilot/pilot-art";
 
 interface ScanResult {
   id: string;
@@ -352,7 +353,7 @@ export function ScannerClient({ syndicates }: Props) {
           <table className="w-full text-[11px]">
             <thead>
               <tr className="border-b border-slate-800">
-                <th className="px-3 py-2 text-left text-[10px] uppercase tracking-wider text-slate-500">ID</th>
+                <th className="px-3 py-2 text-left text-[10px] uppercase tracking-wider text-slate-500 max-sm:hidden">ID</th>
                 <th className="px-3 py-2 text-left text-[10px] uppercase tracking-wider text-slate-500">Pilot</th>
                 <th className="px-3 py-2 text-center text-[10px] uppercase tracking-wider text-slate-500">Level</th>
                 <th className="px-3 py-2 text-left text-[10px] uppercase tracking-wider text-slate-500">Status</th>
@@ -362,11 +363,17 @@ export function ScannerClient({ syndicates }: Props) {
             <tbody>
               {results.results.map((r) => (
                 <tr key={r.id} className="border-b border-slate-800/40 hover:bg-slate-900/30">
-                  <td className="px-3 py-2 text-slate-500 font-mono">{r.odId}</td>
+                  <td className="px-3 py-2 font-mono text-slate-500 max-sm:hidden">{r.odId}</td>
                   <td className="px-3 py-2">
-                    <Link href={`/pilot/${r.userId}`} className="text-cyan-400 hover:text-cyan-300 font-semibold">
-                      {r.callsign}
-                    </Link>
+                    <span className="flex items-center gap-2">
+                      <PilotAvatar slug={r.characterSlug} />
+                      <span className="min-w-[6.5rem]">
+                        <Link href={`/pilot/${r.userId}`} className="block font-semibold text-cyan-400 [overflow-wrap:anywhere] hover:text-cyan-300">
+                          {r.callsign}
+                        </Link>
+                        <span className="font-mono text-slate-400 sm:hidden">{r.odId}</span>
+                      </span>
+                    </span>
                   </td>
                   <td className="px-3 py-2 text-center text-slate-300">{r.level}</td>
                   <td className="px-3 py-2">

@@ -2,20 +2,24 @@
 
 import Image from "next/image";
 import { useMotionPreference } from "./use-motion-preference";
-import { useState, type CSSProperties } from "react";
+import type { CSSProperties } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { starterCharacters } from "@/lib/starter-characters";
+import { PilotFigure } from "@/components/game/pilot/pilot-art";
+import { pilotPortraitSrc, starterCharacters } from "@/lib/starter-characters";
 import { motionTokens } from "@/lib/motion-tokens";
 import styles from "./operator-showcase.module.css";
 
 export function OperatorShowcase({
+  selected,
+  onSelect: setSelected,
   onBoard,
   paused,
 }: {
+  selected: number;
+  onSelect: (index: number) => void;
   onBoard: () => void;
   paused: boolean;
 }) {
-  const [selected, setSelected] = useState(2);
   const reduced = useMotionPreference();
   const operator = starterCharacters[selected];
   const still = reduced || paused;
@@ -25,7 +29,7 @@ export function OperatorShowcase({
       id="operators"
       className={styles.showcase}
       aria-labelledby="operators-title"
-      style={{ "--operator-color": operator.glow } as CSSProperties}
+      style={{ "--operator-color": operator.glow, "--pilot": operator.glow } as CSSProperties}
     >
       <div className={styles.heading}>
         <p>PERSONNEL ARCHIVE / 07 ORIGINALS</p>
@@ -59,13 +63,7 @@ export function OperatorShowcase({
                 exit={{ opacity: 0 }}
                 transition={{ duration: motionTokens.duration.fast }}
               >
-                <Image
-                  src={operator.image}
-                  alt={`${operator.name}, ${operator.title}`}
-                  fill
-                  sizes="(max-width: 760px) 85vw, 500px"
-                  className={styles.character}
-                />
+                <PilotFigure slug={operator.slug} sizes="(max-width: 760px) 300px, 430px" />
                 <motion.div
                   className={styles.scan}
                   aria-hidden="true"
@@ -108,7 +106,7 @@ export function OperatorShowcase({
                 onClick={() => setSelected(index)}
                 style={{ "--swatch": character.glow } as CSSProperties}
               >
-                <span aria-hidden="true" />
+                <Image src={pilotPortraitSrc(character)} alt="" width={64} height={64} sizes="(max-width: 760px) 13vw, 64px" draggable={false} />
                 <small aria-hidden="true">
                   {character.name.replace("Unit ", "")}
                 </small>

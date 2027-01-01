@@ -14,7 +14,7 @@ import { z } from "zod";
 /** No control characters: Postgres rejects NUL, and no callsign holds the others. */
 const querySchema = z.string().trim().min(ARENA_SEARCH_MIN).max(ARENA_SEARCH_MAX).regex(/^\P{Cc}*$/u);
 
-const PUBLIC_FIELDS = { id: true, userId: true, callsign: true, level: true } as const;
+const PUBLIC_FIELDS = { id: true, userId: true, callsign: true, characterSlug: true, level: true } as const;
 
 export async function GET(request: Request) {
   const auth = await requireUser();

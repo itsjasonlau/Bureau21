@@ -5,6 +5,9 @@ import Link from "next/link";
 import type { ArenaMatch, ArenaSearchResult } from "@/lib/arena-search";
 import type { BattleOutcome } from "@/lib/battle-engine";
 import { formatSignedStat } from "@/components/format";
+import { PilotAvatar, PilotFigure, pilotColour } from "@/components/game/pilot/pilot-art";
+import styles from "@/components/game/pilot/pilot.module.css";
+import { PilotVersus } from "@/components/game/pilot/pilot-versus";
 import { ActionButton } from "@/components/ui/action-button";
 import { Panel } from "@/components/ui/panel";
 import { SectionHeader } from "@/components/ui/section-header";
@@ -20,7 +23,7 @@ interface Props {
     roundsCount: number;
     createdAt: string;
   }>;
-  pilotLevel: number;
+  you: { callsign: string; slug: string };
   watchlistCount: number;
   initialTarget?: string;
 }
@@ -29,11 +32,12 @@ const LINK_CLASS = "font-semibold text-accent underline decoration-accent/40 und
 const CHIP_LINK_CLASS =
   "inline-flex min-h-[44px] items-center rounded-control border border-edge px-3 text-[12px] font-semibold text-accent transition-colors hover:border-accent/60";
 
-export function BattleHub({ initialLogs, pilotLevel, watchlistCount, initialTarget }: Props) {
+export function BattleHub({ initialLogs, you, watchlistCount, initialTarget }: Props) {
   const [callsign, setCallsign] = useState(initialTarget ?? "");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [outcome, setOutcome] = useState<BattleOutcome | null>(null);
+  const [rival, setRival] = useState<ArenaMatch | null>(null);
   const [found, setFound] = useState<ArenaSearchResult | null>(null);
   const [logs, setLogs] = useState(initialLogs);
 
@@ -84,6 +88,7 @@ export function BattleHub({ initialLogs, pilotLevel, watchlistCount, initialTarg
       }
 
       setFound(null);
+      setRival(target);
       setOutcome(data.outcome as BattleOutcome);
 
       if (data.outcome) {
@@ -111,79 +116,45 @@ export function BattleHub({ initialLogs, pilotLevel, watchlistCount, initialTarg
 
   return (
     <div className="space-y-3">
-      <div className="grid gap-3 sm:grid-cols-2">
-        {/* ── Watchlist ── */}
-        <Panel>
-          <SectionHeader level={2} tone="danger" title="Watchlist" />
-          <p className="mt-2 text-[12px] leading-relaxed text-ink-muted">
-            Your watchlist is used to keep an eye on other pilots that you&apos;d like to engage
-            regularly, or anyone you want to keep in mind as a hostile.
-            {watchlistCount > 0 && (
-              <span className="text-ink-faint"> ({watchlistCount} pilot{watchlistCount !== 1 ? "s" : ""} tracked)</span>
-            )}
-          </p>
-          <p className="mt-2 text-[12px] text-ink-muted">View or update your watchlist.</p>
-          <div className="mt-2">
-            <Link href="/battle/watchlist" className={CHIP_LINK_CLASS}>
-              List
-            </Link>
-          </div>
-        </Panel>
-
-        {/* ── Pilot Scanner ── */}
-        <Panel>
-          <SectionHeader level={2} tone="danger" title="Pilot Scanner" />
-          <p className="mt-2 text-[12px] leading-relaxed text-ink-muted">
-            Use the Scanner to search for other pilots using various criteria. Clicking{" "}
-            <span className="font-semibold text-ink">Cached</span> repeats your most recent scan.
-          </p>
-          <div className="mt-2 flex flex-wrap gap-2">
-            <Link href="/battle/scanner" className={CHIP_LINK_CLASS}>
-              Scan
-            </Link>
-            <Link href="/battle/scanner?cached=true" className={CHIP_LINK_CLASS}>
-              Cached
-            </Link>
-          </div>
-        </Panel>
-      </div>
-
       {/* ── Engage a Pilot ── */}
       <Panel variant="danger" glow>
-        <SectionHeader level={2} tone="danger" title="Engage a Pilot" />
-        <p className="mt-2 text-[12px] leading-relaxed text-ink-muted">
-          Combat is a way of life on Bureau 21. Enter a callsign, part of one, or a pilot ID, then pick
-          who to fight.{" "}
-          (Change <Link href="/battle/settings" className={LINK_CLASS}>combat settings</Link>).{" "}
-          If you&apos;re not quite ready to fight, pay a visit to the{" "}
-          <Link href="/battle/simulator" className={LINK_CLASS}>Combat Simulator</Link>{" "}
-          to train.
-        </p>
+        <div className={styles.ready} style={pilotColour(you.slug)}>
+          <PilotFigure slug={you.slug} sizes="(max-width: 639px) 112px, 200px" />
+          <SectionHeader level={2} tone="danger" title="Engage a Pilot" />
+          <p className="mt-2 text-[12px] leading-relaxed text-ink-muted">
+            Combat is a way of life on Bureau 21. Enter a callsign, part of one, or a pilot ID, then pick
+            who to fight.{" "}
+            (Change <Link href="/battle/settings" className={LINK_CLASS}>combat settings</Link>).{" "}
+            If you&apos;re not quite ready to fight, pay a visit to the{" "}
+            <Link href="/battle/simulator" className={LINK_CLASS}>Combat Simulator</Link>{" "}
+            to train.
+          </p>
 
-        <form onSubmit={handleSearch} className="mt-3 flex flex-wrap items-center gap-2 sm:flex-nowrap">
-          <label htmlFor="battle-target" className="shrink-0 text-[12px] text-ink-muted">
-            Target:
-          </label>
-          <input
-            id="battle-target"
-            aria-label="Target callsign or pilot ID"
-            type="text"
-            value={callsign}
-            onChange={(e) => setCallsign(e.target.value)}
-            placeholder="Callsign or pilot ID"
-            maxLength={40}
-            className="min-h-[44px] min-w-0 flex-1 rounded-control border border-edge bg-surface-sunken px-3 text-base text-ink placeholder:text-ink-faint focus:border-accent/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 sm:text-[13px]"
-          />
-          <ActionButton
-            type="submit"
-            disabled={!callsign.trim()}
-            loading={loading}
-            loadingLabel="Please wait"
-            className="w-full sm:w-auto"
-          >
-            Search
-          </ActionButton>
-        </form>
+          <form onSubmit={handleSearch} className="mt-3 flex flex-wrap items-center gap-2 sm:flex-nowrap">
+            <label htmlFor="battle-target" className="shrink-0 text-[12px] text-ink-muted">
+              Target:
+            </label>
+            <input
+              id="battle-target"
+              aria-label="Target callsign or pilot ID"
+              type="text"
+              value={callsign}
+              onChange={(e) => setCallsign(e.target.value)}
+              placeholder="Callsign or pilot ID"
+              maxLength={40}
+              className="min-h-[44px] min-w-0 flex-1 rounded-control border border-edge bg-surface-sunken px-3 text-base text-ink placeholder:text-ink-faint focus:border-accent/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 sm:text-[13px]"
+            />
+            <ActionButton
+              type="submit"
+              disabled={!callsign.trim()}
+              loading={loading}
+              loadingLabel="Please wait"
+              className="w-full sm:w-auto"
+            >
+              Search
+            </ActionButton>
+          </form>
+        </div>
 
         {found && (
           <div className="mt-3">
@@ -195,7 +166,8 @@ export function BattleHub({ initialLogs, pilotLevel, watchlistCount, initialTarg
             <ul className="mt-2 space-y-1">
               {found.matches.map((match) => (
                 <li key={match.userId} className="ui-tile flex items-center justify-between gap-2 px-3 py-1.5 text-[12px]">
-                  <div className="min-w-0">
+                  <PilotAvatar slug={match.characterSlug} size={44} />
+                  <div className="min-w-0 flex-1">
                     <Link href={`/pilot/${match.userId}`} className={`${LINK_CLASS} block truncate`}>
                       {match.callsign}
                     </Link>
@@ -240,6 +212,14 @@ export function BattleHub({ initialLogs, pilotLevel, watchlistCount, initialTarg
             {won ? "Victory" : "Defeated"}
           </p>
 
+          {rival && (
+            <PilotVersus
+              you={you}
+              rival={{ callsign: rival.callsign, slug: rival.characterSlug }}
+              winner={won ? "you" : "rival"}
+            />
+          )}
+
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             <StatTile label="Rounds" value={outcome.totalRounds} tone="success" />
             <StatTile label="Experience" value={`+${outcome.attackerXp} XP`} tone="success" />
@@ -261,6 +241,43 @@ export function BattleHub({ initialLogs, pilotLevel, watchlistCount, initialTarg
           </div>
         </Panel>
       )}
+
+      <div className="grid gap-3 sm:grid-cols-2">
+        {/* ── Watchlist ── */}
+        <Panel>
+          <SectionHeader level={2} tone="danger" title="Watchlist" />
+          <p className="mt-2 text-[12px] leading-relaxed text-ink-muted">
+            Your watchlist is used to keep an eye on other pilots that you&apos;d like to engage
+            regularly, or anyone you want to keep in mind as a hostile.
+            {watchlistCount > 0 && (
+              <span className="text-ink-faint"> ({watchlistCount} pilot{watchlistCount !== 1 ? "s" : ""} tracked)</span>
+            )}
+          </p>
+          <p className="mt-2 text-[12px] text-ink-muted">View or update your watchlist.</p>
+          <div className="mt-2">
+            <Link href="/battle/watchlist" className={CHIP_LINK_CLASS}>
+              List
+            </Link>
+          </div>
+        </Panel>
+
+        {/* ── Pilot Scanner ── */}
+        <Panel>
+          <SectionHeader level={2} tone="danger" title="Pilot Scanner" />
+          <p className="mt-2 text-[12px] leading-relaxed text-ink-muted">
+            Use the Scanner to search for other pilots using various criteria. Clicking{" "}
+            <span className="font-semibold text-ink">Cached</span> repeats your most recent scan.
+          </p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <Link href="/battle/scanner" className={CHIP_LINK_CLASS}>
+              Scan
+            </Link>
+            <Link href="/battle/scanner?cached=true" className={CHIP_LINK_CLASS}>
+              Cached
+            </Link>
+          </div>
+        </Panel>
+      </div>
 
       {/* ── Recent Battles ── */}
       {logs.length > 0 && (

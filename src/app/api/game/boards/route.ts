@@ -54,7 +54,7 @@ export async function POST(request: Request) {
       body: parsed.data.body.trim(),
       category: parsed.data.category,
     },
-    include: { author: { select: { id: true, name: true } } },
+    include: { author: { select: { id: true, name: true, pilotState: { select: { characterSlug: true } } } } },
   });
 
   return NextResponse.json({ post });
@@ -75,7 +75,7 @@ export async function GET(request: Request) {
     },
     orderBy: { createdAt: "desc" },
     take: 50,
-    include: { author: { select: { id: true, name: true } } },
+    include: { author: { select: { id: true, name: true, pilotState: { select: { characterSlug: true } } } } },
   });
 
   // Now behind a session check, so it must not sit in a shared cache.

@@ -37,7 +37,7 @@ export async function POST(request: Request) {
         authorId: auth.userId,
         body: parsed.data.body.trim(),
       },
-      include: { author: { select: { id: true, name: true } } },
+      include: { author: { select: { id: true, name: true, pilotState: { select: { characterSlug: true } } } } },
     });
   } catch (error) {
     // The message never posted, so don't charge the cooldown for it.

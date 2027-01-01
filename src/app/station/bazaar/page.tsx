@@ -1,4 +1,5 @@
 import { authOptions } from "@/auth";
+import { PilotAvatar } from "@/components/game/pilot/pilot-art";
 import { TopBar } from "@/components/layout/top-bar";
 import { getOrCreatePilotState } from "@/lib/game-state";
 import { itemTierLabel } from "@/lib/item-labels";
@@ -34,7 +35,7 @@ export default async function BazaarPage() {
   const recentItems = await prisma.inventoryItem.findMany({
     orderBy: { createdAt: "desc" },
     take: 12,
-    include: { pilot: { select: { callsign: true } } },
+    include: { pilot: { select: { callsign: true, characterSlug: true } } },
   });
 
   return (
@@ -96,14 +97,17 @@ export default async function BazaarPage() {
                 {recentItems.map((item) => (
                   <div
                     key={item.id}
-                    className="rounded border border-slate-800/60 bg-slate-900/30 px-3 py-2"
+                    className="flex items-center gap-2 rounded border border-slate-800/60 bg-slate-900/30 px-3 py-2"
                   >
-                    <p className={`text-[11px] font-medium ${TIER_COLORS[item.tier]}`}>
-                      {TYPE_ICONS[item.type]} {item.name}
-                    </p>
-                    <p className="text-[10px] text-slate-500">
-                      {itemTierLabel(item)} · held by {item.pilot.callsign}
-                    </p>
+                    <PilotAvatar slug={item.pilot.characterSlug} size={36} />
+                    <div className="min-w-0">
+                      <p className={`text-[11px] font-medium ${TIER_COLORS[item.tier]}`}>
+                        {TYPE_ICONS[item.type]} {item.name}
+                      </p>
+                      <p className="text-[10px] text-slate-500">
+                        {itemTierLabel(item)} · held by {item.pilot.callsign}
+                      </p>
+                    </div>
                   </div>
                 ))}
               </div>

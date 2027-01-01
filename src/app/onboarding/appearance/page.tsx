@@ -23,7 +23,7 @@ export default async function AppearanceOnboardingPage() {
     <main className="relative min-h-screen overflow-hidden bg-black px-4 py-8">
       <div
         className="absolute inset-0 -z-20 bg-cover bg-center"
-        style={{ backgroundImage: "url('/bureau21-welcome.webp')" }}
+        style={{ backgroundImage: "url('/landing/station-arrival.webp')" }}
       />
       <div className="absolute inset-0 -z-10 bg-slate-950/80" />
 
@@ -31,7 +31,7 @@ export default async function AppearanceOnboardingPage() {
         <p className="text-[11px] uppercase tracking-[0.2em] text-cyan-300">Initial Loading Sequence</p>
         <h1 className="font-display text-3xl text-slate-100 sm:text-4xl">Create Your Pilot</h1>
         <p className="max-w-2xl text-sm text-slate-300">
-          {askCallsign ? "Set your pilot name and gender, then choose an alien model." : "Set your gender, then choose an alien model."} Your first selection is free. Future appearance updates cost 100 credits.
+          {askCallsign ? "Choose an alien model, then set your pilot name and gender." : "Choose an alien model, then set your gender."} Your first selection is free. Future appearance updates cost 100 credits.
         </p>
 
         <AppearanceSelector

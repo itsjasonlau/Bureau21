@@ -74,7 +74,7 @@ export default async function BattlePage({
 
           <BattleHub
             initialLogs={recentLogs.map((l) => ({ id: l.id, opponentName: l.opponentName, result: l.result, xpGained: l.xpGained, creditsGained: l.creditsGained, roundsCount: l.roundsCount, createdAt: l.createdAt.toISOString() }))}
-            pilotLevel={pilot.level}
+            you={{ callsign: pilot.callsign, slug: pilot.characterSlug }}
             watchlistCount={watchlistCount}
             initialTarget={params.target ?? ""}
           />

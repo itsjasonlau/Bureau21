@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PilotAvatar } from "@/components/game/pilot/pilot-art";
 import { actionButtonClass } from "@/components/ui/action-button";
 import { SEASON } from "@/lib/fleet/config";
 import type { StandingBoard, StandingKey, StandingRow } from "@/lib/fleet/types";
@@ -40,7 +41,7 @@ function Row({ row, format }: { row: StandingRow; format: BoardText["format"] })
   const isLeader = row.place === 1;
   return (
     <li
-      className={`grid grid-cols-[3rem_minmax(0,1fr)_auto] items-center gap-x-2 border-b border-edge px-2 sm:grid-cols-[4.5rem_minmax(0,1fr)_auto] sm:px-4 ${
+      className={`grid grid-cols-[1.75rem_minmax(0,1fr)_auto] items-center gap-x-2 border-b border-edge px-2 sm:grid-cols-[4.5rem_minmax(0,1fr)_auto] sm:px-4 ${
         row.isYou ? "bg-accent/10" : ""
       } ${isLeader ? "min-h-[64px]" : "min-h-[48px]"}`}
     >
@@ -49,6 +50,7 @@ function Row({ row, format }: { row: StandingRow; format: BoardText["format"] })
         {row.place}
       </span>
       <span className="flex min-w-0 items-center gap-2">
+        <PilotAvatar slug={row.characterSlug} size={isLeader ? 52 : 40} className="max-sm:!h-9 max-sm:!w-9" />
         <Link
           href={`/pilot/${row.userId}`}
           className={`inline-flex min-h-[44px] min-w-0 items-center font-semibold text-ink underline decoration-edge-strong underline-offset-4 hover:text-accent hover:decoration-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent ${

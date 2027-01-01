@@ -3,6 +3,7 @@ import { AppearanceSelector } from "@/components/game/appearance-selector";
 import { TopBar } from "@/components/layout/top-bar";
 import { getOrCreatePilotState } from "@/lib/game-state";
 import { prisma } from "@/lib/prisma";
+import { getStarterCharacter } from "@/lib/starter-characters";
 import { getServerSession } from "next-auth";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -59,7 +60,7 @@ export default async function AccountPage() {
                     </span>
                   ),
                 },
-                { label: "Character", value: pilot.characterSlug },
+                { label: "Character", value: getStarterCharacter(pilot.characterSlug).name },
                 { label: "Member for", value: `${accountAgeDays} day${accountAgeDays !== 1 ? "s" : ""}` },
                 {
                   label: "Wallet",

@@ -1,10 +1,10 @@
 "use client";
 
 import { ConfirmDialog } from "@/components/game/fleet/fleet-dialog";
-import { StarterCharacterPortrait } from "@/components/game/starter-character-portrait";
-import { getStarterCharacter, starterCharacters, type StarterCharacter } from "@/lib/starter-characters";
+import { PilotPicker } from "@/components/game/pilot/pilot-picker";
+import { getStarterCharacter } from "@/lib/starter-characters";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 
 const CHANGE_COST = 100;
 
@@ -29,13 +29,12 @@ export function AppearanceSelector({
   askCallsign = false,
 }: AppearanceSelectorProps) {
   const router = useRouter();
-  const [selectedSlug, setSelectedSlug] = useState(currentSlug);
+  const [selectedSlug, setSelectedSlug] = useState(getStarterCharacter(currentSlug).slug);
   const [credits, setCredits] = useState(initialCredits);
   const [selections, setSelections] = useState(initialSelections);
   const [loading, setLoading] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [inspecting, setInspecting] = useState<StarterCharacter | null>(null);
   const [callsign, setCallsign] = useState(initialCallsign);
   const [confirming, setConfirming] = useState(false);
   const [gender, setGender] = useState<Gender>("unspecified");
@@ -107,12 +106,20 @@ export function AppearanceSelector({
 
   return (
     <div className="space-y-4">
+      <PilotPicker
+        label="Alien model"
+        selectedSlug={selectedSlug}
+        currentSlug={setupMode ? undefined : currentSlug}
+        onSelect={setSelectedSlug}
+        eager={setupMode}
+      />
+
       {/* ── Pilot Identity (setup mode only) ── */}
       {setupMode && (
-        <div className="grid gap-4 sm:grid-cols-2 rounded-md border border-slate-800 bg-slate-900/40 p-4">
+        <div className="grid gap-4 sm:grid-cols-2 rounded-panel border border-edge bg-surface-raised p-4">
           {askCallsign ? (
             <label className="block">
-              <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-400">Pilot Name</span>
+              <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-ink-muted">Pilot Name</span>
               <input
                 type="text"
                 value={callsign}
@@ -120,33 +127,33 @@ export function AppearanceSelector({
                 placeholder="Make up a pilot name"
                 aria-describedby="callsign-hint"
                 maxLength={24}
-                className="mt-1.5 w-full rounded-lg border border-slate-700/80 bg-black/40 px-4 py-3 text-base sm:text-sm text-slate-100 outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70 transition placeholder:text-slate-500 focus:border-cyan-500 focus:shadow-[0_0_12px_rgba(34,211,238,0.1)]"
+                className="mt-1.5 w-full rounded-lg border border-edge-strong bg-surface-sunken px-4 py-3 text-base sm:text-sm text-ink outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70 transition placeholder:text-ink-faint focus:border-cyan-500 focus:shadow-[0_0_12px_rgba(34,211,238,0.1)]"
               />
-              <p id="callsign-hint" className="mt-1 text-[12px] text-slate-300">
+              <p id="callsign-hint" className="mt-1 text-[12px] text-ink-muted">
                 Every player can see this. Do not use your real name.
               </p>
-              <p className="mt-1 text-[10px] text-slate-400">{callsign.length}/24 characters</p>
+              <p className="mt-1 text-[10px] text-ink-muted">{callsign.length}/24 characters</p>
             </label>
           ) : (
             <div>
-              <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-400">Pilot Name</p>
-              <p className="mt-1.5 break-words text-lg font-semibold text-slate-100">{initialCallsign}</p>
-              <p className="mt-1 text-[11px] text-slate-400">You can change it later in Settings.</p>
+              <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-ink-muted">Pilot Name</p>
+              <p className="mt-1.5 break-words text-lg font-semibold text-ink">{initialCallsign}</p>
+              <p className="mt-1 text-[11px] text-ink-muted">You can change it later in Settings.</p>
             </div>
           )}
 
           <fieldset>
-            <legend className="text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-400">Gender</legend>
+            <legend className="text-[10px] font-semibold uppercase tracking-[0.2em] text-ink-muted">Gender</legend>
             <div className="mt-1.5 grid grid-cols-2 gap-2">
               {(["male", "female", "non-binary", "unspecified"] as Gender[]).map((g) => (
                 <button
                   key={g}
                   type="button"
                   onClick={() => setGender(g)}
-                  className={`rounded-lg border px-3 py-2.5 text-xs capitalize transition ${
+                  className={`rounded-lg border min-h-[44px] px-3 py-2.5 text-[13px] capitalize transition ${
                     gender === g
-                      ? "border-cyan-500 bg-cyan-500/15 text-cyan-200 shadow-[0_0_10px_rgba(34,211,238,0.1)]"
-                      : "border-slate-700 bg-black/30 text-slate-400 hover:border-slate-500 hover:text-slate-300"
+                      ? "border-accent bg-accent/15 font-semibold text-ink"
+                      : "border-edge-strong bg-surface-sunken text-ink-muted hover:border-accent hover:text-ink"
                   }`}
                 >
                   {g === "non-binary" ? "Non-Binary" : g === "unspecified" ? "Prefer not to say" : g}
@@ -157,67 +164,21 @@ export function AppearanceSelector({
         </div>
       )}
 
-      <div className="rounded-md border border-slate-800 bg-slate-900/40 p-3 text-[11px] text-slate-300">
-        <p className="uppercase tracking-[0.15em] text-slate-500">Appearance Change Policy</p>
+      <div className="rounded-panel border border-edge bg-surface-raised p-3 text-[11px] text-ink-muted">
+        <p className="uppercase tracking-[0.15em] text-ink-faint">Appearance Change Policy</p>
         <p className="mt-1">
-          First model lock-in is <span className="text-emerald-400">free</span>. Every change after that costs
-          <span className="text-amber-300"> {CHANGE_COST} credits</span>.
+          First model lock-in is <span className="text-success">free</span>. Every change after that costs
+          <span className="text-warning"> {CHANGE_COST} credits</span>.
         </p>
-        <p className="mt-1 text-slate-400">Current credits: <span className="text-cyan-300">{credits}</span></p>
+        <p className="mt-1 text-ink-muted">Current credits: <span className="text-accent">{credits}</span></p>
       </div>
 
-      <div className="grid gap-4 grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 justify-items-center">
-        {starterCharacters.map((character) => {
-          const selected = selectedSlug === character.slug;
-          return (
-            <div key={character.slug} className="relative w-full">
-              <button
-                type="button"
-                onClick={() => setSelectedSlug(character.slug)}
-                className={`flex h-full w-full flex-col items-center rounded-xl border-2 p-4 text-center transition ${
-                  selected
-                    ? "border-cyan-400 bg-cyan-400/10 shadow-lg shadow-cyan-500/20"
-                    : "border-slate-800 bg-[#0c1118] hover:border-slate-600"
-                }`}
-              >
-                <div className="mb-3 flex justify-center">
-                  <StarterCharacterPortrait slug={character.slug} size="sm" />
-                </div>
-                <p className="text-base font-bold text-slate-200">{character.name}</p>
-                <p className="text-[11px] uppercase tracking-[0.15em] text-slate-500">{character.title}</p>
-                {character.difference && (
-                  <p
-                    className="mt-auto pt-1.5 text-[10px] font-semibold uppercase tracking-[0.12em]"
-                    style={{ color: character.glow }}
-                  >
-                    {character.difference.label}
-                  </p>
-                )}
-              </button>
-              {/* Info button */}
-              <button
-                type="button"
-                onClick={(e) => { e.stopPropagation(); setInspecting(character); }}
-                className="absolute right-2 top-2 flex h-6 w-6 items-center justify-center rounded-full border border-slate-700 bg-slate-900/80 text-[11px] font-bold text-slate-400 transition hover:border-cyan-500 hover:text-cyan-300"
-                title="View details"
-                aria-label={`View details of ${character.name}`}
-              >
-                ?
-              </button>
-            </div>
-          );
-        })}
-      </div>
-
-      {/* ── Stats overlay ── */}
-      {inspecting && <CharacterStatsOverlay character={inspecting} onClose={() => setInspecting(null)} />}
-
-      <div className="flex flex-wrap items-center gap-3 rounded-md border border-slate-800 bg-[#0a0d11] p-3">
+      <div className="flex flex-wrap items-center gap-3 rounded-panel border border-edge bg-surface-raised p-3">
         <button
           type="button"
           onClick={currentCost > 0 ? () => setConfirming(true) : saveAppearance}
           disabled={loading || (!setupMode && !hasChanged) || !canAfford}
-          className="rounded-md border border-cyan-700 bg-cyan-900/30 px-4 py-2 text-xs uppercase tracking-[0.15em] text-cyan-200 transition hover:bg-cyan-900/50 disabled:cursor-not-allowed disabled:opacity-50"
+          className="min-h-[44px] rounded-control bg-accent px-5 py-2 text-sm font-semibold text-accent-ink transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {loading
             ? "Saving..."
@@ -229,11 +190,11 @@ export function AppearanceSelector({
         </button>
 
         {!canAfford && currentCost > 0 ? (
-          <p className="text-xs text-red-400">Not enough credits for this change.</p>
+          <p className="text-xs text-danger">Not enough credits for this change.</p>
         ) : null}
 
-        {notice ? <p role="status" className="text-xs text-emerald-400">{notice}</p> : null}
-        {error && !confirming ? <p role="alert" className="text-xs text-red-400">{error}</p> : null}
+        {notice ? <p role="status" className="text-xs text-success">{notice}</p> : null}
+        {error && !confirming ? <p role="alert" className="text-xs text-danger">{error}</p> : null}
       </div>
 
       {confirming && (
@@ -254,94 +215,6 @@ export function AppearanceSelector({
           </p>
         </ConfirmDialog>
       )}
-    </div>
-  );
-}
-
-/* ─── Stats Overlay ─── */
-
-function CharacterStatsOverlay({
-  character,
-  onClose,
-}: {
-  character: StarterCharacter;
-  onClose: () => void;
-}) {
-  const panelRef = useRef<HTMLDivElement>(null);
-
-  // Close on Escape
-  useEffect(() => {
-    function handleKey(e: KeyboardEvent) {
-      if (e.key === "Escape") onClose();
-    }
-    window.addEventListener("keydown", handleKey);
-    return () => window.removeEventListener("keydown", handleKey);
-  }, [onClose]);
-
-  const { difference, glow } = character;
-
-  return (
-    <div
-      role="presentation"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm"
-      onClick={(e) => {
-        if (panelRef.current && !panelRef.current.contains(e.target as Node)) onClose();
-      }}
-    >
-      <div
-        ref={panelRef}
-        role="dialog"
-        aria-modal="true"
-        aria-label={`${character.name} details`}
-        className="relative mx-4 w-full max-w-md overflow-hidden rounded-2xl border border-slate-700 bg-[#0a0e14] shadow-2xl"
-        style={{ boxShadow: `0 0 80px ${glow}22, 0 0 30px ${glow}11` }}
-      >
-        {/* Top glow strip */}
-        <div className="h-1" style={{ background: `linear-gradient(90deg, transparent, ${glow}, transparent)` }} />
-
-        {/* Close button */}
-        <button
-          type="button"
-          onClick={onClose}
-          className="absolute right-3 top-3 flex h-7 w-7 items-center justify-center rounded-full border border-slate-700 bg-slate-900/80 text-sm text-slate-400 transition hover:border-red-500 hover:text-red-300"
-        >
-          ✕
-        </button>
-
-        <div className="p-6">
-          {/* Character portrait */}
-          <div className="mb-4 flex justify-center">
-            <div
-              className="rounded-xl border border-slate-800 bg-slate-900/50 p-3"
-              style={{ boxShadow: `0 0 40px ${glow}18` }}
-            >
-              <StarterCharacterPortrait slug={character.slug} size="md" />
-            </div>
-          </div>
-
-          {/* Name & Title */}
-          <div className="mb-4 text-center">
-            <h3 className="font-display text-2xl font-bold uppercase text-slate-100">
-              {character.name}
-            </h3>
-            <p className="mt-0.5 text-xs uppercase tracking-[0.2em] text-slate-500">
-              {character.title}
-            </p>
-            <p className="mt-2 text-sm leading-relaxed text-slate-400">
-              {character.summary}
-            </p>
-          </div>
-
-          {difference && (
-            <div className="rounded-xl border p-4" style={{ borderColor: `${glow}40`, background: `${glow}08` }}>
-              <h4 className="font-display text-base font-bold" style={{ color: glow }}>
-                {difference.label}
-              </h4>
-              <p className="mt-1 text-sm leading-relaxed text-slate-300">{difference.detail}</p>
-            </div>
-          )}
-        </div>
-      </div>
     </div>
   );
 }

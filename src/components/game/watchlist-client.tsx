@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { PilotAvatar } from "@/components/game/pilot/pilot-art";
 
 interface WatchlistEntry {
   id: string;
@@ -142,11 +143,16 @@ export function WatchlistClient({ initialEntries }: Props) {
                 <tr key={entry.id} className="border-b border-slate-800/40 hover:bg-slate-900/30">
                   <td className="px-3 py-2 text-slate-500 font-mono">{entry.targetPilot.id.slice(-6).toUpperCase()}</td>
                   <td className="px-3 py-2">
-                    <Link href={`/pilot/${entry.targetPilot.userId}`} className="text-cyan-400 hover:text-cyan-300 font-semibold">
-                      {entry.targetPilot.callsign}
-                    </Link>
-                    <span className="ml-2 text-slate-400">Lv {entry.targetPilot.level}</span>
-                    <span className="ml-1 text-slate-400">{entry.targetPilot.gender === "male" ? "♂" : entry.targetPilot.gender === "female" ? "♀" : ""}</span>
+                    <span className="flex items-center gap-2">
+                      <PilotAvatar slug={entry.targetPilot.characterSlug} />
+                      <span className="min-w-[7rem]">
+                        <Link href={`/pilot/${entry.targetPilot.userId}`} className="text-cyan-400 hover:text-cyan-300 font-semibold [overflow-wrap:anywhere]">
+                          {entry.targetPilot.callsign}
+                        </Link>
+                        <span className="ml-2 text-slate-400">Lv {entry.targetPilot.level}</span>
+                        <span className="ml-1 text-slate-400">{entry.targetPilot.gender === "male" ? "♂" : entry.targetPilot.gender === "female" ? "♀" : ""}</span>
+                      </span>
+                    </span>
                   </td>
                   <td className="px-3 py-2 text-center">
                     <button

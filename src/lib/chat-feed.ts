@@ -7,7 +7,7 @@ const messageSelect = {
   id: true,
   body: true,
   createdAt: true,
-  author: { select: { id: true, name: true } },
+  author: { select: { id: true, name: true, pilotState: { select: { characterSlug: true } } } },
 } as const;
 
 const NEWEST_FIRST = [{ createdAt: "desc" as const }, { id: "desc" as const }];
