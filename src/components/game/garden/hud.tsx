@@ -65,7 +65,7 @@ export function Hud({ state, credits, stored, now, hasSound, onSound, onBeds, on
         )}
       </div>
       {/* A new player sees no menu, but the keyboard can still reach every bed. */}
-      {isPlain && <button type="button" {...HOME_FOCUS} onClick={onBeds} className="pointer-events-auto sr-only focus:not-sr-only focus:!flex focus:h-11 focus:items-center focus:rounded-full focus:bg-[#ffd27a] focus:px-4 focus:text-sm focus:font-bold focus:text-[#3a2a06]">List of all beds</button>}
+      {isPlain && <button type="button" {...HOME_FOCUS} onClick={onBeds} className="pointer-events-auto sr-only focus-visible:not-sr-only focus-visible:!flex focus-visible:h-11 focus-visible:items-center focus-visible:rounded-full focus-visible:bg-[#ffd27a] focus-visible:px-4 focus-visible:text-sm focus-visible:font-bold focus-visible:text-[#3a2a06]">List of all beds</button>}
       {!isPlain && (
         <div className="flex flex-col gap-1.5 md:flex-row md:gap-2">
           {hasSunlit && <p className={`${CHIP} hidden sm:flex`} title={`Changes in ${formatWait(getSeasonTimeRemaining(state.seasonEpoch, now))}`}>{season.name}<span className="font-normal text-[#bcd6cb]">{formatWait(getSeasonTimeRemaining(state.seasonEpoch, now))}</span></p>}

@@ -1,11 +1,10 @@
 /**
  * Decides what to send next. The server allows 30 actions a minute, and a
- * sweep over a big garden is more than that, so picks or plantings that cover
- * a whole dome go out as the one "whole dome" action the server already has.
+ * sweep over a big garden is more than that, so picks or plantings in one dome
+ * go out together as one action that names the beds.
  */
 import type { HydroponicsAction } from "@/lib/hydroponics/server-actions";
 import type { HydroponicsGameState } from "@/lib/hydroponics/types";
-import { isRipe } from "./growth";
 import { findPlot, type PendingAction } from "./predict";
 
 export interface Batch { request: HydroponicsAction; ids: number[] }
@@ -13,12 +12,8 @@ export interface Batch { request: HydroponicsAction; ids: number[] }
 const single = (p: PendingAction): Batch => ({ request: p.action, ids: [p.id] });
 const MIN_BATCH = 2;
 
-function sameSet(wanted: readonly string[], have: ReadonlySet<string>): boolean {
-  return wanted.length === have.size && wanted.every((id) => have.has(id));
-}
-
 /** `pending` is in tap order; only the unbroken run at its head can be joined, so order is kept. */
-export function nextBatch(confirmed: HydroponicsGameState, pending: readonly PendingAction[], now: number): Batch | null {
+export function nextBatch(confirmed: HydroponicsGameState, pending: readonly PendingAction[]): Batch | null {
   const first = pending[0];
   if (!first) return null;
   const { action } = first;
@@ -38,17 +33,10 @@ export function nextBatch(confirmed: HydroponicsGameState, pending: readonly Pen
   const chosen = new Set(run.map((r) => r.plotId));
   if (chosen.size < MIN_BATCH) return single(first);
   const ids = run.map((r) => r.id);
-
-  if (action.action === "harvest") {
-    const ripe = property.plots.filter((p) => isRipe(p, now)).map((p) => p.id);
-    return sameSet(ripe, chosen) ? { request: { action: "harvestAll", propertyId: property.id }, ids } : single(first);
-  }
-  // The server copies the first crop it finds in the dome, so that has to be the one chosen.
-  const copied = property.plots.find((p) => p.cropId)?.cropId;
-  const empty = property.plots.filter((p) => !p.cropId).map((p) => p.id);
-  return copied === action.cropId && sameSet(empty, chosen)
-    ? { request: { action: "replantAll", propertyId: property.id }, ids }
-    : single(first);
+  const plotIds = [...chosen];
+  return action.action === "harvest"
+    ? { request: { action: "harvestAll", propertyId: property.id, plotIds }, ids }
+    : { request: { action: "replantAll", propertyId: property.id, plotIds, cropId: action.cropId }, ids };
 }
 
 /** True when the very same thing is still waiting for its answer. Selling ten and then ten more is two sales, and the store count already shows it. */

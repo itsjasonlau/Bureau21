@@ -43,7 +43,7 @@ export interface Garden {
   closeAway: () => void;
 }
 
-/** A sweep goes out once the finger has stopped finding beds, so a whole dome costs one request instead of thirty. */
+/** A sweep goes out once the finger has stopped finding beds, so a dome costs one request instead of thirty. */
 const SWEEP_SETTLES_MS = 400;
 const pause = (seconds: number) => new Promise<void>((done) => setTimeout(done, seconds * 1000));
 
@@ -122,7 +122,7 @@ export function useGarden(): Garden {
         await pause((SWEEP_SETTLES_MS - quietFor) / 1000);
         continue;
       }
-      const batch = nextBatch(confirmed.current.state, pending.current, Date.now() + offset.current);
+      const batch = nextBatch(confirmed.current.state, pending.current);
       if (!batch) break;
       const drop = () => { pending.current = pending.current.filter((p) => !batch.ids.includes(p.id)); };
       try {

@@ -42,25 +42,39 @@ describe("joining taps into whole dome actions", () => {
   const planted = [0, 1, 2].reduce((s, i) => run(s, plant(i)), createInitialState());
   const later = NOW + 3_600_000;
 
-  test("picking every ripe bed sends one action", () => {
-    expect(nextBatch(planted, queue(pick(2), pick(0), pick(1)), later))
-      .toEqual({ request: { action: "harvestAll", propertyId: "p1" }, ids: [1, 2, 3] });
+  test("picking goes out as one action that names the beds", () => {
+    expect(nextBatch(planted, queue(pick(2), pick(0))))
+      .toEqual({ request: { action: "harvestAll", propertyId: "p1", plotIds: ["p1_2", "p1_0"] }, ids: [1, 2] });
   });
 
-  test("picking only some of them never picks the rest", () => {
-    expect(nextBatch(planted, queue(pick(0), pick(1)), later)).toEqual({ request: pick(0), ids: [1] });
+  test("the server picks only the beds that were named", () => {
+    const after = run(planted, { action: "harvestAll", propertyId: "p1", plotIds: ["p1_0", "p2_1", "nowhere"] }, later);
+    expect(after.properties[0].plots.map((p) => p.cropId)).toEqual([null, FERN, FERN]);
+    expect(after.totalHarvests).toBe(1);
+  });
+
+  test("naming a bed twice picks it once", () => {
+    expect(run(planted, { action: "harvestAll", propertyId: "p1", plotIds: ["p1_0", "p1_0"] }, later).totalHarvests).toBe(1);
   });
 
   test("a different action in between keeps its place in line", () => {
     const sell: HydroponicsAction = { action: "sell", cropId: FERN, tier: 1, amount: 1 };
-    expect(nextBatch(planted, queue(pick(0), sell, pick(1), pick(2)), later)?.ids).toEqual([1]);
+    expect(nextBatch(planted, queue(pick(0), sell, pick(1), pick(2)))?.ids).toEqual([1]);
   });
 
-  test("planting joins only when the server would copy the same crop", () => {
-    const one = run(createInitialState(), plant(0));
-    expect(nextBatch(one, queue(plant(1), plant(2)), NOW)?.request).toEqual({ action: "replantAll", propertyId: "p1" });
-    expect(nextBatch(createInitialState(), queue(plant(0), plant(1), plant(2)), NOW)?.request).toEqual(plant(0));
-    expect(nextBatch(one, queue(plant(1, CROPS[1].id), plant(2, CROPS[1].id)), NOW)?.ids).toEqual([1]);
+  test("planting joins beds that get the same seed, and the first one tapped is the quick one", () => {
+    const batch = nextBatch(createInitialState(), queue(plant(1), plant(0), plant(2, CROPS[1].id)));
+    expect(batch?.ids).toEqual([1, 2]);
+    const after = run(createInitialState(), batch?.request as HydroponicsAction);
+    expect(after.properties[0].plots.map((p) => p.cropId)).toEqual([FERN, FERN, null]);
+    expect(findPlot(after, "p1_1")?.growthMs).toBe(FIRST_PLANTING_MS);
+    expect(findPlot(after, "p1_0")?.growthMs).toBeGreaterThan(FIRST_PLANTING_MS);
+  });
+
+  test("a named planting still needs the seed to be unlocked and paid for", () => {
+    const sow = (cropId: string, credits: number) => applyHydroponicsAction(createInitialState(), credits, { action: "replantAll", propertyId: "p1", plotIds: ["p1_0", "p1_1"], cropId }, NOW);
+    expect(sow(CROPS[CROPS.length - 1].id, 1_000_000).ok).toBe(false);
+    expect(sow(FERN, 0).ok).toBe(false);
   });
 
   test("counts beds the server could not do", () => {

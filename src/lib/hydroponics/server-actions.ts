@@ -22,13 +22,16 @@ import type { EventLogEntry, HydroponicsGameState, PlotState, StaffMember } from
 
 const INT32_MAX = 2_147_483_647;
 const idSchema = z.string().min(1).max(40);
+const MAX_CHOSEN_PLOTS = 60;
+/** Only these plots of the property. Left out, the action covers all of them. */
+const chosenPlotsSchema = z.array(idSchema).min(1).max(MAX_CHOSEN_PLOTS).optional();
 const QUALITY_NAMES = ["", ...QUALITY_TIERS.map((q) => q.name)];
 
 export const hydroponicsActionSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("plant"), plotId: idSchema, cropId: idSchema }).strict(),
   z.object({ action: z.literal("harvest"), plotId: idSchema }).strict(),
-  z.object({ action: z.literal("harvestAll"), propertyId: idSchema }).strict(),
-  z.object({ action: z.literal("replantAll"), propertyId: idSchema }).strict(),
+  z.object({ action: z.literal("harvestAll"), propertyId: idSchema, plotIds: chosenPlotsSchema }).strict(),
+  z.object({ action: z.literal("replantAll"), propertyId: idSchema, plotIds: chosenPlotsSchema, cropId: idSchema.optional() }).strict(),
   z.object({
     action: z.literal("sell"),
     cropId: idSchema,
@@ -144,23 +147,27 @@ function harvest(state: HydroponicsGameState, plotId: string, now: number): Acti
   return harvested ? done(harvested) : fail("Storage is full. Sell some crops first.");
 }
 
-function harvestAll(state: HydroponicsGameState, propertyId: string, now: number): ActionResult {
+/** In the order they were named, because the very first planting is the quick one. Plots elsewhere are left out. */
+const chosenPlots = (plots: PlotState[], plotIds?: readonly string[]) =>
+  plotIds ? plotIds.flatMap((id) => plots.find((p) => p.id === id) ?? []) : plots;
+
+function harvestAll(state: HydroponicsGameState, propertyId: string, now: number, plotIds?: readonly string[]): ActionResult {
   const property = state.properties.find((p) => p.id === propertyId);
   if (!property) return fail("You do not own that property.");
-  const next = property.plots.reduce((acc, plot) => harvestOne(acc, plot.id, now) ?? acc, state);
+  const next = chosenPlots(property.plots, plotIds).reduce((acc, plot) => harvestOne(acc, plot.id, now) ?? acc, state);
   return next === state ? fail("Nothing could be harvested (not ready, or storage is full).") : done(next);
 }
 
-function replantAll(state: HydroponicsGameState, credits: number, propertyId: string, now: number): ActionResult {
+function replantAll(state: HydroponicsGameState, credits: number, propertyId: string, now: number, plotIds?: readonly string[], wanted?: string): ActionResult {
   const property = state.properties.find((p) => p.id === propertyId);
   if (!property) return fail("You do not own that property.");
-  const cropId = property.plots.find((p) => p.cropId)?.cropId;
+  const cropId = wanted ?? property.plots.find((p) => p.cropId)?.cropId;
   if (!cropId) return fail("Plant one plot first so there is a crop to copy.");
 
   let next = state;
   let totalCost = 0;
   let plantedCount = 0;
-  for (const plot of property.plots) {
+  for (const plot of chosenPlots(property.plots, plotIds)) {
     const planted = plot.cropId ? null : plantOne(next, plot.id, cropId, now);
     if (!planted || totalCost + planted.seedCost > credits) continue;
     next = planted.state;
@@ -294,8 +301,8 @@ export function applyHydroponicsAction(
   switch (action.action) {
     case "plant": return plant(state, credits, action.plotId, action.cropId, now);
     case "harvest": return harvest(state, action.plotId, now);
-    case "harvestAll": return harvestAll(state, action.propertyId, now);
-    case "replantAll": return replantAll(state, credits, action.propertyId, now);
+    case "harvestAll": return harvestAll(state, action.propertyId, now, action.plotIds);
+    case "replantAll": return replantAll(state, credits, action.propertyId, now, action.plotIds, action.cropId);
     case "sell": return sell(state, action.cropId, action.tier, action.amount, now);
     case "buyProperty": return purchaseProperty(state, credits, action.propertyId);
     case "hireStaff": return hireStaff(state, credits, action.role, action.skillLevel, now);

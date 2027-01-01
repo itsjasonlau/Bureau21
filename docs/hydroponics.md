@@ -42,6 +42,7 @@ The same save, actions and engine, shown as a place. `/station/hydroponics` stil
 - `src/components/game/garden/`: React panels and labels over the canvas. Everything in the 3D view that can be tapped also has a real button.
 - `src/components/game/garden/world/`: the three.js scene, loaded only on this page. All models are made in code except the pilot (`docs/pilots.md`).
 - The server decides. An action shows at once and is undone with the server's reason if it is refused. On a 429 the queue waits for `Retry-After` and carries on.
+- A sweep over several beds goes out as one `harvestAll` or `replantAll` with `plotIds`, because the API allows 30 actions a minute. Without `plotIds` both actions cover the whole property, as the old page uses them.
 - A player's very first planting grows in one minute (`first-planting.ts`, applied in `server-actions.ts`). It can happen once per save.
 - `growthProgress`, prices and odds are never recalculated in the garden; it calls `engine.ts`.
 - Equipment, staff roles and research that the engine ignores are listed in `effects.ts` and are not sold in the garden. If one starts to work, take it off that list.

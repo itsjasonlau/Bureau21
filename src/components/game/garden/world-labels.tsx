@@ -37,7 +37,7 @@ export function WorldLabels({ state, guide, next, nextCost, nodes, onOpen, onFin
   if (guide === "watch") return null;
   if (guide === "plant" || guide === "pick") {
     // The bed itself is in the picture. This is the same tap for keyboards and screen readers.
-    return <button type="button" onClick={onFirstBed} className={`sr-only focus:not-sr-only focus:!absolute focus:bottom-24 focus:left-1/2 focus:z-20 focus:min-h-11 focus:-translate-x-1/2 focus:rounded-full focus:bg-[#ffd27a] focus:px-5 focus:font-bold focus:text-[#3a2a06]`}>{guide === "plant" ? "Plant the glowing bed" : "Pick the ripe plant"}</button>;
+    return <button type="button" onClick={onFirstBed} className={`sr-only focus-visible:not-sr-only focus-visible:!absolute focus-visible:bottom-24 focus-visible:left-1/2 focus-visible:z-20 focus-visible:min-h-11 focus-visible:-translate-x-1/2 focus-visible:rounded-full focus-visible:bg-[#ffd27a] focus-visible:px-5 focus-visible:font-bold focus-visible:text-[#3a2a06]`}>{guide === "plant" ? "Plant the glowing bed" : "Pick the ripe plant"}</button>;
   }
   const home = guide === "sell" ? HOME.slice(0, 1) : HOME;
   const name = PROPERTIES.find((p) => p.id === next?.propertyId)?.name;

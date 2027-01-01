@@ -36,6 +36,8 @@ const SEED = new THREE.Color("#ffd98a");
 const MANY_DOMES = 3;
 const FULL_BEDS_WITHIN = 70;
 /** On a phone the sides of a very wide garden run off the screen, so the domes stay big enough to enjoy. */
+const NARROW = 0.9;
+const PILOT_LEAN = 0.5;
 const NARROWEST_OVERVIEW = 0.72;
 const INTRO_SECONDS = 4.6;
 const INTRO_ROOM = 1.75;
@@ -244,7 +246,10 @@ export class GardenWorld {
     const far = this.rig.framing(home, INTRO_ROOM);
     if (this.domes.size > MANY_DOMES) this.overview(0);
     else this.rig.place(far.x, far.z, far.distance);
-    this.rig.glideTo(near.x, near.z, near.distance, this.calm ? 0 : seconds);
+    // A narrow screen cuts the sides off a dome, so it leans towards the pilot.
+    const lean = this.rig.camera.aspect < NARROW && home.tier > 1 ? PILOT_LEAN : 0;
+    const { x, z } = this.pilot.position;
+    this.rig.glideTo(THREE.MathUtils.lerp(near.x, x, lean), THREE.MathUtils.lerp(near.z, z, lean), near.distance, this.calm ? 0 : seconds);
   }
 
   show(propertyId: string, seconds = 1.1, room = 1): void {
