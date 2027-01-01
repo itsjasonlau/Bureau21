@@ -46,7 +46,7 @@ export function FleetGate({ link, place, children }: FleetGateProps) {
   if (snapshot.phase === "loading") return <LoadingFleet place={place} />;
   if (snapshot.phase === "closed") {
     return (
-      <Notice title={`${place} is not open yet`} message={snapshot.message}>
+      <Notice title={`${place} is not open yet`} message="Check back soon. Your ore and credits are safe.">
         <Link href="/primaris/mining-rig" className={actionButtonClass()}>
           Mine some ore
         </Link>

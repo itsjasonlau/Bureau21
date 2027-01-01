@@ -145,7 +145,7 @@ function RaidBody(props: RaidsProps) {
       <p className="text-[13px] leading-relaxed text-ink-muted">
         Raids need ships in the hangar.{" "}
         <Link href="/station/shipyard" className="inline-flex min-h-[44px] items-center font-semibold text-accent underline underline-offset-4">
-          Build your first ships
+          Build ships
         </Link>
       </p>
     );

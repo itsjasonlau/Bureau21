@@ -43,7 +43,7 @@ export function Garrison({ state, holding, send }: OwnLandProps) {
       )}
       {stationed ? (
         <ActionButton size="sm" className="mt-2" loading={busy} onClick={() => void bringHome(stationed.id)}>
-          Bring garrison home
+          Bring whole garrison home
         </ActionButton>
       ) : null}
       <FormError message={error} />
@@ -119,7 +119,7 @@ export function DefenceHour({ holding, send }: Omit<OwnLandProps, "state">) {
   );
 }
 
-export function AbandonLand({ holding, send }: Omit<OwnLandProps, "state">) {
+export function AbandonLand({ state, holding, send }: OwnLandProps) {
   const [confirming, setConfirming] = useState(false);
   const { busy, error, run, clearError } = useFleetAction(send);
 
@@ -127,6 +127,11 @@ export function AbandonLand({ holding, send }: Omit<OwnLandProps, "state">) {
     if (!(await run("abandon", { holdingKey: holding.key }))) return;
     setConfirming(false);
     toast(`You gave up ${holding.name}`, "info");
+  }
+
+  const attacks = state.incoming.filter((attack) => attack.holdingKey === holding.key);
+  if (attacks.some((attack) => attack.status === "sieging")) {
+    return <p className="text-[13px] text-ink-muted">Under siege. You cannot give up this land until the battle is over.</p>;
   }
 
   return (
@@ -149,7 +154,8 @@ export function AbandonLand({ holding, send }: Omit<OwnLandProps, "state">) {
           onConfirm={() => void abandon()}
           onClose={() => setConfirming(false)}
         >
-          <p>It stops being yours right away. To get it back you would have to win it again.</p>
+          <p>The garrison flies home and pirates move back in at full strength. To get the land back you would have to win it again.</p>
+          {attacks.length > 0 ? <p>An attack is on its way. Giving up now saves the garrison but loses the land.</p> : null}
         </ConfirmDialog>
       ) : null}
     </div>

@@ -13,7 +13,7 @@ function SideBar({ side, label, scale }: { side: SideSummary; label: string; sca
     <div>
       <p className="flex items-baseline justify-between gap-3 text-[13px]">
         <span className="min-w-0 break-words font-semibold text-ink">{label}</span>
-        <span className="shrink-0 font-semibold tabular-nums text-danger">
+        <span className={`shrink-0 font-semibold tabular-nums ${side.tonsLost > 0 ? "text-danger" : "text-ink-muted"}`}>
           {side.tonsLost > 0 ? `Lost ${formatTons(side.tonsLost)}` : "Lost nothing"}
         </span>
       </p>

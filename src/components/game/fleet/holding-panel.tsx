@@ -29,15 +29,15 @@ const KIND_BENEFIT: Record<HoldingKind, string> = {
 
 const DAY_HOURS = (ms: number) => ms / (60 * 60 * 1000);
 
-function LandRules({ needsRaid }: { needsRaid: boolean }) {
+function LandRules({ blockedReason }: { blockedReason: string | null }) {
   return (
-    <Panel padding="lg" className={needsRaid ? "" : "hidden lg:block"}>
+    <Panel padding="lg" className={blockedReason ? "" : "hidden lg:block"}>
       <h2 className="font-display text-sm uppercase tracking-[0.06em]">Pick a place on the map</h2>
       <ol className="mt-4 space-y-3 text-[13px] leading-relaxed text-ink-muted">
-        {needsRaid ? (
+        {blockedReason ? (
           <li>
-            <strong className="block text-ink">First, win a raid</strong>
-            You must win one pirate raid before you can take land. Raids are further down this page.
+            <strong className="block text-ink">Before you take land</strong>
+            {blockedReason}
           </li>
         ) : null}
         <li>
@@ -121,7 +121,7 @@ function OwnSection({ state, holding, send }: { state: FleetState; holding: Hold
       <Garrison state={state} holding={holding} send={send} />
       <LaunchForm state={state} holding={holding} send={send} />
       <DefenceHour holding={holding} send={send} />
-      <AbandonLand holding={holding} send={send} />
+      <AbandonLand state={state} holding={holding} send={send} />
     </div>
   );
 }
@@ -139,7 +139,7 @@ export function HoldingPanel({ state, holding, send }: HoldingPanelProps) {
     if (!isBeside) headingRef.current?.scrollIntoView({ block: "start" });
   }, [key]);
 
-  if (!holding) return <LandRules needsRaid={state.landBlockedReason !== null} />;
+  if (!holding) return <LandRules blockedReason={state.landBlockedReason} />;
 
   const status = holdingStatus(holding, state, nowMs);
   return (

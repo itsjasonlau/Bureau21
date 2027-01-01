@@ -2,14 +2,10 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { FleetCommandResponse, FleetState } from "@/lib/fleet/types";
-import { nextEventAt } from "@/lib/fleet-view/preview";
+import { isNotOpen, POLL_MS, refreshDelay } from "@/lib/fleet-view/refresh";
 import { RequestKeys } from "@/lib/fleet-view/request-keys";
 
-const SETTLE_MARGIN_MS = 800;
-const RETRY_MS = 15_000;
-const MAX_TIMER_MS = 60 * 60 * 1000;
 const FOCUS_GAP_MS = 5_000;
-const NOT_OPEN = 503;
 const OFFLINE_MESSAGE = "No connection to the station. Check your internet and try again.";
 
 /** Commands the server makes safe to repeat with the same requestKey. */
@@ -20,7 +16,7 @@ export type FleetCommand =
 
 export type FleetSnapshot =
   | { phase: "loading" }
-  | { phase: "closed"; message: string }
+  | { phase: "closed" }
   | { phase: "failed"; message: string }
   | { phase: "ready"; state: FleetState; offsetMs: number; refreshError: string | null };
 
@@ -54,24 +50,27 @@ function withState(previous: FleetSnapshot, state: FleetState): FleetSnapshot {
 }
 
 function withFailure(previous: FleetSnapshot, status: number | null, message: string): FleetSnapshot {
-  if (status === NOT_OPEN) return { phase: "closed", message };
+  if (isNotOpen(status, message)) return { phase: "closed" };
   if (previous.phase === "ready") return { ...previous, refreshError: message };
   return { phase: "failed", message };
 }
 
-/** Refetches when the next countdown runs out, and when the player comes back to the tab. */
+/** While the tab is visible: polls, refetches when a countdown runs out and when the player comes back. */
 function useAutoRefresh(snapshot: FleetSnapshot, refresh: () => Promise<void>) {
   const lastRefreshAt = useRef(0);
+  const [round, setRound] = useState(0);
 
   useEffect(() => {
     if (snapshot.phase !== "ready") return;
-    const serverNow = Date.now() + snapshot.offsetMs;
-    const due = nextEventAt(snapshot.state, serverNow);
-    const wait = snapshot.refreshError ? RETRY_MS : due === null ? null : due - serverNow + SETTLE_MARGIN_MS;
-    if (wait === null) return;
-    const timer = setTimeout(() => void refresh(), Math.min(wait, MAX_TIMER_MS));
+    const wait = snapshot.refreshError
+      ? POLL_MS
+      : refreshDelay(snapshot.state, Date.now() + snapshot.offsetMs, Math.random());
+    const timer = setTimeout(() => {
+      if (document.visibilityState === "visible") void refresh();
+      setRound((value) => value + 1);
+    }, wait);
     return () => clearTimeout(timer);
-  }, [snapshot, refresh]);
+  }, [snapshot, refresh, round]);
 
   useEffect(() => {
     const onReturn = () => {
