@@ -15,6 +15,7 @@ interface WorldLabelsProps {
   nextCost: number;
   nodes: LabelNodes;
   onOpen: (panel: Panel) => void;
+  onFindPilot: () => void;
 }
 
 const HOME: readonly { key: string; text: string; panel: Panel }[] = [
@@ -24,10 +25,10 @@ const HOME: readonly { key: string; text: string; panel: Panel }[] = [
   { key: "lab:p1", text: "Lab", panel: { kind: "lab" } },
   { key: "notebook:p1", text: "Notebook", panel: { kind: "notebook" } },
 ];
-const LABEL = "garden-label pointer-events-auto absolute left-0 top-0 min-h-8 whitespace-nowrap rounded-full bg-[#0d2f33]/70 px-3 py-1 text-[13px] font-semibold text-[#f6f1e2] transition-colors hover:bg-[#1e6b52] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#ffd27a]";
+const LABEL = "garden-label pointer-events-auto absolute left-0 top-0 min-h-8 before:absolute before:inset-x-0 before:-inset-y-1.5 before:content-[''] whitespace-nowrap rounded-full bg-[#0d2f33]/70 px-3 py-1 text-[13px] font-semibold text-[#f6f1e2] transition-colors hover:bg-[#1e6b52] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#ffd27a]";
 
 /** Real buttons that sit over the things they open, so keyboards reach everything a finger can. */
-export function WorldLabels({ state, guide, next, nextCost, nodes, onOpen }: WorldLabelsProps) {
+export function WorldLabels({ state, guide, next, nextCost, nodes, onOpen, onFindPilot }: WorldLabelsProps) {
   const keep = (key: string) => (node: HTMLElement | null) => {
     if (node) nodes.set(key, node); else nodes.delete(key);
   };
@@ -49,6 +50,11 @@ export function WorldLabels({ state, guide, next, nextCost, nodes, onOpen }: Wor
         <button ref={keep("next")} type="button" style={{ visibility: "hidden" }} onClick={() => onOpen({ kind: "next" })} className="garden-label pointer-events-auto absolute left-0 top-0 rounded-2xl border border-[#8fe3ff]/60 bg-[#08222e]/85 px-3.5 py-2 text-center text-[#d8f6ff] transition-colors hover:bg-[#10394a] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#ffd27a]">
           <span className="block whitespace-nowrap text-sm font-bold">{name}</span>
           <span className="block text-xs">{money(nextCost)} cr</span>
+        </button>
+      )}
+      {guide === null && (
+        <button ref={keep("pilot")} type="button" style={{ visibility: "hidden" }} onClick={onFindPilot} aria-label="Go to your pilot" className="garden-label pointer-events-auto absolute left-0 top-0 grid h-11 w-11 place-items-center focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#ffd27a]">
+          <span className="relative rounded-full bg-[#7dfff0] px-2.5 py-0.5 text-[13px] font-bold text-[#08323a] after:absolute after:left-1/2 after:top-full after:-translate-x-1/2 after:-translate-y-px after:border-x-[6px] after:border-t-[7px] after:border-x-transparent after:border-t-[#7dfff0] after:content-['']">You</span>
         </button>
       )}
       {guide === null && <button ref={keep("yard")} type="button" style={{ visibility: "hidden" }} onClick={() => onOpen({ kind: "yard" })} className={LABEL}>Shipyard</button>}

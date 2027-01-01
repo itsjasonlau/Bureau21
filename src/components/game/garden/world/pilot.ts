@@ -25,6 +25,8 @@ const GROUND = 0.14;
 const WALK_CLIP_SECONDS = 0.8;
 /** A little larger than life, so the player can find themselves on a phone. */
 const PILOT_SCALE = 1.5;
+const GROWS_FROM = 46;
+const MOST_GROWN = 1.9;
 /** Materials of the cracks, the heart and the lit gear. */
 const GLOWING = /^(skin|glow|gear)-/;
 export type ClipName = "idle" | "walk" | "plant" | "water" | "harvest" | "cheer";
@@ -165,6 +167,14 @@ export class Pilot {
     this.group.scale.setScalar(PILOT_SCALE);
     this.group.position.set(start.x, GROUND, start.z);
     this.group.rotation.y = this.heading;
+  }
+
+  /** Top of the head. */
+  get height(): number { return 1.9 * this.group.scale.y; }
+
+  /** Grows a little as the camera pulls back, like a piece on a board. */
+  sizeFor(distance: number): void {
+    this.group.scale.setScalar(PILOT_SCALE * THREE.MathUtils.clamp(distance / GROWS_FROM, 1, MOST_GROWN));
   }
 
   startAt(at: Stand): void {

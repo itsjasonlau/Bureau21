@@ -166,7 +166,7 @@ export function GardenGame({ pilot, isDecorPreview }: { pilot: string; isDecorPr
           {stage.isReady && (
             <WorldLabels
               state={view.state} guide={guide} next={next} nextCost={PROPERTIES.find((p) => p.id === next?.propertyId)?.cost ?? 0} nodes={stage.labels}
-              onOpen={open}
+              onOpen={open} onFindPilot={stage.findPilot}
             />
           )}
           {lookPlot?.cropId && !isRipe(lookPlot, now) && <BedBubble plot={lookPlot} now={now} nodes={stage.labels} />}

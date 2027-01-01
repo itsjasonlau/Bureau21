@@ -247,6 +247,12 @@ export class GardenWorld {
     this.rig.glideTo(f.x, f.z, f.distance, this.calm ? 0 : seconds);
   }
 
+  /** Goes to the pilot, close enough to see them work. */
+  findPilot(seconds: number): void {
+    const { x, z } = this.pilot.position;
+    this.rig.glideTo(x, z, Math.min(this.rig.distance, this.rig.framing(DOMES[0]).distance), this.calm ? 0 : seconds);
+  }
+
   /** Brings an object into view while keeping its dome on screen. */
   visit(id: Landmark["id"], seconds: number): void {
     const mark = this.landmarks.find((l) => l.id === id);
@@ -288,6 +294,7 @@ export class GardenWorld {
     this.rig.update(dt);
     const wasBusy = this.pilot.busy;
     this.pilot.update(dt);
+    this.pilot.sizeFor(this.rig.distance * Math.min(1, this.rig.camera.aspect + 0.25));
     if (!this.calm) this.robots.update(dt, this.time);
     this.sparks.update(dt);
     this.fill.update(dt);

@@ -45,7 +45,7 @@ const THEMES: readonly Theme[] = [
   { ground: DEEP, plates: VAULT, leaves: [0.85, 1, 1.25], piece: grand.dish, reach: 2.6, sign: ["DEEP RANGE", "We heard you the first time"] },
   { ground: ["#4d8f45", "#9fca58", "#ffcf6a"], plates: STONE, leaves: [1.05, 1.02, 0.78], piece: grand.temple, reach: 3.1, sign: ["TEMPLE", "Built before paperwork"] },
   { ground: ["#2f9a72", "#6fe08a", "#b8ff9a"], plates: WHITE, leaves: [0.9, 1.1, 0.95], piece: grand.farmTower, reach: 2.4, under: humble.building, sign: ["60 FLOORS", "Lift is out of order"] },
-  { ground: ["#1f8a7a", "#58d8a0", "#ff9ad0"], plates: BUREAU, leaves: [0.9, 1.08, 1.2], piece: grand.worldTree, reach: 3.2, sign: ["THIS PLACE", "does not exist. Form 0"] },
+  { ground: ["#1f8a7a", "#58d8a0", "#ff9ad0"], plates: BUREAU, leaves: [0.9, 1.08, 1.2], piece: grand.worldTree, reach: 3.2, sign: ["THIS PLACE", "officially does not exist"] },
 ];
 
 export function themeFor(tier: number): Theme {

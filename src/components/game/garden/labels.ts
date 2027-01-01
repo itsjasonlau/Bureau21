@@ -8,6 +8,11 @@ const EDGE = 0.02;
 const TOP_ROW = 0.12;
 /** How far under the shipyard its name hangs. */
 const YARD_DROP = 0.085;
+/** Where the pilot pin stops at the sides, top and bottom of the screen. */
+const PIN_X = [0.08, 0.92] as const;
+const PIN_Y = [0.17, 0.94] as const;
+const PIN_FROM = 44;
+const clamp = (v: number, [low, high]: readonly [number, number]) => Math.min(high, Math.max(low, v));
 const PEEK = 0.08;
 
 export type LabelNodes = Map<string, HTMLElement>;
@@ -32,6 +37,13 @@ export function placeLabels(world: GardenWorld, nodes: LabelNodes): void {
   if (next && dome) {
     const at = world.project(dome, 6.4);
     put(next, at.x, Math.max(at.y, 0.15), at.inFront && at.y > -0.05);
+  }
+  const pilot = nodes.get("pilot");
+  if (pilot) {
+    // Close by, the ring is enough. Further out, or off the screen, a pin shows the way.
+    const at = world.project(world.pilot.position, world.pilot.height);
+    const isOff = at.x < EDGE || at.x > 1 - EDGE || at.y < TOP_ROW || at.y > 1 - EDGE;
+    put(pilot, clamp(at.x, PIN_X), clamp(at.y, PIN_Y), isOff || far > PIN_FROM);
   }
   const yard = nodes.get("yard");
   if (yard) {

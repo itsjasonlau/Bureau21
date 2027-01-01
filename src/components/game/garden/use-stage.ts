@@ -86,11 +86,17 @@ export function useStage(input: StageInput) {
     stage.wake();
   }, [stage]);
 
+  const findPilot = useCallback(() => {
+    if (!stage) return;
+    stage.world.findPilot(OVERVIEW_S);
+    stage.wake();
+  }, [stage]);
+
   const visit = useCallback((id: LandmarkId) => {
     if (!stage) return;
     stage.world.visit(id, VISIT_S);
     stage.wake();
   }, [stage]);
 
-  return { canvas, stage, isReady, hasFailed, labels, pictures: stage?.pictures ?? {}, setInviting, overview, visit };
+  return { canvas, stage, isReady, hasFailed, labels, pictures: stage?.pictures ?? {}, setInviting, overview, visit, findPilot };
 }
