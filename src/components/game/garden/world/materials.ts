@@ -14,6 +14,8 @@ interface MaterialOptions {
   /** Powered down: cold, blue and dark. */
   cold?: boolean;
   doubleSided?: boolean;
+  /** Many plants joined into one model. They sway by where they stand, so they do not all move as one. */
+  packed?: boolean;
 }
 
 const VERTEX_HEAD = /* glsl */ `
@@ -36,6 +38,9 @@ float gGlow = 1.0;
 vBright = 1.0;
 #ifdef GARDEN_INSTANCED
 gPhase = iState.x; gGlow = iState.y; vBright = iState.z;
+#endif
+#ifdef GARDEN_PACKED
+gPhase = position.x * 0.9 + position.z * 0.7;
 #endif
 float gust = sin(uTime * 1.3 + gPhase) + 0.45 * sin(uTime * 2.9 + gPhase * 1.7 + position.y * 2.0);
 transformed.x += gust * aGlowSway.y * uWind;
@@ -68,12 +73,12 @@ diffuseColor.rgb *= vBright;
 #endif
 `;
 
-export function createMaterial({ instanced = false, cold = false, doubleSided = false }: MaterialOptions = {}): THREE.MeshLambertMaterial {
+export function createMaterial({ instanced = false, cold = false, doubleSided = false, packed = false }: MaterialOptions = {}): THREE.MeshLambertMaterial {
   const material = new THREE.MeshLambertMaterial({
     vertexColors: true,
     side: doubleSided ? THREE.DoubleSide : THREE.FrontSide,
   });
-  material.defines = { ...(instanced ? { GARDEN_INSTANCED: "" } : {}), ...(cold ? { GARDEN_COLD: "" } : {}) };
+  material.defines = { ...(instanced ? { GARDEN_INSTANCED: "" } : {}), ...(cold ? { GARDEN_COLD: "" } : {}), ...(packed ? { GARDEN_PACKED: "" } : {}) };
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uTime = shared.uTime;
     shader.uniforms.uWind = shared.uWind;
@@ -82,7 +87,7 @@ export function createMaterial({ instanced = false, cold = false, doubleSided = 
       .replace("#include <project_vertex>", VERTEX_VIEW);
     shader.fragmentShader = FRAGMENT_HEAD + shader.fragmentShader.replace("#include <emissivemap_fragment>", FRAGMENT_GLOW);
   };
-  material.customProgramCacheKey = () => `garden-${instanced}-${cold}`;
+  material.customProgramCacheKey = () => `garden-${instanced}-${cold}-${packed}`;
   return material;
 }
 

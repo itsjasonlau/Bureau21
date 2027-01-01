@@ -2,6 +2,7 @@
 import type { HydroponicsGameState } from "@/lib/hydroponics/types";
 import { isRipe } from "@/lib/garden/growth";
 import type { Point } from "@/lib/garden/layout";
+import { QUALITY, nextQuality, startingQuality } from "@/lib/garden/quality";
 import type { BedVisual } from "./beds";
 import type { LandmarkId } from "./landmarks";
 import { cropPictures } from "./thumbs";
@@ -11,8 +12,10 @@ const IDLE_FRAME_MS = 33;
 const LINGER_MS = 1200;
 const MAX_STEP_S = 0.05;
 const TAP_SLOP = 9;
-const SLOW_FRAME_MS = 24;
 const SAMPLE_FRAMES = 45;
+/** The first judgement is quicker, so a slow phone is helped before the player starts to move around. */
+const FIRST_SAMPLE_FRAMES = 16;
+const QUALITY_KEY = "garden-quality";
 const WHEEL_ZOOM = 0.0011;
 const BED_HEIGHTS = [0.5, 1.15] as const;
 
@@ -43,7 +46,9 @@ export class GardenStage {
   private timer: ReturnType<typeof setTimeout> | undefined;
   private last = 0;
   private awakeUntil = 0;
-  private ratio: number;
+  private readonly bestRatio: number;
+  private quality = 0;
+  private hasJudged = false;
   private samples: number[] = [];
   private isStopped = false;
   private calm = false;
@@ -53,12 +58,13 @@ export class GardenStage {
 
   constructor(private readonly canvas: HTMLCanvasElement, private readonly events: StageEvents, options: { calm: boolean; pilot: string }) {
     const phone = window.matchMedia("(pointer: coarse)").matches;
-    this.ratio = Math.min(window.devicePixelRatio || 1, phone ? 1.6 : 2);
+    this.bestRatio = Math.min(window.devicePixelRatio || 1, phone ? 1.6 : 2);
     this.world = new GardenWorld(canvas, { ...events, onFrame: () => events.onFrame(this.world) }, { lowPower: phone, pilot: options.pilot });
     this.calm = options.calm;
     this.world.setCalm(options.calm);
     this.pictures = cropPictures(this.world.renderer);
-    this.resize();
+    // One step better than it ended last time, in case that visit was slow for another reason.
+    this.setQuality(Math.max(0, startingQuality(window.localStorage.getItem(QUALITY_KEY)) - 1));
     const observer = new ResizeObserver(() => { this.resize(); this.wake(); });
     observer.observe(canvas);
     this.cleanup.push(() => observer.disconnect());
@@ -102,26 +108,33 @@ export class GardenStage {
     if (next !== null) this.timer = setTimeout(() => this.wake(300), Math.max(50, next - this.world.now));
   }
 
-  /** Lowers the resolution when frames run late. It never goes back up, to avoid flicker. */
+  /** Lowers the picture quality when frames run late. It never goes back up, to avoid flicker. */
   private measure(gap: number): void {
     this.frameTimes.push(gap);
     if (this.frameTimes.length > 600) this.frameTimes.shift();
     this.samples.push(gap);
-    if (this.samples.length < SAMPLE_FRAMES) return;
-    const middle = [...this.samples].sort((a, b) => a - b)[SAMPLE_FRAMES >> 1];
+    if (this.samples.length < (this.hasJudged ? SAMPLE_FRAMES : FIRST_SAMPLE_FRAMES)) return;
+    this.hasJudged = true;
+    const next = nextQuality(this.quality, this.samples);
     this.samples = [];
-    if (middle > SLOW_FRAME_MS && this.ratio > 1) {
-      this.ratio = Math.max(1, this.ratio - 0.3);
-      this.resize();
-    }
+    if (next === this.quality) return;
+    this.setQuality(next);
+    window.localStorage.setItem(QUALITY_KEY, String(next));
   }
 
-  get pixelRatio(): number { return this.ratio; }
+  setQuality(level: number): void {
+    this.quality = level;
+    this.world.setQuality(level);
+    this.resize();
+  }
+
+  get level(): number { return this.quality; }
+  get pixelRatio(): number { return Math.min(this.bestRatio, QUALITY[this.quality].ratio); }
 
   private resize(): void {
     const box = this.canvas.getBoundingClientRect();
     this.box = { left: box.left, top: box.top, width: Math.max(1, box.width), height: Math.max(1, box.height) };
-    this.world.resize(this.box.width, this.box.height, this.ratio);
+    this.world.resize(this.box.width, this.box.height, this.pixelRatio);
   }
 
   // ── Fingers ──

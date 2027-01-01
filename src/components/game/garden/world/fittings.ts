@@ -80,23 +80,23 @@ export function fittingsGeometry(dome: DomeSpot, equipment: Readonly<Record<stri
 }
 
 /** Faint pink light falling from each bar to the soil. */
-export function lampLight(dome: DomeSpot, level: number): THREE.Mesh {
-  const sheets = dome.beds.map((b) => {
+export function lampLight(dome: DomeSpot, level: number): THREE.BufferGeometry {
+  return merge(dome.beds.map((b) => {
     const sheet = new THREE.CylinderGeometry(0.9, 1.7, 2.0, 4, 1, true).rotateY(Math.PI / 4).translate(0, 1.45, 0);
     const at = sheet.attributes.position;
     // The top edge starts at the bar behind the bed and spreads over the soil.
     for (let i = 0; i < at.count; i++) if (at.getY(i) > 1.4) at.setXYZ(i, Math.sign(at.getX(i)) * LAMP_LENGTH * 0.5, LAMP_HEIGHT - 0.06, -BED_SIZE / 2 + 0.16 + Math.sign(at.getZ(i)) * 0.07);
-    return finish(sheet.translate(b.x - dome.x, 0, b.z - dome.z), { color: "#ff8fd0", glow: (_x, y) => (y - 0.45) / 2.1 });
-  });
-  const material = new THREE.ShaderMaterial({
+    return finish(sheet.translate(b.x - dome.x, 0, b.z - dome.z), { color: "#ff8fd0", glow: (_x, y) => (y - 0.45) / 2.1, sway: 0.07 + level * 0.03 });
+  }));
+}
+
+/** One material for all of it. The second number of `aGlowSway` is how strong the light is. */
+export function lampMaterial(): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
-    uniforms: { uLevel: { value: 0.07 + level * 0.03 } },
-    vertexShader: "attribute vec2 aGlowSway; varying float vFade; void main(){ vFade = aGlowSway.x; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }",
-    fragmentShader: "varying float vFade; uniform float uLevel; void main(){ gl_FragColor = vec4(1.0,0.42,0.75, vFade*vFade*uLevel); }",
+    vertexShader: "attribute vec2 aGlowSway; varying vec2 vFade; void main(){ vFade = aGlowSway; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }",
+    fragmentShader: "varying vec2 vFade; void main(){ gl_FragColor = vec4(1.0,0.42,0.75, vFade.x*vFade.x*vFade.y); }",
   });
-  const mesh = new THREE.Mesh(merge(sheets), material);
-  mesh.renderOrder = 4;
-  return mesh;
 }
 
 /** Water thrown in arcs, worked out on the graphics chip so it costs nothing to run. */

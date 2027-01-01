@@ -53,6 +53,13 @@ export function merge(parts: readonly THREE.BufferGeometry[]): THREE.BufferGeome
   return merged;
 }
 
+/** Sends only the part of a batch that is in use. */
+export function send(attribute: THREE.BufferAttribute, used: number): void {
+  attribute.clearUpdateRanges();
+  attribute.addUpdateRange(0, used * attribute.itemSize);
+  attribute.needsUpdate = true;
+}
+
 export interface Pose { at?: [number, number, number]; turn?: [number, number, number]; scale?: number | [number, number, number] }
 
 export function pose(geo: THREE.BufferGeometry, { at = [0, 0, 0], turn = [0, 0, 0], scale = 1 }: Pose): THREE.BufferGeometry {

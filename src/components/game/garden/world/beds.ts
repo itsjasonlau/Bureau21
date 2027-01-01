@@ -4,9 +4,12 @@ import { CROPS } from "@/lib/hydroponics/config";
 import { growthProgress, stageOf, withinStage, type GrowthStage } from "@/lib/garden/growth";
 import { BED_SIZE, domeFor } from "@/lib/garden/layout";
 import type { HydroponicsGameState, PlotState } from "@/lib/hydroponics/types";
-import { block, box, cylinder, finish, merge, noise, pose, rng } from "./geo";
+import { block, box, cylinder, finish, merge, noise, pose, rng, send } from "./geo";
 import { createMaterial, glowTexture } from "./materials";
 import { cropLook, plantGeometry } from "./plants";
+import type { Packed } from "./pack";
+import { Settled } from "./settled";
+import { simplify } from "./simplify";
 
 const MAX_BEDS = 200;
 /** One large plant and smaller ones in the corners, so a ripe bed is full to its edges. */
@@ -17,6 +20,11 @@ const POOL_SIZE = 6.6;
 const PLANT_WIDTH = 1.22;
 const PLANT_HEIGHT = 1.42;
 const FAR_GROWTH = 0.5;
+/** How coarse the light models are, for plants and for the beds they stand in. */
+const CELLS = { near: [0.09, 0.3], far: [0.17, 0.4] } as const;
+/** A plant that stands still keeps one size and one glow until its next stage. */
+const SETTLED_SIZE = 0.92;
+const WHITE = [1, 1, 1] as const;
 const SOIL_TOP = 0.5;
 const POP_SECONDS = 0.55;
 
@@ -32,6 +40,9 @@ export interface BedVisual {
   popAge: number;
   stage: GrowthStage;
 }
+
+/** "full", or light models for a slow device: drawn dome by dome when near, all in one from far away. */
+export type PlantDetail = "full" | "near" | "far";
 
 interface Batch { mesh: THREE.InstancedMesh; state: THREE.InstancedBufferAttribute }
 
@@ -106,6 +117,8 @@ export class Beds {
   private readonly batches = new Map<string, Batch>();
   private readonly still = createMaterial({ instanced: true });
   private readonly living = createMaterial({ instanced: true, doubleSided: true });
+  private readonly settled = new Settled();
+  private readonly light = new Map<string, THREE.BufferGeometry>();
   private readonly glow = glowTexture();
   private readonly halos: THREE.Points<THREE.BufferGeometry, THREE.PointsMaterial>;
   private readonly shades: THREE.InstancedMesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
@@ -132,7 +145,7 @@ export class Beds {
     this.rings.renderOrder = 2;
     this.shades = this.softPatch({ color: "#0c2a1c", opacity: 0.85 });
     this.pools = this.softPatch({ color: "#ffffff", opacity: 0.75, blending: THREE.AdditiveBlending });
-    this.group.add(this.halos, this.rings, this.shades, this.pools);
+    this.group.add(this.halos, this.rings, this.shades, this.pools, this.settled.group);
   }
 
   /** Round soft patches on the ground: dark ones settle the beds, bright ones are light from ripe plants. */
@@ -206,9 +219,49 @@ export class Beds {
     batch.state.setXYZW(i, state[0], state[1], state[2], 0);
   }
 
+  private lightModel(key: string, source: () => THREE.BufferGeometry, cell: number): THREE.BufferGeometry {
+    const ready = this.light.get(key) ?? simplify(source(), cell);
+    this.light.set(key, ready);
+    return ready;
+  }
+
+  /** Hands a bed and its plant over to the joined model. */
+  private settle({ plot, x, z, phase, stage }: BedVisual, detail: "near" | "far", near: number): void {
+    const [plantCell, bedCell] = CELLS[detail];
+    const lamp = plot.plotType === "indoor";
+    const at = { x, z, tint: WHITE };
+    const items: Packed[] = [{ ...at, geo: this.lightModel(`${lamp}:${detail}`, () => bedGeometry(lamp), bedCell), y: 0, turn: 0, wide: 1, tall: 1, glow: 1 }];
+    const { cropId } = plot;
+    if (cropId) {
+      const size = SETTLED_SIZE * (1 + (1 - near) * FAR_GROWTH);
+      const geo = this.lightModel(`${cropId}:${stage}:${detail}`, () => plantGeometry(cropId, stage), plantCell);
+      items.push({ ...at, geo, y: SOIL_TOP, turn: (phase * 0.37) % 0.9 - 0.4, wide: size * PLANT_WIDTH, tall: size * PLANT_HEIGHT, glow: stage === 3 ? 0.95 : 0.35 });
+    }
+    this.settled.add(detail === "far" ? "all" : plot.propertyId, `${detail}${plot.id}${cropId ?? ""}${stage}`, items);
+  }
+
+  /** A large plant with smaller ones in the corners, which fill in as the camera comes closer. */
+  private drawPlant({ plot: { cropId }, x, z, phase, stage, popAge }: BedVisual, progress: number, pulse: number, hover: number, near: number): void {
+    if (!cropId) return;
+    const pop = spring(popAge);
+    const size = (0.82 + withinStage(progress) * 0.18) * (stage === 3 ? 1.06 : 1);
+    const squash = 1 + (1 - pop) * 0.5;
+    const batch = this.batch(`${cropId}:${stage}`, () => plantGeometry(cropId, stage), this.living, true);
+    // From far away one larger plant stands in for the whole clump.
+    const far = 1 + (1 - near) * FAR_GROWTH;
+    const [wide, tall] = [size * pop * squash * PLANT_WIDTH * far, size * pop * PLANT_HEIGHT * far];
+    const turn = (phase * 0.37) % 0.9 - 0.4;
+    this.add(batch, x, SOIL_TOP, z, [wide, tall, wide], turn, [phase, pulse, hover]);
+    if (stage === 0 || near === 0) return;
+    COMPANIONS.forEach(([dx, dz, share], i) => {
+      const s = share * near;
+      this.add(batch, x + dx, SOIL_TOP, z + dz, [wide * s, tall * s, wide * s], turn + 1.9 * (i + 1), [phase + i * 1.3, pulse, hover * 0.94]);
+    });
+  }
+
   /** `near` runs from 0 to 1 and fills in the smaller plants as the camera comes closer.
    *  True while something is still springing or a stage just changed, so the caller keeps drawing. */
-  update(now: number, dt: number, time: number, near: number, isVisible: (propertyId: string) => boolean): { busy: boolean; grew: BedVisual[] } {
+  update(now: number, dt: number, time: number, near: number, detail: PlantDetail, isVisible: (propertyId: string) => boolean): { busy: boolean; grew: BedVisual[] } {
     this.batches.forEach((b) => { b.mesh.count = 0; });
     const grew: BedVisual[] = [];
     let busy = false;
@@ -229,14 +282,18 @@ export class Beds {
         if (!bed.waiting) grew.push(bed);
       }
       bed.popAge += bed.waiting ? 0 : dt;
+      const isActive = bed.waiting || bed.popAge < POP_SECONDS || this.hovered === plot.id || this.inviting.has(plot.id);
+      const isSettled = detail !== "full" && !isActive;
+      // The joined model of the whole garden keeps every bed, so moving around never rebuilds it.
+      if (isSettled && (detail === "far" || isVisible(plot.propertyId))) this.settle(bed, detail, near);
       if (!isVisible(plot.propertyId)) continue;
       this.shades.setMatrixAt(shades++, this.matrix.makeScale(SHADE_SIZE, 1, SHADE_SIZE).setPosition(bed.x + 0.16, 0.17, bed.z + 0.1));
       const lamp = plot.plotType === "indoor";
       const invited = this.inviting.has(plot.id) || bed.waiting;
       const beat = invited ? 0.5 + Math.sin(time * 3.4) * 0.5 : 0;
       const hover = (this.hovered === plot.id ? 1.16 : 1) + (invited ? 0.3 + beat * 0.35 : 0);
-      this.add(this.batch(lamp ? "lamp" : "sun", () => bedGeometry(lamp), this.still, true), bed.x, 0, bed.z, [1, 1, 1], 0, [0, 1, hover]);
-      if (bed.soil > 0) {
+      if (!isSettled) this.add(this.batch(lamp ? "lamp" : "sun", () => bedGeometry(lamp), this.still, true), bed.x, 0, bed.z, [1, 1, 1], 0, [0, 1, hover]);
+      if (bed.soil > 0 && detail === "full") {
         const s = 0.9 + bed.soil * 0.1;
         this.add(this.batch("mulch", mulchGeometry, this.still, false), bed.x, 0, bed.z, [1, s, 1], bed.phase > 3 ? Math.PI : 0, [0, 0.3 + bed.soil * 0.35, 1]);
       }
@@ -252,23 +309,9 @@ export class Beds {
       if (!plot.cropId || bed.waiting) continue;
 
       if (bed.popAge < POP_SECONDS) busy = true;
-      const pop = spring(bed.popAge);
-      const size = (0.82 + withinStage(progress) * 0.18) * (stage === 3 ? 1.06 : 1);
-      const squash = 1 + (1 - pop) * 0.5;
       const ripe = stage === 3;
       const pulse = ripe ? 0.95 + Math.sin(time * 2.2 + bed.phase) * 0.35 : 0.35;
-      const batch = this.batch(`${plot.cropId}:${stage}`, () => plantGeometry(plot.cropId ?? "", stage), this.living, true);
-      // From far away one larger plant stands in for the whole clump.
-      const far = 1 + (1 - near) * FAR_GROWTH;
-      const [wide, tall] = [size * pop * squash * PLANT_WIDTH * far, size * pop * PLANT_HEIGHT * far];
-      const turn = (bed.phase * 0.37) % 0.9 - 0.4;
-      this.add(batch, bed.x, SOIL_TOP, bed.z, [wide, tall, wide], turn, [bed.phase, pulse, hover]);
-      if (stage > 0 && near > 0) {
-        COMPANIONS.forEach(([dx, dz, share], i) => {
-          const s = share * near;
-          this.add(batch, bed.x + dx, SOIL_TOP, bed.z + dz, [wide * s, tall * s, wide * s], turn + 1.9 * (i + 1), [bed.phase + i * 1.3, pulse, hover * 0.94]);
-        });
-      }
+      if (!isSettled) this.drawPlant(bed, progress, pulse, hover, near);
       if (ripe) {
         const look = cropLook(plot.cropId);
         haloAt.setXYZ(halos, bed.x, SOIL_TOP + look.heart, bed.z);
@@ -281,21 +324,22 @@ export class Beds {
     for (const { mesh, state } of this.batches.values()) {
       mesh.visible = mesh.count > 0;
       if (!mesh.visible) continue;
-      mesh.instanceMatrix.needsUpdate = true;
-      state.needsUpdate = true;
+      send(mesh.instanceMatrix, mesh.count);
+      send(state, mesh.count);
     }
     this.halos.geometry.setDrawRange(0, halos);
-    haloAt.needsUpdate = true;
-    haloColor.needsUpdate = true;
+    if (halos > 0) { send(haloAt, halos); send(haloColor, halos); }
     for (const [mesh, count] of [[this.shades, shades], [this.pools, pools]] as const) {
       mesh.count = count;
       mesh.visible = count > 0;
-      mesh.instanceMatrix.needsUpdate = true;
-      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+      if (count === 0) continue;
+      send(mesh.instanceMatrix, count);
+      if (mesh.instanceColor) send(mesh.instanceColor, count);
     }
     this.rings.count = rings;
     this.rings.visible = rings > 0;
-    this.rings.instanceMatrix.needsUpdate = true;
+    if (rings > 0) send(this.rings.instanceMatrix, rings);
+    if (this.settled.show()) busy = true;
     return { busy, grew };
   }
 
@@ -318,6 +362,8 @@ export class Beds {
     this.rings.geometry.dispose();
     this.rings.material.dispose();
     this.rings.dispose();
+    this.light.forEach((g) => g.dispose());
+    this.settled.dispose();
     this.still.dispose();
     this.living.dispose();
     this.glow.dispose();

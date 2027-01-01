@@ -7,26 +7,26 @@ import * as THREE from "three";
 import { getCurrentSeason, getInventoryCap, inventoryTotal } from "@/lib/hydroponics/engine";
 import type { HydroponicsGameState, PlotState } from "@/lib/hydroponics/types";
 import { isRipe, nextStageChange } from "@/lib/garden/growth";
-import { DOMES, domeFor, gardenBounds, nextDome, type DomeSpot, type Point } from "@/lib/garden/layout";
+import { DOMES, PAD_RADIUS, domeFor, gardenBounds, nextDome, type DomeSpot, type Point } from "@/lib/garden/layout";
 import { standFor } from "@/lib/garden/path";
 import { Backdrop } from "./backdrop";
 import { Beds, type BedVisual } from "./beds";
 import { DomeView } from "./domes";
-import { disposeGreenery } from "./greenery";
-import { MARKET, disposeLandmarks, type Landmark } from "./landmarks";
+import { Detail } from "./detail";
+import { disposeModels } from "./models";
+import { MARKET, type Landmark } from "./landmarks";
 import { createMaterial, shared } from "./materials";
 import { Outside } from "./outside";
 import { Pilot } from "./pilot";
-import { cropLook, disposePlants } from "./plants";
+import { cropLook } from "./plants";
 import { Rig } from "./rig";
 import { Robots } from "./robots";
-import { disposeGlass } from "./glass";
 import { Signs } from "./signs";
 import { Sparks } from "./sparks";
 import { StoreFill } from "./store-fill";
 import { bridgeBetween, padGeometry, shuttleGeometry } from "./structure";
 import { Sun } from "./sun";
-import { PAD_RADIUS } from "@/lib/garden/layout";
+import { Together } from "./together";
 
 const FRESH_PLANTING_MS = 6_000;
 const MAX_PIECES = 9;
@@ -75,11 +75,18 @@ export class GardenWorld {
   private readonly pixels = { value: 900 };
   private readonly solid = createMaterial();
   private readonly cold = createMaterial({ cold: true });
+  private readonly far = createMaterial({ doubleSided: true, packed: true });
+  private bedTime = 0;
   private readonly domes = new Map<string, DomeView>();
   private readonly signs = new Signs();
+  private readonly together = new Together({ signs: this.signs.material, alive: this.far, cold: this.cold });
+  private readonly detail = new Detail(this.together);
+  private views: readonly DomeView[] = [];
   private readonly fill = new StoreFill();
   private readonly pad: THREE.Group;
   private readonly frustum = new THREE.Frustum();
+  private spots: readonly DomeSpot[] = [];
+  private marks: readonly Landmark[] = [MARKET];
   private state: HydroponicsGameState | null = null;
   private clockOffset = 0;
   private stageChangeAt: number | null = null;
@@ -98,7 +105,9 @@ export class GardenWorld {
     this.pilot.onDrop = ({ kind, at, push }) => this.sparks.drip(at, push, kind === "water" ? WATER : SEED, kind === "water" ? 0.1 : 0.13);
     this.pilot.onBeam = (from, to) => [from, to].forEach((at) => this.sparks.burst(at.setY(1.2), ["#7dfff0", "#ffffff"], 26, 2.4, 0.1));
     this.pad = this.buildPad();
-    this.scene.add(this.pad, this.beds.group, this.robots.group, this.pilot.group, this.sparks.group, this.fill.group);
+    // three.js works out every place in the garden again each frame, unless the things at the top are marked as fixed.
+    for (const fixed of [this.scene, this.beds.group, this.robots.group, this.pad]) fixed.matrixAutoUpdate = false;
+    this.scene.add(this.pad, this.together.group, this.beds.group, this.robots.group, this.pilot.group, this.sparks.group, this.fill.group);
   }
 
   private buildPad(): THREE.Group {
@@ -127,14 +136,16 @@ export class GardenWorld {
   refreshShadows(): void { this.sun.refresh(); }
 
   /** Every dome on screen, owned first, then the next one for sale. */
-  shownDomes(): DomeSpot[] {
-    return [...this.domes.values()].map((d) => d.dome);
-  }
+  shownDomes(): readonly DomeSpot[] { return this.spots; }
 
   isForSale(propertyId: string): boolean { return this.domes.get(propertyId)?.mode === "cold"; }
 
-  get landmarks(): Landmark[] {
-    return [MARKET, ...[...this.domes.values()].flatMap((d) => d.landmarks)];
+  get landmarks(): readonly Landmark[] { return this.marks; }
+
+  /** Picture quality, 0 is the best. See `lib/garden/quality.ts`. */
+  setQuality(level: number): void {
+    this.detail.level = level;
+    this.sun.every = this.detail.every;
   }
 
   sync(state: HydroponicsGameState, clockOffset: number): void {
@@ -171,14 +182,18 @@ export class GardenWorld {
     }
     for (const [id, mode] of wanted) {
       if (!this.domes.has(id)) {
-        const view = new DomeView(domeFor(id), mode, { solid: this.solid, cold: this.cold }, this.pixels, this.signs);
+        const view = new DomeView(domeFor(id), mode, { solid: this.solid, cold: this.cold, far: this.far }, this.pixels, this.signs);
         if (!first && mode === "alive" && !this.calm) view.startWaking();
         this.domes.set(id, view);
         this.scene.add(view.group);
       }
       this.domes.get(id)?.setSeason(season);
     }
+    this.views = [...this.domes.values()];
+    this.spots = this.views.map((d) => d.dome);
+    this.marks = [MARKET, ...this.views.flatMap((d) => d.landmarks)];
     for (const p of state.properties) this.domes.get(p.id)?.setEquipment(p.equipment);
+    this.together.sync(this.views);
     const store = this.landmarks.find((l) => l.id === "store");
     if (store) this.fill.place(store);
     this.rig.setBounds(gardenBounds(this.shownDomes()));
@@ -291,7 +306,7 @@ export class GardenWorld {
 
   /** True when the picture is changing in a way that deserves every frame. */
   get lively(): boolean {
-    return this.rig.moving || this.pilot.busy || this.sparks.busy || [...this.domes.values()].some((d) => d.waking);
+    return this.rig.moving || this.pilot.busy || this.sparks.busy || this.views.some((d) => d.waking);
   }
 
   get nextChangeAt(): number | null { return this.stageChangeAt; }
@@ -308,19 +323,34 @@ export class GardenWorld {
     if (!this.calm) this.robots.update(dt, this.time);
     this.sparks.update(dt);
     this.fill.update(dt);
-    this.domes.forEach((d) => d.update(dt));
+    if (this.views.some((d) => d.waking)) {
+      this.views.forEach((d) => d.update(dt));
+      this.together.flash(this.views);
+    }
     this.frustum.setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(this.rig.camera.projectionMatrix, this.rig.camera.matrixWorldInverse));
-    const { busy, grew } = this.beds.update(now, dt, this.time, this.closeness(), (id) => this.isVisible(id));
-    grew.forEach((bed) => this.celebrateGrowth(bed));
-    if (busy || grew.length > 0 || (wasBusy && !this.pilot.busy) || [...this.domes.values()].some((d) => d.waking)) this.sun.refresh();
+    if (this.detail.update(this.views, this.span, this.rig, this.rig.moving)) this.sun.refresh();
+    this.pilot.simplify(this.detail.isPlain, this.detail.isFar);
+    this.bedTime += dt;
+    if (this.detail.isDue()) {
+      const near = this.detail.isSparse ? 0 : this.closeness();
+      const { busy, grew } = this.beds.update(now, this.bedTime, this.time, near, this.detail.plants, (id) => this.isVisible(id));
+      this.bedTime = 0;
+      grew.forEach((bed) => this.celebrateGrowth(bed));
+      if (busy || grew.length > 0) this.sun.refresh();
+    }
+    if ((wasBusy && !this.pilot.busy) || this.views.some((d) => d.waking)) this.sun.refresh();
     this.sun.follow(this.rig.x, this.rig.z, this.rig.distance, this.rig.camera.aspect);
+    this.sun.settle();
     this.render();
     this.events.onFrame();
   }
 
+  /** Camera distance, shortened for a narrow picture, which shows less. */
+  private get span(): number { return this.rig.distance * Math.min(1, this.rig.camera.aspect); }
+
   /** 1 near the ground, falling to 0 when the whole garden is in view. */
   private closeness(): number {
-    return 1 - THREE.MathUtils.smoothstep(this.rig.distance * Math.min(1, this.rig.camera.aspect), FULL_BEDS_WITHIN, FULL_BEDS_WITHIN * 1.35);
+    return 1 - THREE.MathUtils.smoothstep(this.span, FULL_BEDS_WITHIN, FULL_BEDS_WITHIN * 1.35);
   }
 
   private isVisible(propertyId: string): boolean {
@@ -360,11 +390,8 @@ export class GardenWorld {
   dispose(): void {
     this.domes.forEach((d) => d.dispose());
     this.pad.traverse((o) => { if (o instanceof THREE.Mesh) o.geometry.dispose(); });
-    for (const part of [this.beds, this.robots, this.sparks, this.pilot, this.outside, this.backdrop, this.fill, this.signs, this.sun, this.solid, this.cold]) part.dispose();
-    disposePlants();
-    disposeGreenery();
-    disposeLandmarks();
-    disposeGlass();
+    for (const part of [this.beds, this.robots, this.sparks, this.pilot, this.outside, this.backdrop, this.fill, this.signs, this.together, this.sun, this.solid, this.cold, this.far]) part.dispose();
+    disposeModels();
     this.renderer.dispose();
   }
 }

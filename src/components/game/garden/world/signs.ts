@@ -58,12 +58,10 @@ function wrap(c: CanvasRenderingContext2D, text: string, width: number): string[
 }
 
 export class Signs {
-  private material: THREE.MeshBasicMaterial | null = null;
-  private readonly made: THREE.BufferGeometry[] = [];
+  readonly material = new THREE.MeshBasicMaterial({ map: paint(), color: "#f2e9da" });
 
-  /** A post and board facing the camera. `solid` paints everything but the words. */
-  build(tier: number, solid: THREE.Material): THREE.Group {
-    this.material ??= new THREE.MeshBasicMaterial({ map: paint(), color: "#f2e9da" });
+  /** A board facing the camera: the words, and the post and frame. */
+  build(tier: number): { face: THREE.BufferGeometry; post: THREE.BufferGeometry } {
     const i = tier - 1;
     const face = new THREE.PlaneGeometry(SIGN_W, SIGN_H);
     const uv = face.attributes.uv;
@@ -73,18 +71,11 @@ export class Signs {
       ...[-0.62, 0.62].map((x) => cylinder(0.055, 0.065, TOP, { color: "#6f7f88" }, 6).translate(x, TOP / 2, -0.03)),
       box(SIGN_W + 0.12, SIGN_H + 0.12, 0.08, { color: "#c9c1ae" }).rotateX(TILT).translate(0, TOP, 0),
     ]);
-    this.made.push(face, post);
-    const group = new THREE.Group();
-    const stand = new THREE.Mesh(post, solid);
-    stand.castShadow = true;
-    group.add(stand, new THREE.Mesh(face, this.material));
-    group.rotation.y = CAMERA_YAW;
-    return group;
+    return { face: face.rotateY(CAMERA_YAW), post: post.rotateY(CAMERA_YAW) };
   }
 
   dispose(): void {
-    this.made.forEach((g) => g.dispose());
-    this.material?.map?.dispose();
-    this.material?.dispose();
+    this.material.map?.dispose();
+    this.material.dispose();
   }
 }

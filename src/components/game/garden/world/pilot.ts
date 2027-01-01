@@ -4,12 +4,12 @@
  */
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { defaultStarterCharacter, starterCharacters } from "@/lib/starter-characters";
 import type { Point } from "@/lib/garden/layout";
 import { routeLength, standFor, walkRoute, walkSpeed, type Stand } from "@/lib/garden/path";
 import { ball, block, box, cylinder, finish, merge } from "./geo";
 import { createMaterial, shared } from "./materials";
 import { MeshoptPlain } from "./meshopt";
+import { PilotLook, addRimLight, choosePilot } from "./pilot-look";
 
 const MODEL_URL = "/game/world/pilots/pilot.glb";
 const PLANT_SECONDS = 1.35;
@@ -34,7 +34,7 @@ export type ClipName = "idle" | "walk" | "plant" | "water" | "harvest" | "cheer"
 export interface Job { plotId: string; clip: ClipName; onDone: () => void }
 interface Active { job: Job; route: Point[]; speed: number; work: number }
 
-interface Body { root: THREE.Object3D; play: (clip: ClipName, seconds?: number) => void; update: (dt: number) => void; find: (part: string) => THREE.Object3D | undefined; dispose: () => void }
+interface Body { root: THREE.Object3D; play: (clip: ClipName, seconds?: number) => void; update: (dt: number) => void; setLook?: (isPlain: boolean, isFar: boolean) => void; find: (part: string) => THREE.Object3D | undefined; dispose: () => void }
 
 function standIn(): Body {
   const material = createMaterial();
@@ -76,28 +76,8 @@ function standIn(): Body {
   };
 }
 
-/** A cool edge of light, so a dark suit still stands out from dark leaves. */
-function addRimLight(material: THREE.Material): void {
-  material.onBeforeCompile = (shader) => {
-    shader.fragmentShader = shader.fragmentShader.replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
-      float edge = pow(1.0 - abs(dot(normalize(vNormal), normalize(vViewPosition))), 3.0);
-      totalEmissiveRadiance += vec3(0.45, 1.0, 0.94) * edge * 0.4 + diffuseColor.rgb * 0.5;`);
-  };
-  material.customProgramCacheKey = () => "pilot-rim";
-}
-
-/** Shows the player's own pilot out of the seven in the file. */
-function choosePilot(scene: THREE.Object3D, slug: string): void {
-  const wanted = scene.getObjectByName(slug) ? slug : defaultStarterCharacter;
-  for (const c of starterCharacters) {
-    const version = scene.getObjectByName(c.slug);
-    if (version) version.visible = c.slug === wanted;
-  }
-  const vest = scene.getObjectByName("wear-trainee-vest");
-  if (vest) vest.visible = false;
-}
-
 function animated(scene: THREE.Object3D, clips: THREE.AnimationClip[]): Body {
+  const look = new PilotLook(scene);
   const mixer = new THREE.AnimationMixer(scene);
   const actions = new Map(clips.map((c) => [c.name, mixer.clipAction(c)]));
   scene.traverse((o) => {
@@ -113,6 +93,7 @@ function animated(scene: THREE.Object3D, clips: THREE.AnimationClip[]): Body {
   });
   const update = (dt: number) => {
     mixer.update(dt);
+    look.hideTucked();
     const beat = 1 + 0.15 * shared.uWind.value * Math.sin(shared.uTime.value * 2.2);
     lights.forEach((base, m) => { m.emissiveIntensity = base * beat; });
   };
@@ -130,6 +111,7 @@ function animated(scene: THREE.Object3D, clips: THREE.AnimationClip[]): Body {
   play("idle");
   const dispose = () => {
     mixer.stopAllAction();
+    look.dispose();
     scene.traverse((o) => {
       if (!(o instanceof THREE.Mesh)) return;
       o.geometry.dispose();
@@ -139,7 +121,7 @@ function animated(scene: THREE.Object3D, clips: THREE.AnimationClip[]): Body {
       }
     });
   };
-  return { root: scene, play, update, find: (part) => scene.getObjectByName(part), dispose };
+  return { root: scene, play, update, setLook: (isPlain, isFar) => look.set(isPlain, isFar), find: (part) => scene.getObjectByName(part), dispose };
 }
 
 /** What leaves the pilot's hands while working. */
@@ -211,6 +193,9 @@ export class Pilot {
   sizeFor(distance: number): void {
     this.group.scale.setScalar(PILOT_SCALE * THREE.MathUtils.clamp(distance / GROWS_FROM, 1, MOST_GROWN));
   }
+
+  /** For slow devices: a cheaper suit, and no tiny parts when seen from far away. */
+  simplify(isPlain: boolean, isFar: boolean): void { this.body.setLook?.(isPlain, isFar); }
 
   startAt(at: Stand): void {
     this.stand = at;

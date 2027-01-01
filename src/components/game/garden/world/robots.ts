@@ -2,7 +2,7 @@
 import * as THREE from "three";
 import type { StaffMember } from "@/lib/hydroponics/types";
 import { domeFor, type Point } from "@/lib/garden/layout";
-import { ball, box, cylinder, finish, merge, pose, rng } from "./geo";
+import { ball, box, cylinder, finish, merge, pose, rng, send } from "./geo";
 import { createMaterial } from "./materials";
 
 const COLORS: Record<StaffMember["role"], string> = { gardener: "#6fcf5f", harvester: "#ffb03d", botanist: "#55d6e8", security: "#ff7a5c" };
@@ -30,19 +30,22 @@ function leafCap(color: string): THREE.BufferGeometry {
   return merge([0, 1].map((i) => pose(finish(new THREE.SphereGeometry(0.16, 8, 5).scale(1.1, 0.25, 0.5), { color }), { at: [i ? 0.13 : -0.13, 0.1, 0], turn: [0, 0, i ? 0.5 : -0.5] })));
 }
 
-interface Helper { mesh: THREE.Mesh; home: string; at: THREE.Vector2; to: Point; wait: number; random: () => number; phase: number }
+/** More than the 30 robots a player can hire. */
+const MAX_HELPERS = 40;
+
+interface Helper { body: THREE.Object3D; role: StaffMember["role"]; home: string; at: THREE.Vector2; to: Point; wait: number; random: () => number; phase: number }
 
 export class Robots {
   readonly group = new THREE.Group();
   private readonly helpers = new Map<string, Helper>();
-  private readonly shapes = new Map<string, THREE.BufferGeometry>();
+  private readonly batches = new Map<string, THREE.InstancedMesh>();
   private readonly material = createMaterial();
 
   /** Unassigned helpers wait on the charging pads at `dock`. */
   sync(staff: readonly StaffMember[], dock: Point): void {
     const ids = new Set(staff.map((s) => s.id));
     for (const [id, h] of this.helpers) {
-      if (!ids.has(id)) { this.group.remove(h.mesh); this.helpers.delete(id); }
+      if (!ids.has(id)) this.helpers.delete(id);
     }
     let parked = 0;
     staff.forEach((s, i) => {
@@ -55,14 +58,34 @@ export class Robots {
         if (home === "dock") known.to = slot;
         return;
       }
-      const geometry = this.shapes.get(s.role) ?? helper(s.role);
-      this.shapes.set(s.role, geometry);
-      const mesh = new THREE.Mesh(geometry, this.material);
-      mesh.castShadow = false;
       const start = home === "dock" ? slot : domeFor(home).beds[i % domeFor(home).beds.length];
-      this.helpers.set(s.id, { mesh, home, at: new THREE.Vector2(start.x, start.z), to: start, wait: i * 0.7, random: rng(i * 31 + 7), phase: i * 1.9 });
-      this.group.add(mesh);
+      this.helpers.set(s.id, { body: new THREE.Object3D(), role: s.role, home, at: new THREE.Vector2(start.x, start.z), to: start, wait: i * 0.7, random: rng(i * 31 + 7), phase: i * 1.9 });
     });
+    this.place(0);
+  }
+
+  private batch(role: StaffMember["role"]): THREE.InstancedMesh {
+    const ready = this.batches.get(role);
+    if (ready) return ready;
+    const made = new THREE.InstancedMesh(helper(role), this.material, MAX_HELPERS);
+    made.count = 0;
+    made.frustumCulled = false;
+    this.batches.set(role, made);
+    this.group.add(made);
+    return made;
+  }
+
+  private place(time: number): void {
+    this.batches.forEach((b) => { b.count = 0; });
+    for (const h of this.helpers.values()) {
+      const batch = this.batch(h.role);
+      if (batch.count >= MAX_HELPERS) continue;
+      const isParked = h.home === "dock" && Math.hypot(h.to.x - h.at.x, h.to.z - h.at.y) < 0.1;
+      h.body.position.set(h.at.x, (isParked ? 0.95 : HOVER) + Math.sin(time * 2 + h.phase) * 0.09, h.at.y);
+      h.body.updateMatrix();
+      batch.setMatrixAt(batch.count++, h.body.matrix);
+    }
+    this.batches.forEach((b) => { b.visible = b.count > 0; if (b.visible) send(b.instanceMatrix, b.count); });
   }
 
   update(dt: number, time: number): void {
@@ -74,7 +97,7 @@ export class Robots {
         h.at.x += (dx / distance) * step;
         h.at.y += (dz / distance) * step;
         const facing = Math.atan2(dx, dz);
-        h.mesh.rotation.y += Math.atan2(Math.sin(facing - h.mesh.rotation.y), Math.cos(facing - h.mesh.rotation.y)) * Math.min(1, dt * 5);
+        h.body.rotation.y += Math.atan2(Math.sin(facing - h.body.rotation.y), Math.cos(facing - h.body.rotation.y)) * Math.min(1, dt * 5);
       } else if (h.home !== "dock") {
         h.wait -= dt;
         if (h.wait <= 0) {
@@ -84,13 +107,12 @@ export class Robots {
           h.wait = 2 + h.random() * 3.5;
         }
       }
-      const lift = h.home === "dock" && distance < 0.1 ? 0.95 : HOVER;
-      h.mesh.position.set(h.at.x, lift + Math.sin(time * 2 + h.phase) * 0.09, h.at.y);
     }
+    this.place(time);
   }
 
   dispose(): void {
-    this.shapes.forEach((g) => g.dispose());
+    this.batches.forEach((b) => { b.geometry.dispose(); b.dispose(); });
     this.material.dispose();
   }
 }
