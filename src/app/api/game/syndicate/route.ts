@@ -3,6 +3,7 @@ import { EconomyError, economyErrorResponse, economyTx, guardedPilotUpdate } fro
 import { prisma } from "@/lib/prisma";
 import { isUniqueViolation } from "@/lib/prisma-errors";
 import { SYNDICATE_CREATION_COST } from "@/lib/syndicate";
+import { OWN_SYNDICATE_INCLUDE, toOwnSyndicateView } from "@/lib/syndicate-server";
 import { recordSyndicateAction, syndicateLimitResponse } from "@/lib/syndicate-limits";
 import { requireUser } from "@/lib/require-user";
 import { STATION_DISTRICT, districtLockedMessage } from "@/lib/station-locks";
@@ -26,7 +27,7 @@ export async function GET() {
 
   const pilot = await prisma.pilotState.findUnique({
     where: { userId: auth.userId },
-    include: { syndicateMember: { include: { syndicate: { include: { members: true } } } } },
+    include: { syndicateMember: { include: { syndicate: { include: OWN_SYNDICATE_INCLUDE } } } },
   });
 
   const syndicates = await prisma.syndicate.findMany({
@@ -36,7 +37,7 @@ export async function GET() {
   });
 
   return NextResponse.json({
-    current: pilot?.syndicateMember?.syndicate ?? null,
+    current: pilot?.syndicateMember ? toOwnSyndicateView(pilot.syndicateMember.syndicate) : null,
     currentRole: pilot?.syndicateMember?.role ?? null,
     syndicates: syndicates.map((s) => ({
       id: s.id,

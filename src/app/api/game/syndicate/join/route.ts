@@ -1,6 +1,6 @@
 import { getOrCreatePilotState } from "@/lib/game-state";
 import { prisma } from "@/lib/prisma";
-import { isUniqueViolation } from "@/lib/prisma-errors";
+import { isForeignKeyViolation, isUniqueViolation } from "@/lib/prisma-errors";
 import { requireUser } from "@/lib/require-user";
 import { recordSyndicateAction, syndicateLimitResponse } from "@/lib/syndicate-limits";
 import { STATION_DISTRICT, districtLockedMessage } from "@/lib/station-locks";
@@ -48,6 +48,10 @@ export async function POST(request: Request) {
     // A parallel join (or create) claimed this pilot's membership first.
     if (isUniqueViolation(error)) {
       return NextResponse.json({ error: "Leave your current syndicate first." }, { status: 400 });
+    }
+    // The last member left and disbanded it while this request was running.
+    if (isForeignKeyViolation(error)) {
+      return NextResponse.json({ error: "No syndicate found with that tag." }, { status: 404 });
     }
     throw error;
   }

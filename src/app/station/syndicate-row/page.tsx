@@ -3,6 +3,7 @@ import { TopBar } from "@/components/layout/top-bar";
 import { SyndicateClient } from "@/components/game/syndicate-client";
 import { getOrCreatePilotState } from "@/lib/game-state";
 import { prisma } from "@/lib/prisma";
+import { OWN_SYNDICATE_INCLUDE, toOwnSyndicateView } from "@/lib/syndicate-server";
 import { getServerSession } from "next-auth";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -22,7 +23,7 @@ export default async function SyndicateRowPage() {
     include: {
       syndicateMember: {
         include: {
-          syndicate: { include: { members: true } },
+          syndicate: { include: OWN_SYNDICATE_INCLUDE },
         },
       },
     },
@@ -37,17 +38,7 @@ export default async function SyndicateRowPage() {
   const currentSyndicate = fullPilot?.syndicateMember?.syndicate ?? null;
   const currentRole = fullPilot?.syndicateMember?.role ?? null;
 
-  const serializedCurrent = currentSyndicate
-    ? {
-        id: currentSyndicate.id,
-        name: currentSyndicate.name,
-        tag: currentSyndicate.tag,
-        description: currentSyndicate.description,
-        treasury: currentSyndicate.treasury,
-        leaderId: currentSyndicate.leaderId,
-        memberCount: currentSyndicate.members.length,
-      }
-    : null;
+  const serializedCurrent = currentSyndicate ? toOwnSyndicateView(currentSyndicate) : null;
 
   const serializedList = syndicates.map((s) => ({
     id: s.id,

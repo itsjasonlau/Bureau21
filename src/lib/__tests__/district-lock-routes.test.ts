@@ -1,3 +1,4 @@
+import { Prisma } from "@prisma/client";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { GAME_CONSTANTS } from "@/lib/constants";
 
@@ -11,6 +12,7 @@ const mocks = vi.hoisted(() => ({
   syndicateLimitResponse: vi.fn(),
   syndicateMemberFindUnique: vi.fn(),
   syndicateFindUnique: vi.fn(),
+  syndicateMemberCreate: vi.fn(),
 }));
 
 vi.mock("@/lib/require-user", () => ({ requireUser: mocks.requireUser }));
@@ -29,7 +31,7 @@ vi.mock("@/lib/syndicate-limits", () => ({
 }));
 vi.mock("@/lib/prisma", () => ({
   prisma: {
-    syndicateMember: { findUnique: mocks.syndicateMemberFindUnique },
+    syndicateMember: { findUnique: mocks.syndicateMemberFindUnique, create: mocks.syndicateMemberCreate },
     syndicate: { findUnique: mocks.syndicateFindUnique },
   },
 }));
@@ -90,5 +92,14 @@ describe("district locks are enforced by the API routes", () => {
     expect(response.status).toBe(403);
     expect((await response.json()).code).toBe("district_locked");
     expect(mocks.syndicateFindUnique).not.toHaveBeenCalled();
+  });
+
+  it("syndicate join answers 404 when the syndicate disbands mid-request", async () => {
+    mocks.getOrCreatePilotState.mockResolvedValue(pilotAged(30));
+    mocks.syndicateFindUnique.mockResolvedValue({ id: "s1" });
+    mocks.syndicateMemberCreate.mockRejectedValue(
+      new Prisma.PrismaClientKnownRequestError("Foreign key constraint failed", { code: "P2003", clientVersion: "6" })
+    );
+    expect((await joinSyndicatePost(post({ tag: "NOVA" }))).status).toBe(404);
   });
 });
