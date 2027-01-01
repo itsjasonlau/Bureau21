@@ -23,7 +23,7 @@ export interface SiteFleet {
   tons: number;
 }
 
-export type SiteEvent = { kind: "arrival"; at: Date; fleet: SiteFleet } | { kind: "battle"; at: Date };
+export type SiteEvent = { kind: "arrival"; at: Date; fleet: SiteFleet } | { kind: "battle" | "pirates"; at: Date };
 
 export async function loadSite(tx: Db, key: string): Promise<Site> {
   const holding = await tx.holding.findUniqueOrThrow({ where: { key } });
@@ -43,8 +43,12 @@ export const garrisonOf = (site: Site): SiteFleet | null =>
 
 export const besiegersOf = (site: Site): SiteFleet[] => site.fleets.filter((fleet) => fleet.status === "sieging");
 
-/** The earliest event due by `now`. At the same moment arrivals come before the battle. */
-export function nextEvent(fleets: readonly SiteFleet[], now: Date): SiteEvent | null {
+/** When pirates attack the owner. Nobody attacks land the pirates already hold. */
+export const piratesDue = ({ ownerId, piratesAt }: Pick<Holding, "ownerId" | "piratesAt">): Date | null =>
+  ownerId ? piratesAt : null;
+
+/** The earliest event due by `now`. At the same moment: arrivals, then a siege, then pirates. */
+export function nextEvent({ holding, fleets }: Site, now: Date): SiteEvent | null {
   const arrivals = fleets
     .filter((fleet) => fleet.status === "travelling" && fleet.arrivesAt <= now)
     .sort(
@@ -59,8 +63,12 @@ export function nextEvent(fleets: readonly SiteFleet[], now: Date): SiteEvent | 
 
   const [fleet] = arrivals;
   const [battleAt] = battles;
-  if (fleet && (!battleAt || fleet.arrivesAt <= battleAt)) return { kind: "arrival", at: fleet.arrivesAt, fleet };
-  return battleAt ? { kind: "battle", at: battleAt } : null;
+  const piratesAt = piratesDue(holding);
+  const fight: SiteEvent | null =
+    piratesAt && piratesAt <= now && (!battleAt || piratesAt < battleAt)
+      ? { kind: "pirates", at: piratesAt }
+      : battleAt ? { kind: "battle", at: battleAt } : null;
+  return fleet && (!fight || fleet.arrivesAt <= fight.at) ? { kind: "arrival", at: fleet.arrivesAt, fleet } : fight;
 }
 
 /** Everyone whose ships or alloy can change while settling up to `now`. */

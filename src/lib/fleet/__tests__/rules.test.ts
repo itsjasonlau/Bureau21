@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { LAND, NO_SHIPS, YARD } from "@/lib/fleet/config";
 import {
   accrueCapacity, activeDefenceHour, addShips, battleTimeFor, isEmpty, landConditions, launchBlock, mineOreReady, nextDefenceSlot,
-  orderCost, pickBesieger, pirateFleet, sizeBand, subtractShips, tonsOf,
+  keepPirateDay, nextPirateAttack, orderCost, pickBesieger, pirateAttackTons, pirateFleet, sizeBand, subtractShips, tonsOf,
+  type LandTenure, type YardClock,
 } from "@/lib/fleet/rules";
 import { hktHour } from "@/lib/hkt";
 
@@ -33,30 +34,53 @@ describe("ship sums", () => {
 
 describe("accrueCapacity", () => {
   const start = hkt(1, "00:00");
+  const yard = (over: Partial<YardClock> = {}): YardClock => ({ capacity: 0, capacityPart: 0, capacityAt: start, ...over });
+  const held = (from: number, to: number | null): LandTenure => ({
+    startsAt: later(start, from), endsAt: to === null ? null : later(start, to),
+  });
+  /** Units earned, fractions included. */
+  const earned = ({ capacity, capacityPart }: YardClock) => capacity + capacityPart / (24 * HOUR);
 
   it("grants one unit per 24 minutes and keeps the fraction", () => {
-    expect(accrueCapacity(10, start, later(start, 24 * MINUTE - 1))).toEqual({ capacity: 10, capacityAt: start });
-    expect(accrueCapacity(10, start, later(start, 50 * MINUTE))).toEqual({ capacity: 12, capacityAt: later(start, 48 * MINUTE) });
-    expect(accrueCapacity(0, start, later(start, 24 * HOUR)).capacity).toBe(YARD.CAPACITY_PER_DAY);
+    expect(accrueCapacity(yard({ capacity: 10 }), [], later(start, 24 * MINUTE - 1)).capacity).toBe(10);
+    const after = accrueCapacity(yard({ capacity: 10 }), [], later(start, 50 * MINUTE));
+    expect(after).toEqual({ capacity: 12, capacityPart: 2 * MINUTE * YARD.CAPACITY_PER_DAY, capacityAt: later(start, 50 * MINUTE) });
+    expect(accrueCapacity(after, [], later(start, 72 * MINUTE)).capacity).toBe(13);
   });
 
-  it("gives the same total however often it is read", () => {
-    let yard = { capacity: 0, capacityAt: start };
-    for (let m = 7; m <= 24 * 60; m += 7) yard = accrueCapacity(yard.capacity, yard.capacityAt, later(start, m * MINUTE));
-    expect(yard).toEqual(accrueCapacity(0, start, later(start, 1435 * MINUTE)));
+  it("adds ten a day for each holding, only while it is held", () => {
+    const day = 24 * HOUR;
+    const total = (...land: LandTenure[]) => accrueCapacity(yard(), land, later(start, 2 * day)).capacity;
+    expect(total()).toBe(120);
+    expect(total(held(-day, null))).toBe(140);
+    expect(total(held(-day, null), held(0, null))).toBe(160);
+    expect(total(held(-day, day))).toBe(130);
+    expect(total(held(day, null), held(-day, day / 2))).toBe(135);
+    expect(total(held(-2 * day, 0), held(2 * day, null), held(3 * day, null))).toBe(120);
   });
 
-  it("does not bank time while full", () => {
+  it("gives the same total however often it is read, across every change of land", () => {
+    const land = [held(-HOUR, 311 * MINUTE + 17), held(200 * MINUTE + 1, 900 * MINUTE + 333), held(901 * MINUTE, null)];
+    const end = 30 * HOUR + 1;
+    let often = yard();
+    for (let ms = 0; ms < end; ms += 7 * MINUTE + 13) often = accrueCapacity(often, land, later(start, ms));
+    often = accrueCapacity(often, land, later(start, end));
+    expect(often).toEqual(accrueCapacity(yard(), land, later(start, end)));
+    const landMs = 311 * MINUTE + 17 + (700 * MINUTE + 332) + (end - 901 * MINUTE);
+    expect(earned(often)).toBeCloseTo((end * 60 + landMs * 10) / (24 * HOUR), 9);
+  });
+
+  it("saves a week and does not bank time while full", () => {
+    expect(YARD.CAPACITY_MAX).toBe(7 * YARD.CAPACITY_PER_DAY);
     const now = later(start, 30 * 24 * HOUR);
-    const full = accrueCapacity(100, start, now);
-    expect(full).toEqual({ capacity: YARD.CAPACITY_MAX, capacityAt: now });
-    expect(accrueCapacity(full.capacity - 60, full.capacityAt, now).capacity).toBe(120);
-    expect(accrueCapacity(YARD.CAPACITY_MAX, start, later(start, MINUTE)).capacityAt).toEqual(later(start, MINUTE));
+    const full = accrueCapacity(yard({ capacity: 100 }), [held(0, 29 * 24 * HOUR)], now);
+    expect(full).toEqual({ capacity: YARD.CAPACITY_MAX, capacityPart: 0, capacityAt: now });
+    expect(accrueCapacity({ ...full, capacity: full.capacity - 60 }, [], now).capacity).toBe(YARD.CAPACITY_MAX - 60);
   });
 
   it("ignores a clock that runs backwards", () => {
-    expect(accrueCapacity(5, start, later(start, -HOUR))).toEqual({ capacity: 5, capacityAt: start });
-    expect(accrueCapacity(YARD.CAPACITY_MAX, start, later(start, -HOUR)).capacityAt).toEqual(start);
+    const before = yard({ capacity: 5, capacityPart: 9 });
+    expect(accrueCapacity(before, [held(-HOUR, null)], later(start, -HOUR))).toEqual(before);
   });
 });
 
@@ -138,6 +162,57 @@ describe("defence hours", () => {
 
   it("rejects an impossible hour instead of looping", () => {
     expect(() => nextDefenceSlot(hours(24), hkt(1, "20:00"))).toThrow();
+  });
+});
+
+describe("pirate attacks", () => {
+  const at20 = { defenceHour: 20, pendingDefenceHour: null, pendingDefenceHourAt: null, protectedUntil: null };
+  const day = 24 * HOUR;
+
+  it("come at the first defence hour a week on", () => {
+    expect(nextPirateAttack(at20, hkt(1, "20:00"), hkt(1, "20:05"))).toEqual(hkt(8, "20:00"));
+    expect(nextPirateAttack(at20, hkt(1, "20:01"), hkt(1, "20:05"))).toEqual(hkt(9, "20:00"));
+  });
+
+  it("never come under protection, or with less than a day of notice", () => {
+    expect(nextPirateAttack({ ...at20, protectedUntil: hkt(12, "21:00") }, hkt(1, "20:00"), hkt(1, "20:00"))).toEqual(hkt(13, "20:00"));
+    for (const now of [hkt(8, "19:00"), hkt(8, "20:01"), hkt(25, "20:00"), hkt(25, "20:01")]) {
+      const next = nextPirateAttack(at20, hkt(1, "20:00"), now);
+      expect(next.getTime() - now.getTime()).toBeGreaterThanOrEqual(day);
+      expect(hktHour(next)).toBe(20);
+    }
+  });
+
+  it("use the hour in force on the day", () => {
+    const moving = { ...at20, pendingDefenceHour: 6, pendingDefenceHourAt: hkt(4, "20:00") };
+    expect(nextPirateAttack(moving, hkt(1, "20:00"), hkt(1, "20:00"))).toEqual(hkt(9, "06:00"));
+  });
+
+  it("follow a new defence hour on the same day, unless they are already announced", () => {
+    const due = hkt(8, "20:00");
+    const change = (hour: number, from: Date) => ({ ...at20, pendingDefenceHour: hour, pendingDefenceHourAt: from });
+    expect(keepPirateDay(change(6, hkt(5, "00:00")), due, hkt(2, "00:00"))).toEqual(hkt(8, "06:00"));
+    expect(keepPirateDay(change(6, hkt(9, "00:00")), due, hkt(6, "00:00"))).toEqual(due);
+    expect(keepPirateDay(at20, hkt(8, "06:00"), hkt(6, "05:00"))).toEqual(hkt(8, "20:00"));
+    expect(keepPirateDay(at20, hkt(8, "06:00"), hkt(6, "06:00"))).toEqual(hkt(8, "06:00"));
+  });
+
+  it("cannot be put off by changing the hour again and again", () => {
+    let due = hkt(8, "20:00");
+    for (let hour = 0; hour < 60; hour += 1) {
+      const now = later(hkt(3, "00:00"), hour * HOUR);
+      const hours = { ...at20, pendingDefenceHour: (hour * 7) % 24, pendingDefenceHourAt: later(now, LAND.DEFENCE_HOUR_CHANGE_MS) };
+      due = keepPirateDay(hours, due, now);
+      expect(due.getTime()).toBeGreaterThanOrEqual(hkt(8, "00:00").getTime());
+      expect(due.getTime()).toBeLessThan(hkt(9, "00:00").getTime());
+    }
+  });
+
+  it("bring 80% of the garrison, and always at least one ship", () => {
+    expect(pirateAttackTons(3_000)).toBe(2_400);
+    expect(pirateAttackTons(1_001)).toBe(800);
+    expect(pirateAttackTons(1)).toBe(1);
+    expect(tonsOf(pirateFleet(pirateAttackTons(1), "x"))).toBe(1);
   });
 });
 

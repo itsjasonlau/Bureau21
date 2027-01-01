@@ -11,6 +11,7 @@ CREATE TABLE "Shipyard" (
     "pilotId" TEXT NOT NULL,
     "alloy" INTEGER NOT NULL DEFAULT 0,
     "capacity" INTEGER NOT NULL DEFAULT 60,
+    "capacityPart" INTEGER NOT NULL DEFAULT 0,
     "capacityAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "raidsFinished" INTEGER NOT NULL DEFAULT 0,
     "raidsToday" INTEGER NOT NULL DEFAULT 0,
@@ -55,8 +56,20 @@ CREATE TABLE "Holding" (
     "pendingDefenceHour" INTEGER,
     "pendingDefenceHourAt" TIMESTAMP(3),
     "oreClaimedAt" TIMESTAMP(3),
+    "piratesAt" TIMESTAMP(3),
 
     CONSTRAINT "Holding_pkey" PRIMARY KEY ("key")
+);
+
+-- CreateTable
+CREATE TABLE "LandTenure" (
+    "id" TEXT NOT NULL,
+    "holdingKey" TEXT NOT NULL,
+    "pilotId" TEXT NOT NULL,
+    "startsAt" TIMESTAMP(3) NOT NULL,
+    "endsAt" TIMESTAMP(3),
+
+    CONSTRAINT "LandTenure_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
@@ -90,7 +103,7 @@ CREATE TABLE "FleetBattle" (
     "kind" TEXT NOT NULL,
     "place" TEXT NOT NULL,
     "holdingKey" TEXT,
-    "attackerId" TEXT NOT NULL,
+    "attackerId" TEXT,
     "attackerName" TEXT NOT NULL,
     "defenderId" TEXT,
     "defenderName" TEXT NOT NULL,
@@ -104,6 +117,7 @@ CREATE TABLE "FleetBattle" (
     "defenderAlloy" INTEGER NOT NULL DEFAULT 0,
     "credits" INTEGER NOT NULL DEFAULT 0,
     "ore" INTEGER NOT NULL DEFAULT 0,
+    "alloy" INTEGER NOT NULL DEFAULT 0,
     "attackerSeen" BOOLEAN NOT NULL DEFAULT false,
     "defenderSeen" BOOLEAN NOT NULL DEFAULT false,
 
@@ -129,6 +143,15 @@ CREATE INDEX "ShipOrder_pilotId_deliveredAt_completesAt_idx" ON "ShipOrder"("pil
 
 -- CreateIndex
 CREATE INDEX "Holding_ownerId_idx" ON "Holding"("ownerId");
+
+-- CreateIndex
+CREATE INDEX "Holding_piratesAt_idx" ON "Holding"("piratesAt");
+
+-- CreateIndex
+CREATE INDEX "LandTenure_pilotId_endsAt_idx" ON "LandTenure"("pilotId", "endsAt");
+
+-- CreateIndex
+CREATE INDEX "LandTenure_holdingKey_endsAt_idx" ON "LandTenure"("holdingKey", "endsAt");
 
 -- CreateIndex
 CREATE INDEX "Fleet_pilotId_status_idx" ON "Fleet"("pilotId", "status");
@@ -167,13 +190,16 @@ ALTER TABLE "ShipOrder" ADD CONSTRAINT "ShipOrder_pilotId_fkey" FOREIGN KEY ("pi
 ALTER TABLE "Holding" ADD CONSTRAINT "Holding_ownerId_fkey" FOREIGN KEY ("ownerId") REFERENCES "PilotState"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
+ALTER TABLE "LandTenure" ADD CONSTRAINT "LandTenure_pilotId_fkey" FOREIGN KEY ("pilotId") REFERENCES "PilotState"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
 ALTER TABLE "Fleet" ADD CONSTRAINT "Fleet_pilotId_fkey" FOREIGN KEY ("pilotId") REFERENCES "PilotState"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "FleetStack" ADD CONSTRAINT "FleetStack_fleetId_fkey" FOREIGN KEY ("fleetId") REFERENCES "Fleet"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 
-ALTER TABLE "Shipyard" ADD CONSTRAINT "Shipyard_nonnegative" CHECK ("alloy" >= 0 AND "capacity" >= 0);
+ALTER TABLE "Shipyard" ADD CONSTRAINT "Shipyard_nonnegative" CHECK ("alloy" >= 0 AND "capacity" >= 0 AND "capacityPart" >= 0);
 ALTER TABLE "HangarStack" ADD CONSTRAINT "HangarStack_nonnegative" CHECK ("quantity" >= 0);
 ALTER TABLE "FleetStack" ADD CONSTRAINT "FleetStack_nonnegative" CHECK ("quantity" >= 0);
 ALTER TABLE "ShipOrder" ADD CONSTRAINT "ShipOrder_positive" CHECK ("quantity" > 0);

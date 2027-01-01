@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { HOLDINGS, LAND, YARD } from "@/lib/fleet/config";
 import { holdingSpec, perksOf } from "@/lib/fleet/server/holdings";
 import { raidsUsedToday } from "@/lib/fleet/server/raid";
-import { nextEvent, pilotsInvolved, type SiteFleet } from "@/lib/fleet/server/site";
+import { nextEvent, pilotsInvolved, type Site, type SiteFleet } from "@/lib/fleet/server/site";
 import { allHoldings, toFleetView, toIncomingView, untouchedHolding, type FleetRow } from "@/lib/fleet/server/views";
 
 const t = (minutes: number) => new Date(Date.UTC(2027, 2, 1) + minutes * 60_000);
@@ -13,25 +13,43 @@ const fleet = (over: Partial<SiteFleet>): SiteFleet => ({
 });
 
 describe("nextEvent", () => {
+  const site = (fleets: SiteFleet[], over: Partial<Site["holding"]> = {}): Site => ({
+    holding: { ...untouchedHolding("tithe-mine"), ...over }, fleets,
+  });
+
+  it("puts a siege before pirates at the same hour, and pirates before a later siege", () => {
+    const siege = fleet({ status: "sieging", battleAt: t(60) });
+    const due = (piratesAt: Date, fleets: SiteFleet[]) => nextEvent(site(fleets, { ownerId: "owner", piratesAt }), t(60));
+    expect(due(t(60), [siege])).toEqual({ kind: "battle", at: t(60) });
+    expect(due(t(59), [siege])).toEqual({ kind: "pirates", at: t(59) });
+    expect(due(t(60), [fleet({ purpose: "garrison" })])).toMatchObject({ kind: "arrival" });
+    expect(due(t(60), [])).toEqual({ kind: "pirates", at: t(60) });
+    expect(due(t(61), [])).toBeNull();
+  });
+
+  it("forgets pirates who were coming for an owner who is gone", () => {
+    expect(nextEvent(site([], { ownerId: null, piratesAt: t(1) }), t(60))).toBeNull();
+  });
+
   it("is null while nothing is due", () => {
-    expect(nextEvent([fleet({}), fleet({ status: "garrison" }), fleet({ status: "sieging", battleAt: t(90) })], t(59))).toBeNull();
+    expect(nextEvent(site([fleet({}), fleet({ status: "garrison" }), fleet({ status: "sieging", battleAt: t(90) })]), t(59))).toBeNull();
   });
 
   it("takes the oldest due event, whatever its kind", () => {
     const fleets = [fleet({ id: "late", arrivesAt: t(50) }), fleet({ id: "siege", status: "sieging", battleAt: t(40) })];
-    expect(nextEvent(fleets, t(100))).toEqual({ kind: "battle", at: t(40) });
-    expect(nextEvent(fleets.slice(0, 1), t(100))).toMatchObject({ kind: "arrival", at: t(50) });
+    expect(nextEvent(site(fleets), t(100))).toEqual({ kind: "battle", at: t(40) });
+    expect(nextEvent(site(fleets.slice(0, 1)), t(100))).toMatchObject({ kind: "arrival", at: t(50) });
   });
 
   it("lets a fleet that arrives at the battle hour take part", () => {
     const fleets = [fleet({ id: "siege", status: "sieging", battleAt: t(60) }), fleet({ id: "help", purpose: "garrison" })];
-    expect(nextEvent(fleets, t(60))).toMatchObject({ kind: "arrival", fleet: { id: "help" } });
+    expect(nextEvent(site(fleets), t(60))).toMatchObject({ kind: "arrival", fleet: { id: "help" } });
   });
 
   it("breaks ties between arrivals by departure, then id", () => {
     const fleets = [fleet({ id: "b" }), fleet({ id: "a" }), fleet({ id: "c", departedAt: t(-5) })];
-    expect(nextEvent(fleets, t(60))).toMatchObject({ fleet: { id: "c" } });
-    expect(nextEvent(fleets.slice(0, 2), t(60))).toMatchObject({ fleet: { id: "a" } });
+    expect(nextEvent(site(fleets), t(60))).toMatchObject({ fleet: { id: "c" } });
+    expect(nextEvent(site(fleets.slice(0, 2)), t(60))).toMatchObject({ fleet: { id: "a" } });
   });
 });
 

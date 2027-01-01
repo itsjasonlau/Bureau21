@@ -5,9 +5,10 @@ import { holdingCommand, storedHoldingCommand, type Commander } from "@/lib/flee
 import { RaceLostError } from "@/lib/fleet/server/db";
 import { holdingSpec } from "@/lib/fleet/server/holdings";
 import { turnAround, turnHome } from "@/lib/fleet/server/moves";
+import { returnToPirates } from "@/lib/fleet/server/ownership";
 import { grantRewards } from "@/lib/fleet/server/store";
 import { loadPerks } from "@/lib/fleet/server/yard";
-import { activeDefenceHour, mineOreReady } from "@/lib/fleet/rules";
+import { activeDefenceHour, keepPirateDay, mineOreReady } from "@/lib/fleet/rules";
 import { prisma } from "@/lib/prisma";
 
 function assertOwner(holding: Holding, pilotId: string): void {
@@ -47,14 +48,13 @@ export function setDefenceHour(who: Commander, input: { holdingKey: string; hour
     const isWaiting = holding.pendingDefenceHourAt !== null && holding.pendingDefenceHourAt > now;
     if (isWaiting && holding.pendingDefenceHour === input.hour) return;
     const isChange = input.hour !== active;
-    await tx.holding.update({
-      where: { key: holding.key },
-      data: {
-        defenceHour: active,
-        pendingDefenceHour: isChange ? input.hour : null,
-        pendingDefenceHourAt: isChange ? new Date(now.getTime() + LAND.DEFENCE_HOUR_CHANGE_MS) : null,
-      },
-    });
+    const hours = {
+      defenceHour: active,
+      pendingDefenceHour: isChange ? input.hour : null,
+      pendingDefenceHourAt: isChange ? new Date(now.getTime() + LAND.DEFENCE_HOUR_CHANGE_MS) : null,
+    };
+    const piratesAt = holding.piratesAt && keepPirateDay(hours, holding.piratesAt, now);
+    await tx.holding.update({ where: { key: holding.key }, data: { ...hours, piratesAt } });
   });
 }
 
@@ -86,12 +86,6 @@ export function abandon(who: Commander, input: { holdingKey: string }): Promise<
     for (const fleet of fleets) {
       await (fleet.status === "garrison" ? turnHome(tx, fleet, now, travelMs) : turnAround(tx, fleet, now));
     }
-    await tx.holding.update({
-      where: { key: holding.key },
-      data: {
-        ownerId: null, capturedAt: null, protectedUntil: null, oreClaimedAt: null,
-        defenceHour: LAND.DEFAULT_DEFENCE_HOUR, pendingDefenceHour: null, pendingDefenceHourAt: null,
-      },
-    });
+    await returnToPirates(tx, holding.key, now);
   });
 }

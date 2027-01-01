@@ -7,20 +7,22 @@ Clerk 1 ton, Swarm. Bailiff 5 tons, Screen. Inspector 20 tons, Lance.
 Swarm beats Lance, Lance beats Screen, Screen beats Swarm. 1 alloy builds 10 tons, so ships are ordered in batches worth a whole number of alloy.
 
 ## Alloy and the yard
-- Alloy starts at 0, is made only from ore (1 to 1), and is never sold, bought or passed on.
-- Smelting uses yard capacity: 60 a day, accruing continuously, saved up to 180. A new yard starts with 60.
+- Alloy starts at 0, is made from ore (1 to 1) or won from the biggest pirate raid, and is never sold, bought or passed on.
+- Smelting uses yard capacity: 60 a day, plus 10 a day for each holding while it is held, accruing continuously, saved up to 420. A new yard starts with 60.
+- `LandTenure` records who held what and when. Capacity is worked out from it, so each period counts at its own rate however late a battle is settled. Parts of a unit are kept exactly, so reading often gains nothing.
 - Building costs alloy plus credits and takes time. Orders run one after another, at most 3 open.
 - Dock space counts every ship a pilot has: docked, being built, and away.
 
 ## Pirate raids
-Ships go out from the station and the battle settles at once. Losses are permanent. Three raids per HKT day, at most 3,000 tons each. A win pays credits and a little ore. Winning one raid is required before taking land.
+Ships go out from the station and the battle settles at once. Losses are permanent. Three raids per HKT day, at most 3,000 tons each. A win pays credits and a little ore; the armada also pays 5 alloy. Targets: picket 60 tons, convoy 300, flotilla 1,000, squadron 2,000, armada 3,000. Winning one raid is required before taking land.
 
 ## Land
 - 12 holdings in 4 inner sectors, each 1 hour away. Pirates hold all of them at first.
 - A pilot can hold 2. Attacks under way count toward that limit at launch.
-- Mine: ore collected daily. Dock: more dock space. Relay: faster travel for its owner. Refinery: cheaper building.
+- Mine: 10 ore a day, up to 70 waiting. Dock: more dock space. Relay: faster travel for its owner. Refinery: cheaper building.
 - At most 3,000 tons per side. Garrison plus reinforcements under way may not exceed it.
 - Pirate land is fought over the moment a fleet arrives.
+- Anyone can see, for land a pilot holds, the garrison's rough size (none, small, medium, large) and how many other pilots' fleets are besieging it or on their way. Never the ship mix, and never who the others are. A queue never blocks a launch: friends could fill it to shield land.
 
 ## Invading another pilot
 1. Launch, with at least 100 tons. The defender sees who is coming, when, and a rough size, never the ship mix. Recall is possible until arrival.
@@ -42,6 +44,16 @@ Details:
 - A new owner starts with a 20:00 defence hour.
 - Two docks give two bonuses. Extra relays or refineries add nothing.
 
+## Pirates attacking back
+1. Pirates attack every pilot's holding about once a week, at its defence hour: the first one at least 7 days after the capture or their last attack. Never under protection.
+2. The owner always sees the time on the holding. It joins the incoming attacks 48 hours ahead.
+3. They bring 80% of the garrison's tonnage at the moment of battle. Reinforcements landing at that hour take part. An empty garrison loses the land without a fight.
+4. Pirates win: the land is theirs again at its usual strength, and survivors fly home. Besiegers stay and fight the pirates at their set time. Pirates lose: the next attack is set.
+5. If a pilot's siege fights at that hour, the pirates wait for the next defence hour.
+6. They do not stop a garrison leaving or the land being abandoned.
+7. A new defence hour moves the attack to that hour on the same day, unless it is already among the incoming attacks.
+8. At most one attack per holding is settled for any gap in settling. The next is always at least 24 hours after the moment of settling.
+
 ## Battles
 Deterministic from a server-made seed. A side that has lost 35% of its tonnage breaks and loses; damage stops there. No home bonus. Alloy from wrecks: each owner gets back 15% of their own losses, the winner also gets 10% of everything destroyed. Rounded down.
 
@@ -56,4 +68,4 @@ Nothing depends on a timer. Each event stores its due time and is settled in tim
 - `requestKey` makes smelt, build, raid and launch safe to retry.
 
 ## Later stages
-Middle and outer rings, shared syndicate land, allied reinforcements, scouts, pirate counterattacks, bigger ships.
+Middle and outer rings, shared syndicate land, allied reinforcements, scouts, bigger ships.

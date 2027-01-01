@@ -1,6 +1,7 @@
 import type { HoldingKind, RaidTier, ShipCounts, ShipKey, WeaponType } from "@/lib/fleet/types";
 
 const HOUR_MS = 60 * 60 * 1000;
+const DAY_MS = 24 * HOUR_MS;
 
 export interface ShipSpec {
   name: string;
@@ -24,7 +25,10 @@ export const TONS_PER_ALLOY = 10;
 
 export const YARD = {
   CAPACITY_PER_DAY: 60,
-  CAPACITY_MAX: 180,
+  /** Added for each holding while it is held. */
+  CAPACITY_PER_HOLDING_PER_DAY: 10,
+  /** A week at the basic rate. */
+  CAPACITY_MAX: 420,
   CAPACITY_START: 60,
   CREDITS_PER_ALLOY: 20,
   REFINERY_CREDITS_PER_ALLOY: 15,
@@ -60,15 +64,35 @@ export const LAND = {
   MAX_HOLDINGS: 2,
   MIN_ACCOUNT_AGE_MS: 72 * HOUR_MS,
   MINE_ORE_PER_DAY: 10,
-  MINE_ORE_MAX: 30,
+  MINE_ORE_MAX: 70,
+} as const;
+
+/** Pirates trying to take back land a pilot holds. */
+export const PIRATE_ATTACK = {
+  EVERY_MS: 7 * DAY_MS,
+  MIN_NOTICE_MS: DAY_MS,
+  /** How long before the attack the owner is warned. */
+  SHOWN_MS: 2 * DAY_MS,
+  /** Their tonnage as a share of the garrison they find. */
+  GARRISON_SHARE: 0.8,
 } as const;
 
 export const RAIDS_PER_DAY = 3;
 
-export const RAIDS: Record<RaidTier, { name: string; tons: number; credits: number; ore: number }> = {
-  picket: { name: "Pirate picket", tons: 60, credits: 250, ore: 2 },
-  convoy: { name: "Pirate convoy", tons: 300, credits: 700, ore: 5 },
-  flotilla: { name: "Pirate flotilla", tons: 1_000, credits: 1_500, ore: 10 },
+export interface RaidSpec {
+  name: string;
+  tons: number;
+  credits: number;
+  ore: number;
+  alloy: number;
+}
+
+export const RAIDS: Record<RaidTier, RaidSpec> = {
+  picket: { name: "Pirate picket", tons: 60, credits: 250, ore: 2, alloy: 0 },
+  convoy: { name: "Pirate convoy", tons: 300, credits: 700, ore: 5, alloy: 0 },
+  flotilla: { name: "Pirate flotilla", tons: 1_000, credits: 1_500, ore: 10, alloy: 0 },
+  squadron: { name: "Pirate squadron", tons: 2_000, credits: 2_500, ore: 15, alloy: 0 },
+  armada: { name: "Pirate armada", tons: 3_000, credits: 4_000, ore: 20, alloy: 5 },
 };
 
 export interface HoldingSpec {

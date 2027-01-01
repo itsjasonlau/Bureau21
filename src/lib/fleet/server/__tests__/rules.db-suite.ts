@@ -78,6 +78,31 @@ describe.skipIf(!hasTestDb)("fleet rules (real Postgres)", { timeout: 60_000 }, 
     expect(battle).toMatchObject({ credits: 5, ore: 1, attackerAlloy: 0 });
   });
 
+  it("pays the armada prize in alloy, with its own ledger row, up to the largest stored number", async () => {
+    const won = async (alloy: number) => {
+      for (;;) {
+        await resetDb();
+        const pilot = await makePilot({ alloy, ships: { clerk: 1_000, bailiff: 200, inspector: 50 } });
+        const order = { tier: "armada" as const, ships: ships({ clerk: 1_000, bailiff: 200, inspector: 50 }), requestKey: key() };
+        const battle = await raid(pilot, order);
+        expect((await raid(pilot, order)).id).toBe(battle.id);
+        const prizes = await prisma.fleetLedger.findMany({ where: { kind: "prize" } });
+        if (battle.winner === "attacker") return { pilot, battle, prizes };
+        expect(battle).toMatchObject({ alloy: 0, credits: 0 });
+        expect(prizes).toEqual([]);
+      }
+    };
+    const paid = await won(0);
+    expect(paid.battle).toMatchObject({ place: "Pirate armada", alloy: 5, credits: 4_000, ore: 20 });
+    expect(paid.prizes).toMatchObject([{ itemKey: "alloy", delta: 5, refId: paid.battle.id }]);
+    expect((await openFleetState(paid.pilot)).reports[0]).toMatchObject({
+      alloyGained: 5, alloyRecovered: paid.battle.attackerAlloy, isPirateAttack: false,
+    });
+    const full = await won(INT32_MAX);
+    expect(full.battle).toMatchObject({ alloy: 0, attackerAlloy: 0 });
+    expect(full.prizes).toEqual([]);
+  });
+
   it("takes pirate land on arrival, as of the arrival", async () => {
     const pilot = await makePilot({ ships: { inspector: 150 } });
     await launch(pilot, { holdingKey: MINE, ships: ships({ inspector: 150 }), requestKey: key() });
