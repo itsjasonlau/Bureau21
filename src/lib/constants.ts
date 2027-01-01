@@ -1,4 +1,3 @@
-import { SIMULATOR_BALANCE } from "./balance";
 import { hktYearMonth } from "./hkt";
 
 export const GAME_CONSTANTS = {
@@ -71,7 +70,6 @@ export const GAME_CONSTANTS = {
   SEASON_FORMAT: "YYYY-MM",
   UNLOCK_BAZAAR_DAY: 4,
   UNLOCK_SYNDICATE_ROW_DAY: 4,
-  UNLOCK_UNDERBELLY_DAY: 8,
   UNLOCK_FULL_STATION_DAY: 15,
   POINTS_PER_LEVEL: 8,
   POINT_STR_GAIN: 1,
@@ -95,14 +93,6 @@ export function hpPerPoint(_level: number): number {
  */
 export function xpForLevel(level: number): number {
   return Math.max(1, level) * GAME_CONSTANTS.XP_PER_LEVEL;
-}
-
-/**
- * XP a pilot must hold to try the simulator level gamble. The gamble always
- * consumes all XP, so without a floor a pilot at 0 XP got a free 1% level.
- */
-export function levelGambleMinXp(level: number): number {
-  return Math.ceil(xpForLevel(level) * SIMULATOR_BALANCE.LEVEL_GAMBLE_MIN_XP_RATIO);
 }
 
 export function getConfidenceCap(characterSlug?: string | null): number {

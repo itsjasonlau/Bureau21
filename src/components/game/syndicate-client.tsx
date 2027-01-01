@@ -1,5 +1,6 @@
 "use client";
 
+import { ReportButton } from "@/components/game/report-button";
 import { SYNDICATE_CREATION_COST } from "@/lib/syndicate";
 import { useState } from "react";
 
@@ -13,6 +14,10 @@ interface SyndicateInfo {
   memberCount: number;
 }
 
+interface OwnSyndicate extends SyndicateInfo {
+  members: { pilotId: string; callsign: string; role: string }[];
+}
+
 type View = "roster" | "create" | "join";
 
 export function SyndicateClient({
@@ -22,11 +27,11 @@ export function SyndicateClient({
   initialList,
 }: {
   pilotId: string;
-  initialCurrent: SyndicateInfo | null;
+  initialCurrent: OwnSyndicate | null;
   initialRole: string | null;
   initialList: SyndicateInfo[];
 }) {
-  const [current, setCurrent] = useState<SyndicateInfo | null>(initialCurrent);
+  const [current, setCurrent] = useState<OwnSyndicate | null>(initialCurrent);
   const [role, setRole] = useState<string | null>(initialRole);
   const [list, setList] = useState<SyndicateInfo[]>(initialList);
   const [view, setView] = useState<View>("roster");
@@ -39,6 +44,9 @@ export function SyndicateClient({
   const [createTag, setCreateTag] = useState("");
   const [createDesc, setCreateDesc] = useState("");
   const [joinTag, setJoinTag] = useState("");
+  const [successorId, setSuccessorId] = useState("");
+
+  const candidates = current?.leaderId === pilotId ? current.members.filter((m) => m.pilotId !== pilotId) : [];
 
   const flash = (m: string, isErr = false) => {
     if (isErr) setErr(m);
@@ -113,6 +121,29 @@ export function SyndicateClient({
     setBusy(false);
   };
 
+  const handleTransfer = async () => {
+    const successor = candidates.find((m) => m.pilotId === successorId);
+    if (!successor) return;
+    if (!confirm(`Make ${successor.callsign} the leader? You will become a regular member, and only ${successor.callsign} can give leadership back.`)) return;
+    setBusy(true);
+    try {
+      const res = await fetch("/api/game/syndicate/transfer", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ targetPilotId: successor.pilotId }),
+      });
+      const data = await res.json();
+      if (res.ok) setSuccessorId("");
+      await refresh();
+      if (res.ok) flash(`${successor.callsign} now leads the syndicate.`);
+      else flash(data.error ?? "Could not transfer leadership.", true);
+    } catch {
+      flash("Connection error. Reload the page to check who leads.", true);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
     <div className="space-y-3">
       {/* Status messages */}
@@ -169,6 +200,35 @@ export function SyndicateClient({
               Leave
             </button>
           </div>
+          {candidates.length > 0 && (
+            <div className="mt-4 border-t border-purple-900/40 pt-3">
+              <label htmlFor="syndicate-successor" className="text-[11px] font-semibold text-slate-300">
+                Transfer leadership
+              </label>
+              <p className="mt-0.5 text-[11px] text-slate-400">A leader must hand over before leaving.</p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                <select
+                  id="syndicate-successor"
+                  value={successorId}
+                  onChange={(e) => setSuccessorId(e.target.value)}
+                  disabled={busy}
+                  className="min-w-0 flex-1 rounded border border-slate-700 bg-slate-900 px-3 py-2 text-base sm:text-[12px] text-slate-200 focus:border-purple-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70"
+                >
+                  <option value="">Choose a member</option>
+                  {candidates.map((m) => (
+                    <option key={m.pilotId} value={m.pilotId}>{m.callsign}</option>
+                  ))}
+                </select>
+                <button
+                  onClick={handleTransfer}
+                  disabled={busy || !successorId}
+                  className="rounded border border-purple-700 bg-purple-900/40 px-4 py-2 text-[11px] font-semibold text-purple-200 hover:bg-purple-900/60 disabled:opacity-50 disabled:cursor-not-allowed transition"
+                >
+                  Transfer
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       ) : (
         <div className="rounded-md border border-slate-800 bg-[#0a0d11] px-4 py-4">
@@ -212,7 +272,7 @@ export function SyndicateClient({
               🎖️ Found a Syndicate
             </p>
             <p className="text-[10px] text-slate-500">
-              Create your own faction to recruit pilots, pool resources, and dominate the fringe.
+              Create your own syndicate. Other pilots join with your tag.
             </p>
             <p className="mt-1 text-[11px] text-amber-300">
               Founding fee: {SYNDICATE_CREATION_COST.toLocaleString()} credits, refunded if the name or tag is taken.
@@ -282,9 +342,8 @@ export function SyndicateClient({
             <p className="font-semibold text-slate-400">Founding Benefits:</p>
             <ul className="space-y-0.5">
               <li>✓ Become the Faction Leader with full control</li>
-              <li>✓ Access shared Treasury for pooled resources</li>
-              <li>✓ Recruit members and assign roles</li>
-              <li>✓ Participate in Syndicate Wars (coming soon)</li>
+              <li>✓ Your name and tag on the syndicate list</li>
+              <li>✓ Hand leadership to another member at any time</li>
             </ul>
           </div>
 
@@ -339,8 +398,8 @@ export function SyndicateClient({
             <p className="font-semibold text-slate-400">Finding a Faction:</p>
             <ul className="space-y-0.5">
               <li>• Browse active syndicates below for their tags</li>
-              <li>• Asks faction leader and already members first</li>
-              <li>• Once accepted, gain access to treasury and team benefits</li>
+              <li>• Enter a tag to join straight away</li>
+              <li>• You can leave at any time</li>
             </ul>
           </div>
         </div>
@@ -400,10 +459,15 @@ export function SyndicateClient({
                         <div className="shrink-0 text-right">
                           <div className="text-[10px]">
                             <div className="text-slate-400">{s.memberCount} members</div>
-                            <div className="text-amber-300 font-mono mt-0.5">{s.treasury} ₹</div>
+                            <div className="text-amber-300 font-mono mt-0.5">{s.treasury} cr</div>
                           </div>
                         </div>
                       </div>
+                      {s.leaderId !== pilotId && (
+                        <div className="mt-2 flex flex-wrap gap-2">
+                          <ReportButton contentType="syndicate" contentId={s.id} name={`syndicate ${s.name}`} />
+                        </div>
+                      )}
                     </div>
                   </div>
                 );

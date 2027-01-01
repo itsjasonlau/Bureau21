@@ -11,6 +11,7 @@ import {
   CROPS, EQUIPMENT, MAX_EVENT_LOG, PROPERTIES, QUALITY_TIERS, STAFF_MAX_SKILL,
   STAFF_ROLES, STAFF_UNLOCK_TIER, TECH_TREE,
 } from "./config";
+import { cropDisplayName } from "./display";
 import {
   buyProperty, canUnlockTech, generateStaffName, getEquipmentCost, getHireCost,
   getInventoryCap, getMaxStaff, getSellPrice, getTechEffect, harvestPlot,
@@ -82,12 +83,8 @@ function maxOwnedTier(state: HydroponicsGameState): number {
   return state.properties.reduce((max, p) => Math.max(max, PROPERTIES.find((d) => d.id === p.id)?.tier ?? 0), 0);
 }
 
-function cropName(cropId: string): string {
-  return CROPS.find((c) => c.id === cropId)?.name ?? cropId;
-}
-
 function propertyName(propertyId: string): string {
-  return PROPERTIES.find((d) => d.id === propertyId)?.name ?? propertyId;
+  return PROPERTIES.find((d) => d.id === propertyId)?.name ?? "Unknown property";
 }
 
 /** Plants one plot. Returns null when the plot or crop is not plantable. */
@@ -125,7 +122,7 @@ function harvestOne(state: HydroponicsGameState, plotId: string, now: number): H
       },
     },
     now, "🌾",
-    `Harvested ${result.amount}× ${cropName(result.cropId)} (${QUALITY_NAMES[result.qualityTier] ?? ""})`,
+    `Harvested ${result.amount}× ${cropDisplayName(result.cropId)} (${QUALITY_NAMES[result.qualityTier] ?? ""})`,
     "harvest",
   );
 }
@@ -135,7 +132,7 @@ function plant(state: HydroponicsGameState, credits: number, plotId: string, cro
   if (!planted) return fail("That plot cannot be planted with that crop.");
   if (credits < planted.seedCost) return fail("Not enough credits.");
   const plot = findPlot(planted.state, plotId);
-  const logged = withLog(planted.state, now, "🌱", `Planted ${cropName(cropId)} in ${propertyName(plot?.propertyId ?? "")}`, "info");
+  const logged = withLog(planted.state, now, "🌱", `Planted ${cropDisplayName(cropId)} in ${propertyName(plot?.propertyId ?? "")}`, "info");
   return done(logged, -planted.seedCost);
 }
 
@@ -170,7 +167,7 @@ function replantAll(state: HydroponicsGameState, credits: number, propertyId: st
     plantedCount += 1;
   }
   if (plantedCount === 0) return fail("Nothing was planted (no empty plots, or not enough credits).");
-  const logged = withLog(next, now, "🌱", `Planted ${plantedCount}× ${cropName(cropId)} in ${propertyName(propertyId)}`, "info");
+  const logged = withLog(next, now, "🌱", `Planted ${plantedCount}× ${cropDisplayName(cropId)} in ${propertyName(propertyId)}`, "info");
   return done(logged, -totalCost);
 }
 
@@ -190,7 +187,7 @@ function sell(state: HydroponicsGameState, cropId: string, tier: number, amount:
     inventory: { ...state.inventory, [key]: have - amount },
     totalCreditsEarned: state.totalCreditsEarned + total,
   };
-  return done(withLog(sold, now, "💰", `Sold ${amount}× ${cropName(cropId)} for ${total.toLocaleString("en-US")} cr`, "sale"), total);
+  return done(withLog(sold, now, "💰", `Sold ${amount}× ${cropDisplayName(cropId)} for ${total.toLocaleString("en-US")} cr`, "sale"), total);
 }
 
 function purchaseProperty(state: HydroponicsGameState, credits: number, propertyId: string): ActionResult {

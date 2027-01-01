@@ -1,3 +1,4 @@
+import { getBlockedUserIds, visibleAuthors } from "@/lib/comms-block";
 import { prisma } from "@/lib/prisma";
 import { claimOnce, durableRateLimit, releaseClaim, tooManyRequests } from "@/lib/rate-limit";
 import { requireUser } from "@/lib/require-user";
@@ -66,12 +67,14 @@ export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const category = searchParams.get("category");
 
+  const blocked = await getBlockedUserIds(auth.userId);
   const posts = await prisma.boardPost.findMany({
-    where: category && VALID_CATEGORIES.includes(category as typeof VALID_CATEGORIES[number])
-      ? { category }
-      : undefined,
+    where: {
+      ...(category && VALID_CATEGORIES.includes(category as typeof VALID_CATEGORIES[number]) ? { category } : {}),
+      ...visibleAuthors(blocked),
+    },
     orderBy: { createdAt: "desc" },
-    take: 30,
+    take: 50,
     include: { author: { select: { id: true, name: true } } },
   });
 

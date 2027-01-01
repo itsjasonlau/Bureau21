@@ -1,11 +1,13 @@
 import { authOptions } from "@/auth";
 import { TopBar } from "@/components/layout/top-bar";
 import { StarterCharacterPortrait } from "@/components/game/starter-character-portrait";
+import { ProfileSafety } from "@/components/game/profile-safety";
 import { EngageButton } from "@/components/game/engage-button";
 import { calculateATK, calculateDEF, xpForLevel, GAME_CONSTANTS, getConfidenceCap, getCombatBonuses } from "@/lib/constants";
 import { getStarterCharacter } from "@/lib/starter-characters";
 import { getOrCreatePilotState } from "@/lib/game-state";
 import { simulateWinChance } from "@/lib/battle-engine";
+import { isCommsBlocked } from "@/lib/comms-block";
 import { prisma } from "@/lib/prisma";
 import { displayMaxLifeForce } from "@/lib/vitals";
 import { getServerSession } from "next-auth";
@@ -58,6 +60,7 @@ export default async function PilotProfilePage({ params }: { params: Promise<{ i
 
   // ── Snoop Analysis: simulate win chance ──
   const isOwnProfile = pilot.userId === session.user.id;
+  const isBlocked = !isOwnProfile && (await isCommsBlocked(session.user.id, pilot.userId));
   let snoopAnalysis: { winPct: number; avgRounds: number; avgLfRemaining: number } | null = null;
 
   if (!isOwnProfile) {
@@ -225,7 +228,7 @@ export default async function PilotProfilePage({ params }: { params: Promise<{ i
                         {TYPE_ICONS[item.type]} {item.name}
                       </span>
                     ) : (
-                      <span className="text-[11px] text-slate-400">— empty —</span>
+                      <span className="text-[11px] text-slate-400">Empty</span>
                     )}
                   </div>
                 ))}
@@ -259,6 +262,10 @@ export default async function PilotProfilePage({ params }: { params: Promise<{ i
                   avgRounds={snoopAnalysis.avgRounds}
                   avgLfRemaining={snoopAnalysis.avgLfRemaining}
                 />
+              )}
+
+              {!isOwnProfile && (
+                <ProfileSafety userId={pilot.userId} callsign={pilot.callsign} initialBlocked={isBlocked} />
               )}
             </div>
           </div>

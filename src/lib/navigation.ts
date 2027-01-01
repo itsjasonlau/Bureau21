@@ -42,7 +42,6 @@ export const sideRailLinks: BureauNavLink[] = [
   { href: "/station/academy", label: "The Academy" },
   { href: "/station/hydroponics", label: "Hydroponics Bay" },
   { href: "/station/syndicate-row", label: "Syndicate Row" },
-  { href: "/station/underbelly", label: "Underbelly" },
   { href: "/station/docking-bay", label: "Docking Bay" },
   { href: "/station/fabrication", label: "Fabrication" },
   { href: "/station/outer-ring", label: "Outer Ring" },

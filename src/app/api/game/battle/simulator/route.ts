@@ -1,17 +1,15 @@
 import { guardedPilotUpdate, settleLevelProgression } from "@/lib/economy";
 import { getOrCreatePilotState } from "@/lib/game-state";
 import { prisma } from "@/lib/prisma";
-import { secureInt } from "@/lib/secure-random";
 import { SIMULATOR_BALANCE } from "@/lib/balance";
-import { GAME_CONSTANTS, levelGambleMinXp, xpForLevel } from "@/lib/constants";
-import { maxLifeForce } from "@/lib/vitals";
+import { GAME_CONSTANTS, xpForLevel } from "@/lib/constants";
 import { throttleUser } from "@/lib/rate-limit";
 import { requireUser } from "@/lib/require-user";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
 const schema = z.object({
-  type: z.enum(["credits", "xp", "level"]),
+  type: z.enum(["credits", "xp"]),
 });
 
 /** Reset daily training count if a new day has started */
@@ -40,8 +38,6 @@ export async function GET() {
     maxTrains: GAME_CONSTANTS.BATTLE_VILLAGE_TRAINS_PER_DAY,
     creditReward: Math.floor(pilot.level * SIMULATOR_BALANCE.CREDIT_MULTIPLIER),
     xpReward: Math.floor(pilot.level * SIMULATOR_BALANCE.XP_MULTIPLIER),
-    levelChance: SIMULATOR_BALANCE.LEVEL_CHANCE,
-    levelGambleMinXp: levelGambleMinXp(pilot.level),
     level: pilot.level,
     xp: pilot.xp,
     credits: pilot.credits,
@@ -66,34 +62,17 @@ export async function POST(request: Request) {
   }
 
   const type = parsed.data.type;
-  const gambleMinXp = levelGambleMinXp(pilot.level);
-  if (type === "level" && pilot.xp < gambleMinXp) {
-    return NextResponse.json(
-      { error: `The level gambit needs at least ${gambleMinXp} XP banked (half of this level). You have ${pilot.xp}.` },
-      { status: 400 }
-    );
-  }
-
   const newTrainCount = trainsToday + 1;
   let message = "";
   let creditsGain = 0;
   let xpGain = 0;
-  let leveledUp = false;
 
   if (type === "credits") {
     creditsGain = Math.floor(pilot.level * SIMULATOR_BALANCE.CREDIT_MULTIPLIER);
     message = `Combat simulation complete. Earned ${creditsGain.toLocaleString()} credits.`;
-  } else if (type === "xp") {
+  } else {
     xpGain = Math.floor(pilot.level * SIMULATOR_BALANCE.XP_MULTIPLIER);
     message = `Training drill finished. Gained ${xpGain} XP.`;
-  } else if (type === "level") {
-    const roll = secureInt(1, SIMULATOR_BALANCE.LEVEL_CHANCE);
-    if (roll === 1) {
-      leveledUp = true;
-      message = `Extraordinary performance! You advanced to level ${pilot.level + 1}! All current XP was consumed in the process.`;
-    } else {
-      message = `The risky maneuver didn't pay off. Your accumulated XP was lost in the attempt. (Roll: ${roll}/${SIMULATOR_BALANCE.LEVEL_CHANCE})`;
-    }
   }
 
   // Apply results. The daily counter is claimed with a compare-and-swap on
@@ -106,19 +85,10 @@ export async function POST(request: Request) {
     {
       simTrainsToday: pilot.simTrainsToday,
       lastSimTrainAt: pilot.lastSimTrainAt,
-      // the gamble floor must still hold at write time
-      ...(type === "level" ? { xp: { gte: gambleMinXp } } : {}),
     },
     {
       credits: { increment: creditsGain },
-      // the level gamble consumes all XP, win or lose
-      xp: type === "level" ? 0 : { increment: xpGain },
-      ...(leveledUp
-        ? {
-            level: { increment: 1 },
-            unspentPoints: { increment: GAME_CONSTANTS.POINTS_PER_LEVEL },
-          }
-        : {}),
+      xp: { increment: xpGain },
       simTrainsToday: newTrainCount,
       lastSimTrainAt: now,
       lastActionAt: now,
@@ -132,13 +102,6 @@ export async function POST(request: Request) {
     );
   }
 
-  if (leveledUp) {
-    // Level-up refill: raise LF to the new max, but never lower LF that is
-    // already above it (allocated HP).
-    const newMax = maxLifeForce({ level: claimed.level });
-    await guardedPilotUpdate(prisma, auth.userId, { lifeForce: { lt: newMax } }, { lifeForce: newMax });
-  }
-
   const settled = type === "xp" ? await settleLevelProgression(prisma, auth.userId) : null;
   const progressed = { level: settled?.level ?? claimed.level, xp: settled?.xp ?? claimed.xp };
 
@@ -149,7 +112,6 @@ export async function POST(request: Request) {
     type,
     creditsGain,
     xpGain,
-    leveledUp,
     trainsRemaining: remaining,
     level: progressed.level,
     xp: progressed.xp,

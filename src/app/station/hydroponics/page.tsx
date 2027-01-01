@@ -22,7 +22,7 @@ export default async function HydroponicsPage() {
           <span className="text-slate-300">Hydroponics Bay</span>
         </div>
 
-        <PixelBanner scene="hydroponics" title="Hydroponics Bay" subtitle="Grow supplies, Blue Herbs, and consumables for revival and buff effects." />
+        <PixelBanner scene="hydroponics" title="Hydroponics Bay" subtitle="Grow alien plants and sell each harvest on the station market for credits." />
 
         <HydroponicsOrchestrator />
       </main>

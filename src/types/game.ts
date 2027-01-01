@@ -158,7 +158,6 @@ export type District =
   | "hydroponics_bay"
   | "the_bazaar"
   | "syndicate_row"
-  | "the_underbelly"
   | "docking_bay"
   | "fabrication_deck"
   | "outer_ring"

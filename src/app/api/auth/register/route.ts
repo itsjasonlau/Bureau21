@@ -8,6 +8,7 @@ import { issueEmailVerification } from "@/lib/email-verification-server";
 import { clientIp } from "@/lib/client-ip";
 import { durableRateLimit, tooManyRequests } from "@/lib/rate-limit";
 import { defaultStarterCharacter, starterCharacters } from "@/lib/starter-characters";
+import { starterGearItems } from "@/lib/starter-gear";
 import { generateWalletAddress } from "@/lib/wallet";
 
 const REGISTER_WINDOW_MS = 15 * 60_000;
@@ -111,6 +112,7 @@ export async function POST(request: Request) {
               callsign: pilotName,
               characterSlug: starterCharacter ?? defaultStarterCharacter,
               appearanceNeedsSetup: true,
+              inventory: { create: starterGearItems() },
             },
           },
         },

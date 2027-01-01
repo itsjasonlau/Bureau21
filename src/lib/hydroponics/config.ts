@@ -21,18 +21,18 @@ export interface PropertyDef {
 }
 
 export const PROPERTIES: PropertyDef[] = [
-  { id: "p1",  name: "Starter Hydroponics Bay",  tier: 1,  cost: 0,          plotCount: 3,  type: "indoor",  growthBonus: 0,    qualityBonus: 0,    unlockTier: 0,  flavor: "Where every empire begins." },
+  { id: "p1",  name: "Starter Hydroponics Bay",  tier: 1,  cost: 0,          plotCount: 3,  type: "indoor",  growthBonus: 0,    qualityBonus: 0,    unlockTier: 0,  flavor: "Where every grower begins." },
   { id: "p2",  name: "Abandoned Greenhouse",      tier: 2,  cost: 500,        plotCount: 4,  type: "outdoor", growthBonus: 0.05, qualityBonus: 0,    unlockTier: 1,  flavor: "A forgotten glass house behind the station." },
   { id: "p3",  name: "Rooftop Garden",             tier: 3,  cost: 1500,       plotCount: 4,  type: "outdoor", growthBonus: 0.05, qualityBonus: 0.05, unlockTier: 2,  flavor: "Sunlight is free." },
-  { id: "p4",  name: "Basement Grow Room",         tier: 4,  cost: 4000,       plotCount: 5,  type: "indoor",  growthBonus: 0.10, qualityBonus: 0.05, unlockTier: 3,  flavor: "Discreet. Climate-controlled." },
+  { id: "p4",  name: "Lower Deck Garden",          tier: 4,  cost: 4000,       plotCount: 5,  type: "indoor",  growthBonus: 0.10, qualityBonus: 0.05, unlockTier: 3,  flavor: "Quiet, warm and climate controlled." },
   { id: "p5",  name: "Subleased Warehouse",        tier: 5,  cost: 10000,      plotCount: 6,  type: "mixed",   growthBonus: 0.10, qualityBonus: 0.10, unlockTier: 4,  flavor: "Industrial scale, industrial problems." },
   { id: "p6",  name: "Riverside Farmstead",        tier: 6,  cost: 25000,      plotCount: 8,  type: "outdoor", growthBonus: 0.15, qualityBonus: 0.10, unlockTier: 5,  flavor: "Rich soil, rare peace." },
-  { id: "p7",  name: "Converted Bunker",           tier: 7,  cost: 60000,      plotCount: 8,  type: "indoor",  growthBonus: 0.15, qualityBonus: 0.15, unlockTier: 6,  flavor: "Nothing grows like things grown in secret." },
-  { id: "p8",  name: "Terraced Vineyard",          tier: 8,  cost: 140000,     plotCount: 10, type: "outdoor", growthBonus: 0.20, qualityBonus: 0.15, unlockTier: 7,  flavor: "A gentleman's operation." },
+  { id: "p7",  name: "Shielded Garden Vault",      tier: 7,  cost: 60000,      plotCount: 8,  type: "indoor",  growthBonus: 0.15, qualityBonus: 0.15, unlockTier: 6,  flavor: "Thick walls, steady temperatures." },
+  { id: "p8",  name: "Terraced Hillside",          tier: 8,  cost: 140000,     plotCount: 10, type: "outdoor", growthBonus: 0.20, qualityBonus: 0.15, unlockTier: 7,  flavor: "Row after row of sunlit terraces." },
   { id: "p9",  name: "Climate Dome Alpha",         tier: 9,  cost: 320000,     plotCount: 12, type: "indoor",  growthBonus: 0.25, qualityBonus: 0.20, unlockTier: 8,  flavor: "Weather, solved." },
-  { id: "p10", name: "Private Island Plots",       tier: 10, cost: 700000,     plotCount: 14, type: "outdoor", growthBonus: 0.25, qualityBonus: 0.25, unlockTier: 9,  flavor: "No neighbors. No laws." },
+  { id: "p10", name: "Sky Island Plots",           tier: 10, cost: 700000,     plotCount: 14, type: "outdoor", growthBonus: 0.25, qualityBonus: 0.25, unlockTier: 9,  flavor: "No neighbors. Plenty of light." },
   { id: "p11", name: "Orbital Ag-Pod",             tier: 11, cost: 1500000,    plotCount: 16, type: "indoor",  growthBonus: 0.30, qualityBonus: 0.30, unlockTier: 10, flavor: "Zero-g does something to the roots." },
-  { id: "p12", name: "Black Site Greenhouse",      tier: 12, cost: 3200000,    plotCount: 18, type: "mixed",   growthBonus: 0.35, qualityBonus: 0.35, unlockTier: 11, flavor: "It was never here." },
+  { id: "p12", name: "Deep Range Greenhouse",      tier: 12, cost: 3200000,    plotCount: 18, type: "mixed",   growthBonus: 0.35, qualityBonus: 0.35, unlockTier: 11, flavor: "Far beyond the shipping lanes." },
   { id: "p13", name: "Ancient Temple Gardens",     tier: 13, cost: 7000000,    plotCount: 20, type: "outdoor", growthBonus: 0.40, qualityBonus: 0.40, unlockTier: 12, flavor: "The old ones grew things too." },
   { id: "p14", name: "Mega-Tower Vertical Farm",   tier: 14, cost: 15000000,   plotCount: 24, type: "indoor",  growthBonus: 0.45, qualityBonus: 0.45, unlockTier: 13, flavor: "60 floors of pure production." },
   { id: "p15", name: "Bureau 21 Secret Biome",     tier: 15, cost: 35000000,   plotCount: 30, type: "mixed",   growthBonus: 0.60, qualityBonus: 0.60, unlockTier: 14, flavor: "The reason they recruited you." },
@@ -53,14 +53,16 @@ export interface CropDef {
   unlockTier: number;
 }
 
+// The ids are internal legacy keys stored in player saves. Never change or show
+// them: sanitizeState drops unknown ids, which would delete players' crops.
 export const CROPS: CropDef[] = [
-  { id: "marijuana",        name: "Marijuana",        icon: "🌿", seedCost: 20,   baseGrowthMinutes: 10,  baseYield: 10, basePrice: 8,    volatility: 0.15, prefers: "either",  unlockTier: 1 },
-  { id: "magic_mushrooms",  name: "Magic Mushrooms",  icon: "🍄", seedCost: 60,   baseGrowthMinutes: 25,  baseYield: 8,  basePrice: 25,   volatility: 0.25, prefers: "indoor",  unlockTier: 2 },
-  { id: "salvia",           name: "Salvia",           icon: "🌾", seedCost: 100,  baseGrowthMinutes: 40,  baseYield: 6,  basePrice: 55,   volatility: 0.25, prefers: "outdoor", unlockTier: 4 },
-  { id: "peyote",           name: "Peyote",           icon: "🌵", seedCost: 250,  baseGrowthMinutes: 90,  baseYield: 5,  basePrice: 180,  volatility: 0.35, prefers: "outdoor", unlockTier: 6 },
-  { id: "coca",             name: "Coca Plant",       icon: "🍃", seedCost: 500,  baseGrowthMinutes: 180, baseYield: 12, basePrice: 220,  volatility: 0.35, prefers: "outdoor", unlockTier: 8 },
-  { id: "poppy",            name: "Poppy",            icon: "🌺", seedCost: 800,  baseGrowthMinutes: 240, baseYield: 10, basePrice: 400,  volatility: 0.50, prefers: "either",  unlockTier: 10 },
-  { id: "ayahuasca",        name: "Ayahuasca",        icon: "🧬", seedCost: 2000, baseGrowthMinutes: 360, baseYield: 4,  basePrice: 1800, volatility: 0.70, prefers: "indoor",  unlockTier: 12 },
+  { id: "marijuana",        name: "Glimmerfern",      icon: "🪴", seedCost: 20,   baseGrowthMinutes: 10,  baseYield: 10, basePrice: 8,    volatility: 0.15, prefers: "either",  unlockTier: 1 },
+  { id: "magic_mushrooms",  name: "Moonpod",          icon: "🌙", seedCost: 60,   baseGrowthMinutes: 25,  baseYield: 8,  basePrice: 25,   volatility: 0.25, prefers: "indoor",  unlockTier: 2 },
+  { id: "salvia",           name: "Windreed",         icon: "🎐", seedCost: 100,  baseGrowthMinutes: 40,  baseYield: 6,  basePrice: 55,   volatility: 0.25, prefers: "outdoor", unlockTier: 4 },
+  { id: "peyote",           name: "Ringmelon",        icon: "🪐", seedCost: 250,  baseGrowthMinutes: 90,  baseYield: 5,  basePrice: 180,  volatility: 0.35, prefers: "outdoor", unlockTier: 6 },
+  { id: "coca",             name: "Coilvine",         icon: "🌀", seedCost: 500,  baseGrowthMinutes: 180, baseYield: 12, basePrice: 220,  volatility: 0.35, prefers: "outdoor", unlockTier: 8 },
+  { id: "poppy",            name: "Emberbloom",       icon: "🔥", seedCost: 800,  baseGrowthMinutes: 240, baseYield: 10, basePrice: 400,  volatility: 0.50, prefers: "either",  unlockTier: 10 },
+  { id: "ayahuasca",        name: "Starheart",        icon: "💠", seedCost: 2000, baseGrowthMinutes: 360, baseYield: 4,  basePrice: 1800, volatility: 0.70, prefers: "indoor",  unlockTier: 12 },
 ];
 
 /* ─── Quality Tiers ───────────────────────────────────────────────── */
@@ -74,7 +76,7 @@ export interface QualityDef {
 }
 
 export const QUALITY_TIERS: QualityDef[] = [
-  { tier: 1, name: "Schwag",     baseChance: 50, priceMultiplier: 0.7, color: "text-slate-400" },
+  { tier: 1, name: "Rough",      baseChance: 50, priceMultiplier: 0.7, color: "text-slate-400" },
   { tier: 2, name: "Standard",   baseChance: 30, priceMultiplier: 1.0, color: "text-white" },
   { tier: 3, name: "Premium",    baseChance: 15, priceMultiplier: 1.5, color: "text-emerald-400" },
   { tier: 4, name: "Boutique",   baseChance: 4,  priceMultiplier: 2.5, color: "text-purple-400" },
@@ -174,12 +176,12 @@ export interface EventDef {
 
 export const EVENTS: EventDef[] = [
   { id: "drought",          name: "Drought",             description: "Outdoor yields halved this cycle.",                type: "negative", icon: "🏜️", outdoorOnly: true },
-  { id: "pest",             name: "Pest Infestation",    description: "1–3 plots' growth destroyed.",                     type: "negative", icon: "🐛" },
+  { id: "pest",             name: "Pest Infestation",    description: "Growth destroyed on 1 to 3 plots.",                     type: "negative", icon: "🐛" },
   { id: "power_surge",      name: "Power Surge",         description: "Indoor growth delayed by 50% this cycle.",         type: "negative", icon: "⚡", indoorOnly: true },
   { id: "inspection",       name: "Bureau Inspection",   description: "Small credit fine. No crop loss.",                 type: "negative", icon: "🔍" },
   { id: "bumper",           name: "Bumper Crop",         description: "One plot yields 3× this harvest!",                 type: "positive", icon: "🌟" },
-  { id: "wild_strain",      name: "Wild Strain",         description: "One plot auto-upgrades to Legendary tier!",        type: "positive", icon: "🧪" },
-  { id: "black_market",     name: "Black Market Buyer",  description: "One crop sells at 3× for 10 minutes!",            type: "positive", icon: "💰" },
+  { id: "wild_strain",      name: "Wild Bloom",          description: "One plot auto-upgrades to Legendary tier!",        type: "positive", icon: "🌸" },
+  { id: "black_market",     name: "Rush Order Buyer",    description: "One crop sells at 3× for 10 minutes!",            type: "positive", icon: "💰" },
   { id: "friendly_weather", name: "Friendly Weather",    description: "All outdoor yields +30% this cycle.",              type: "positive", icon: "🌤️", outdoorOnly: true },
 ];
 
@@ -203,9 +205,9 @@ export interface TechNodeDef {
 
 export const TECH_TREE: TechNodeDef[] = [
   // Agronomy branch
-  { id: "agro1", name: "Faster Growth I",   branch: "Agronomy",  description: "–5% growth time",           rpCost: 5,   requires: null,    effect: { growthReduction: 0.05 } },
-  { id: "agro2", name: "Faster Growth II",  branch: "Agronomy",  description: "–10% growth time",          rpCost: 15,  requires: "agro1", effect: { growthReduction: 0.10 } },
-  { id: "agro3", name: "Faster Growth III", branch: "Agronomy",  description: "–15% growth time",          rpCost: 40,  requires: "agro2", effect: { growthReduction: 0.15 } },
+  { id: "agro1", name: "Faster Growth I",   branch: "Agronomy",  description: "-5% growth time",           rpCost: 5,   requires: null,    effect: { growthReduction: 0.05 } },
+  { id: "agro2", name: "Faster Growth II",  branch: "Agronomy",  description: "-10% growth time",          rpCost: 15,  requires: "agro1", effect: { growthReduction: 0.10 } },
+  { id: "agro3", name: "Faster Growth III", branch: "Agronomy",  description: "-15% growth time",          rpCost: 40,  requires: "agro2", effect: { growthReduction: 0.15 } },
   { id: "agro4", name: "Bigger Yields I",   branch: "Agronomy",  description: "+10% yield",                rpCost: 10,  requires: null,    effect: { yieldBonus: 0.10 } },
   { id: "agro5", name: "Bigger Yields II",  branch: "Agronomy",  description: "+20% yield",                rpCost: 25,  requires: "agro4", effect: { yieldBonus: 0.20 } },
   { id: "agro6", name: "Bigger Yields III", branch: "Agronomy",  description: "+30% yield",                rpCost: 60,  requires: "agro5", effect: { yieldBonus: 0.30 } },
@@ -223,10 +225,10 @@ export const TECH_TREE: TechNodeDef[] = [
   { id: "log4",  name: "Storage Expansion",   branch: "Logistics", description: "+50% inventory capacity",       rpCost: 15,  requires: null,    effect: { storageBonus: 0.50 } },
 
   // Security branch
-  { id: "sec1",  name: "Risk Reduction I",    branch: "Security",  description: "–10% event risk",           rpCost: 8,   requires: null,    effect: { eventRiskReduction: 0.10 } },
-  { id: "sec2",  name: "Risk Reduction II",   branch: "Security",  description: "–25% event risk",           rpCost: 20,  requires: "sec1",  effect: { eventRiskReduction: 0.25 } },
-  { id: "sec3",  name: "Risk Reduction III",  branch: "Security",  description: "–50% event risk",           rpCost: 50,  requires: "sec2",  effect: { eventRiskReduction: 0.50 } },
-  { id: "sec4",  name: "Staff Discount",      branch: "Security",  description: "–25% staff wages",          rpCost: 30,  requires: null,    effect: { wageDiscount: 0.25 } },
+  { id: "sec1",  name: "Risk Reduction I",    branch: "Security",  description: "-10% event risk",           rpCost: 8,   requires: null,    effect: { eventRiskReduction: 0.10 } },
+  { id: "sec2",  name: "Risk Reduction II",   branch: "Security",  description: "-25% event risk",           rpCost: 20,  requires: "sec1",  effect: { eventRiskReduction: 0.25 } },
+  { id: "sec3",  name: "Risk Reduction III",  branch: "Security",  description: "-50% event risk",           rpCost: 50,  requires: "sec2",  effect: { eventRiskReduction: 0.50 } },
+  { id: "sec4",  name: "Staff Discount",      branch: "Security",  description: "-25% staff wages",          rpCost: 30,  requires: null,    effect: { wageDiscount: 0.25 } },
 ];
 
 /* ─── Equipment ───────────────────────────────────────────────────── */

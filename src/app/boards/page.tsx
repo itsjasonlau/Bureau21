@@ -1,5 +1,6 @@
 import { authOptions } from "@/auth";
 import { TopBar } from "@/components/layout/top-bar";
+import { getBlockedUserIds, visibleAuthors } from "@/lib/comms-block";
 import { prisma } from "@/lib/prisma";
 import { getServerSession } from "next-auth";
 import Link from "next/link";
@@ -43,9 +44,12 @@ export default async function BoardsPage() {
   const session = await getServerSession(authOptions);
   if (!session?.user) redirect("/");
 
+  const blocked = await getBlockedUserIds(session.user.id);
+
   // Count topics per category
   const counts = await prisma.boardPost.groupBy({
     by: ["category"],
+    where: visibleAuthors(blocked),
     _count: { id: true },
   });
   const countMap: Record<string, number> = {};

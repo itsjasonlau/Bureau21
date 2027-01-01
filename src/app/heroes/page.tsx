@@ -43,8 +43,6 @@ export default async function HeroesPage() {
 
           <HeroesClient
             initialHeroes={heroes}
-            pilotCredits={pilot.credits}
-            freePackAvailable={freePackAvailable}
             freePackCooldownMs={freePackCooldownMs}
           />
         </div>

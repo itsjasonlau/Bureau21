@@ -57,11 +57,9 @@ const DISTRICTS: District[] = [
     ],
   },
   {
-    name: "The Underbelly:",
+    name: "Lower Decks:",
     color: "text-purple-400",
     locations: [
-      { name: "Black Market", href: "/station/underbelly", description: "Contraband labs and high-risk deals.", status: "live" },
-      { name: "Casino", href: "/primaris/casino", description: "High-stakes gambling. Credits in, credits out.", status: "live" },
       { name: "Fight Pit", href: "/primaris/fight-pit", description: "Underground bare-knuckle brawls. No rules.", status: "live" },
       { name: "Smuggler's Den", href: "/primaris/smugglers-den", description: "Move illicit cargo for massive payouts.", status: "live" },
       { name: "Info Broker", href: "/primaris/info-broker", description: "Buy intel on other pilots and syndicates.", status: "live" },
@@ -71,7 +69,7 @@ const DISTRICTS: District[] = [
     name: "Industrial Sector:",
     color: "text-slate-400",
     locations: [
-      { name: "Hydroponics Bay", href: "/station/hydroponics", description: "Grow herbs, consumables, and bio-fuel.", status: "live" },
+      { name: "Hydroponics Bay", href: "/station/hydroponics", description: "Grow alien plants and sell the harvest for credits.", status: "live" },
       { name: "Docking Bay", href: "/station/docking-bay", description: "Ship upgrades, hull repair, and warp charting.", status: "live" },
       { name: "Mining Rig", href: "/primaris/mining-rig", description: "Extract ore and rare minerals from asteroids.", status: "live" },
       { name: "Refinery", href: "/primaris/refinery", description: "Process raw ore into crafting materials.", status: "live" },
@@ -82,7 +80,7 @@ const DISTRICTS: District[] = [
     name: "Frontier:",
     color: "text-emerald-400",
     locations: [
-      { name: "Outer Ring", href: "/station/outer-ring", description: "Deep-space contracts and frontier scouting.", status: "live" },
+      { name: "Outer Ring", href: "/station/outer-ring", description: "Fight elite targets at or above your level. Opens on day 15, from level 15.", status: "live" },
       { name: "Fishing Hut", href: "/primaris/fishing-hut", description: "Cast lines into the void. Catch strange things.", status: "live" },
       { name: "Exploration Bay", href: "/primaris/exploration-bay", description: "Chart unknown sectors and discover anomalies.", status: "live" },
       { name: "Outpost", href: "/primaris/outpost", description: "Establish forward bases in remote sectors.", status: "live" },
@@ -124,7 +122,7 @@ export default async function PrimarisPage() {
       <main className="min-h-screen bg-black px-3 py-4">
         <div className="mx-auto max-w-6xl">
           {/* Banner */}
-          <PixelBanner scene="primaris" title="Primaris Core" subtitle={`Bureau 21 — ${totalLive} active locations`}>
+          <PixelBanner scene="primaris" title="Primaris Core" subtitle={`Bureau 21 · ${totalLive} active locations`}>
             <div className="text-right text-[11px]">
               <p className="text-slate-500">Account age</p>
               <p className="font-bold text-cyan-300">{accountAgeDays}d</p>
@@ -134,7 +132,7 @@ export default async function PrimarisPage() {
           {/* Intro text */}
           <div className="mb-4 text-[12px] leading-relaxed text-slate-400">
             <p>
-              Here it is — Primaris Core in all its questionable glory. Clicking on a link will take you
+              Here it is: Primaris Core in all its questionable glory. Clicking on a link will take you
               to that location (obviously). Hovering your cursor over a link will pop up a description
               of what&apos;s there.
             </p>

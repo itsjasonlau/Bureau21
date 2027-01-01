@@ -4,7 +4,7 @@
  * Pure data, no imports from server code, so client components, routes and
  * tests can all read the same values. docs/balance.md explains each number
  * (before/after, the target economy and the simulation that tuned combat).
- * Change a number here and re-run `npx vitest run` — the edge and simulation
+ * Change a number here and re-run `npx vitest run` — the parity and simulation
  * tests will say if it left its intended band.
  */
 
@@ -37,40 +37,7 @@ export const SIMULATOR_BALANCE = {
   CREDIT_MULTIPLIER: 30,
   /** XP per session = level x this. */
   XP_MULTIPLIER: 6,
-  /** Level gamble: 1 in this many rolls wins a level. */
-  LEVEL_CHANCE: 100,
-  /** Level gamble needs XP >= this share of the current level's requirement. */
-  LEVEL_GAMBLE_MIN_XP_RATIO: 0.5,
 } as const;
-
-/* ── 3. Casino payouts (src/lib/casino.ts, casino-crash.ts, underbelly) ─ */
-
-/**
- * Multipliers are the total return (stake included) and must have at most
- * 2 decimals (payouts are computed in integer hundredths). Blackjack keeps
- * its standard Vegas rules and 3:2 payout; its edge depends on play (~0.6%
- * with perfect basic strategy), so it is the one game outside the band.
- */
-export const CASINO_PAYOUTS = {
-  /** Dice over 7 / under 7 (15 of 36 rolls win). EV 0.9583, edge 4.17%. */
-  DICE_OVER_UNDER: 2.3,
-  /** Dice exactly 7 (6 of 36 rolls win). EV 0.9583, edge 4.17%. */
-  DICE_SEVEN: 5.75,
-  /** Coin flip (1 in 2). EV 0.96, edge 4%. */
-  COINFLIP: 1.92,
-  /** Slots: any two reels matching. Slots EV 0.9476, edge 5.24% overall. */
-  SLOTS_PAIR: 1.4,
-  /** Slots: three of a kind, by symbol (rarest first). */
-  SLOTS_TRIPLE: { "🎰": 75, "💎": 30, "⚡": 15, "🔥": 6, "💀": 4, "🪙": 2 } as Record<string, number>,
-  /** Underbelly back-room dice: win chance and payout. EV 0.954, edge 4.6%. */
-  UNDERBELLY_WIN_CHANCE: 0.45,
-  UNDERBELLY_MULTIPLIER: 2.12,
-  /** Void Runner (crash): P(crash >= m) = (1 - edge) / m, so every cash-out target returns 97%. */
-  CRASH_HOUSE_EDGE: 0.03,
-} as const;
-
-/** Every wager game must keep its house edge inside this band (tests enforce it). */
-export const CASINO_EDGE_BAND = { MIN: 0.03, MAX: 0.06 } as const;
 
 /* ── 4/5. PvP combat (src/lib/battle-engine.ts) ─────────────────────────── */
 
@@ -152,6 +119,15 @@ export const FIGHT_PIT_BALANCE = {
   MIN_LIFE_FORCE: 5,
   /** Fights simulated to estimate the win odds shown to the pilot. */
   ODDS_SIMULATIONS: 200,
+} as const;
+
+/**
+ * Outer Ring fights (src/app/api/game/outer-ring/route.ts) cost what a pit
+ * fight costs. The pilot picks the opponent instead of drawing one at random,
+ * so each fight pays this share of the pit's rewards for that opponent level.
+ */
+export const OUTER_RING_BALANCE = {
+  REWARD_SHARE_OF_PIT: 0.8,
 } as const;
 
 /**
