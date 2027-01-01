@@ -371,3 +371,27 @@ model CasinoBet {
   @@index([pilotId, game])
   @@index([pilotId, createdAt])
 }
+
+// A player's report of another player. Ids are plain strings with no relations
+// on purpose: a report must outlive the accounts and the content it is about.
+// Table created by hand: docs/sql/add-player-reports.sql.
+model PlayerReport {
+  id             String    @id @default(cuid())
+  reporterId     String
+  reporterName   String
+  reportedUserId String
+  reportedName   String
+  contentType    String
+  contentId      String
+  reason         String
+  note           String    @default("")
+  snapshot       String
+  status         String    @default("open")
+  // Stops repeat reports. Null once a profile report is closed.
+  dedupeKey      String?   @unique
+  createdAt      DateTime  @default(now())
+  resolvedAt     DateTime?
+  resolvedById   String?
+
+  @@index([status, createdAt])
+}
