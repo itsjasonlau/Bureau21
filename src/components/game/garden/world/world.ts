@@ -329,7 +329,7 @@ export class GardenWorld {
     }
     this.frustum.setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(this.rig.camera.projectionMatrix, this.rig.camera.matrixWorldInverse));
     if (this.detail.update(this.views, this.span, this.rig, this.rig.moving)) this.sun.refresh();
-    this.pilot.simplify(this.detail.isPlain, this.detail.isFar);
+    this.pilot.simplify(this.detail.isPlain);
     this.bedTime += dt;
     if (this.detail.isDue()) {
       const near = this.detail.isSparse ? 0 : this.closeness();

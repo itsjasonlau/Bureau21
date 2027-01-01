@@ -1,9 +1,8 @@
 /** Which pilot is shown and how it is painted. */
 import * as THREE from "three";
 import { defaultStarterCharacter, starterCharacters } from "@/lib/starter-characters";
+import { joinPilot } from "./pilot-join";
 
-/** Parts a few pixels wide that are left out when the pilot is far away on a slow device. */
-const TINY_PARTS = /-(eyes|yoke)$/;
 /** Tools shrink to nothing while they are not in use. */
 const TUCKED_AWAY = 0.05;
 
@@ -24,48 +23,31 @@ export function choosePilot(scene: THREE.Object3D, slug: string): void {
   scene.getObjectByName("wear-trainee-vest")?.removeFromParent();
 }
 
-/** Same colours and pictures, without the surface detail that makes the full material slow. */
-function plainCopy(full: THREE.MeshStandardMaterial): THREE.MeshLambertMaterial {
-  const plain = new THREE.MeshLambertMaterial({
-    map: full.map, color: full.color, vertexColors: full.vertexColors, side: full.side,
-    emissive: full.emissive, emissiveMap: full.emissiveMap, emissiveIntensity: full.emissiveIntensity,
-  });
-  addRimLight(plain);
-  return plain;
-}
-
+/** Swaps the detailed pilot for the joined one and back. */
 export class PilotLook {
-  private readonly parts: { mesh: THREE.Mesh; full: THREE.Material | THREE.Material[]; isTiny: boolean }[] = [];
-  private readonly plain = new Map<THREE.Material, THREE.Material>();
+  private readonly parts: THREE.SkinnedMesh[] = [];
   private readonly tools: THREE.Object3D[] = [];
+  private joined: THREE.SkinnedMesh | null = null;
   private isPlain = false;
-  private isFar = false;
 
   constructor(scene: THREE.Object3D) {
     scene.traverse((o) => {
       if (o.name.startsWith("tool-") && !(o instanceof THREE.Mesh)) this.tools.push(o);
-      if (o instanceof THREE.Mesh) this.parts.push({ mesh: o, full: o.material as THREE.Material | THREE.Material[], isTiny: TINY_PARTS.test(o.name) });
+      if (o instanceof THREE.SkinnedMesh) this.parts.push(o);
     });
   }
 
-  set(isPlain: boolean, isFar: boolean): void {
-    if (isPlain === this.isPlain && isFar === this.isFar) return;
-    Object.assign(this, { isPlain, isFar });
-    for (const { mesh, full, isTiny } of this.parts) {
-      mesh.visible = !(isFar && isTiny);
-      mesh.material = isPlain ? (Array.isArray(full) ? full.map((m) => this.plainOf(m)) : this.plainOf(full)) : full;
+  set(isPlain: boolean): void {
+    if (isPlain === this.isPlain || this.parts.length === 0) return;
+    this.isPlain = isPlain;
+    if (!this.joined) {
+      this.joined = joinPilot(this.parts, addRimLight);
+      this.parts[0].parent?.add(this.joined);
     }
+    this.joined.visible = isPlain;
+    this.parts.forEach((p) => { p.visible = !isPlain; });
   }
 
   /** Skips tools that are too small to see. */
   hideTucked(): void { for (const t of this.tools) t.visible = t.scale.x > TUCKED_AWAY; }
-
-  private plainOf(full: THREE.Material): THREE.Material {
-    const ready = this.plain.get(full) ?? plainCopy(full as THREE.MeshStandardMaterial);
-    this.plain.set(full, ready);
-    return ready;
-  }
-
-  /** Full materials belong to the model and are cleared with it. */
-  dispose(): void { this.plain.forEach((m) => m.dispose()); }
 }

@@ -27,7 +27,6 @@ export class Detail {
   set level(level: number) { this.quality = QUALITY[level]; }
   get every(): number { return this.quality.every; }
   get isPlain(): boolean { return this.quality.fullDomes <= 1; }
-  get isFar(): boolean { return this.far; }
   get plants(): PlantDetail { return !this.simplePlants ? "full" : this.far ? "far" : "near"; }
   get isSparse(): boolean { return this.quality.sparse; }
 

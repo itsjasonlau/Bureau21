@@ -15,6 +15,8 @@ const TAP_SLOP = 9;
 const SAMPLE_FRAMES = 45;
 /** The first judgement is quicker, so a slow phone is helped before the player starts to move around. */
 const FIRST_SAMPLE_FRAMES = 16;
+/** Frames right after opening are slow on any device, because everything is being sent to the graphics chip. */
+const LOADING_MS = 2500;
 const QUALITY_KEY = "garden-quality";
 const WHEEL_ZOOM = 0.0011;
 const BED_HEIGHTS = [0.5, 1.15] as const;
@@ -49,6 +51,7 @@ export class GardenStage {
   private readonly bestRatio: number;
   private quality = 0;
   private hasJudged = false;
+  private openedAt = Infinity;
   private samples: number[] = [];
   private isStopped = false;
   private calm = false;
@@ -72,7 +75,10 @@ export class GardenStage {
   }
 
   start(): void {
-    this.world.pilot.loadModel().then(() => this.wake()).catch((error: unknown) => console.error("[garden] pilot model failed, keeping the stand-in", error));
+    this.world.pilot.loadModel().then(() => { this.openedAt = performance.now(); this.wake(5000); }).catch((error: unknown) => {
+      console.error("[garden] pilot model failed, keeping the stand-in", error);
+      this.openedAt = performance.now();
+    });
     this.wake(6000);
   }
 
@@ -112,6 +118,7 @@ export class GardenStage {
   private measure(gap: number): void {
     this.frameTimes.push(gap);
     if (this.frameTimes.length > 600) this.frameTimes.shift();
+    if (performance.now() - this.openedAt < LOADING_MS) return;
     this.samples.push(gap);
     if (this.samples.length < (this.hasJudged ? SAMPLE_FRAMES : FIRST_SAMPLE_FRAMES)) return;
     this.hasJudged = true;

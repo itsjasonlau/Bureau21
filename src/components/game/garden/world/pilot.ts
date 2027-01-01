@@ -34,7 +34,7 @@ export type ClipName = "idle" | "walk" | "plant" | "water" | "harvest" | "cheer"
 export interface Job { plotId: string; clip: ClipName; onDone: () => void }
 interface Active { job: Job; route: Point[]; speed: number; work: number }
 
-interface Body { root: THREE.Object3D; play: (clip: ClipName, seconds?: number) => void; update: (dt: number) => void; setLook?: (isPlain: boolean, isFar: boolean) => void; find: (part: string) => THREE.Object3D | undefined; dispose: () => void }
+interface Body { root: THREE.Object3D; play: (clip: ClipName, seconds?: number) => void; update: (dt: number) => void; setLook?: (isPlain: boolean) => void; find: (part: string) => THREE.Object3D | undefined; dispose: () => void }
 
 function standIn(): Body {
   const material = createMaterial();
@@ -111,7 +111,6 @@ function animated(scene: THREE.Object3D, clips: THREE.AnimationClip[]): Body {
   play("idle");
   const dispose = () => {
     mixer.stopAllAction();
-    look.dispose();
     scene.traverse((o) => {
       if (!(o instanceof THREE.Mesh)) return;
       o.geometry.dispose();
@@ -121,7 +120,7 @@ function animated(scene: THREE.Object3D, clips: THREE.AnimationClip[]): Body {
       }
     });
   };
-  return { root: scene, play, update, setLook: (isPlain, isFar) => look.set(isPlain, isFar), find: (part) => scene.getObjectByName(part), dispose };
+  return { root: scene, play, update, setLook: (isPlain) => look.set(isPlain), find: (part) => scene.getObjectByName(part), dispose };
 }
 
 /** What leaves the pilot's hands while working. */
@@ -194,8 +193,8 @@ export class Pilot {
     this.group.scale.setScalar(PILOT_SCALE * THREE.MathUtils.clamp(distance / GROWS_FROM, 1, MOST_GROWN));
   }
 
-  /** For slow devices: a cheaper suit, and no tiny parts when seen from far away. */
-  simplify(isPlain: boolean, isFar: boolean): void { this.body.setLook?.(isPlain, isFar); }
+  /** For slow devices: the whole pilot in one draw. */
+  simplify(isPlain: boolean): void { this.body.setLook?.(isPlain); }
 
   startAt(at: Stand): void {
     this.stand = at;
