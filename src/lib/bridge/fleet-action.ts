@@ -2,7 +2,7 @@ import { MINING_BALANCE } from "@/lib/balance";
 import { pirateArt, placeArt, shipArt } from "@/lib/bridge/art";
 import { canOrderShips, reinforceAction } from "@/lib/bridge/guard-action";
 import type { NextAction } from "@/lib/bridge/next-action";
-import { FIRST_ORDER_NOTE, hasWonRaid, MINING_HREF, ownLand, YARD_HREF } from "@/lib/bridge/path";
+import { firstOrderNote, hasWonRaid, MINING_HREF, ownLand, YARD_HREF } from "@/lib/bridge/path";
 import { LAND, RAIDS, RAIDS_PER_DAY, SHIPS, TONS_PER_ALLOY, YARD } from "@/lib/fleet/config";
 import { capacityPerDay, tonsOf } from "@/lib/fleet/rules";
 import { SHIP_KEYS, type FleetState, type ShipKey } from "@/lib/fleet/types";
@@ -86,7 +86,7 @@ const TITLES_AFTER_A_LOSS: Partial<Record<NonNullable<NextAction["step"]>, strin
 
 /** The fleet pages greet every empty hangar as a first fleet. A pilot who lost theirs has ordered before. */
 function firstBuildCopy(state: FleetState, step: NonNullable<NextAction["step"]>, copy: { title: string; detail: string }) {
-  if (state.isFirstOrder && step === "order") return { ...copy, detail: `${copy.detail} ${FIRST_ORDER_NOTE}` };
+  if (state.isFirstOrder && step === "order") return { ...copy, detail: `${copy.detail} ${firstOrderNote(state)}` };
   const title = state.isFirstOrder === false && tonsOf(state.hangar) === 0 ? TITLES_AFTER_A_LOSS[step] : undefined;
   return title ? { ...copy, title } : copy;
 }

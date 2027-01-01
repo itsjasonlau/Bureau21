@@ -83,6 +83,12 @@ function BatchField({ ship, batches, max, onChange }: { ship: ShipKey; batches: 
   );
 }
 
+function firstOrderNote(ship: ShipKey, batches: number): string {
+  const limit = YARD.FIRST_ORDER_MAX_ALLOY;
+  if (SHIPS[ship].batchAlloy * batches <= limit) return "Your first order is quick. Later ones take longer.";
+  return `Your first order is quick up to ${limit} alloy. This one is larger, so it takes the normal time.`;
+}
+
 function blockReason(state: FleetState, ship: ShipKey): string | null {
   if (state.orders.length >= YARD.MAX_OPEN_ORDERS) return `The yard takes ${YARD.MAX_OPEN_ORDERS} orders at a time. Wait for one to finish.`;
   const limit = maxBatches(state, ship);
@@ -122,7 +128,7 @@ export function OrderDesk({ state, send }: OrderDeskProps) {
             <ActionButton block variant="primary" disabled={blocked !== null} loading={busy} loadingLabel="Ordering" onClick={() => void order()}>
               Place order
             </ActionButton>
-            {state.isFirstOrder && !blocked ? <p className="mt-2 text-[13px] text-ink-muted">Your first order is quick. Later ones take longer.</p> : null}
+            {state.isFirstOrder && !blocked ? <p className="mt-2 text-[13px] text-ink-muted">{firstOrderNote(ship, batches)}</p> : null}
             {blocked ? <p className="mt-2 text-[13px] text-warning">{blocked}</p> : null}
             {limit.limitedBy === "alloy" && max < 1 ? (
               <a href="#smelter" className="inline-flex min-h-[44px] items-center text-[13px] font-semibold text-accent underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent lg:hidden">

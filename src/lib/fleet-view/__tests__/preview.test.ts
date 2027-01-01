@@ -55,6 +55,12 @@ describe("orders", () => {
     expect(previewOrder(state({ alloy: 50, isFirstOrder: false }), "inspector", 20, NOW).buildMs).toBeGreaterThan(YARD.FIRST_ORDER_MAX_MS);
   });
 
+  it("shows the normal time for a first order over 60 alloy", () => {
+    const first = state({ alloy: 100, isFirstOrder: true });
+    expect(previewOrder(first, "inspector", 30, NOW).buildMs).toBe(YARD.FIRST_ORDER_MAX_MS);
+    expect(previewOrder(first, "inspector", 31, NOW).buildMs).toBe(62 * YARD.BUILD_MS_PER_ALLOY);
+  });
+
   it("starts a quick first order at nothing built", () => {
     const order = { id: "o", ship: "inspector" as const, quantity: 20, completesAt: iso(YARD.FIRST_ORDER_MAX_MS) };
     const first = state({ orders: [order], dockUsed: 20 * SHIPS.inspector.tons });

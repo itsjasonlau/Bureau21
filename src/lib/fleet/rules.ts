@@ -80,11 +80,12 @@ export function orderCost(
 ): { quantity: number; alloy: number; credits: number; buildMs: number } {
   const alloy = SHIPS[ship].batchAlloy * batches;
   const buildMs = alloy * YARD.BUILD_MS_PER_ALLOY;
+  const isQuick = isFirstOrder && alloy <= YARD.FIRST_ORDER_MAX_ALLOY;
   return {
     quantity: SHIPS[ship].batch * batches,
     alloy,
     credits: alloy * creditsPerAlloy,
-    buildMs: isFirstOrder ? Math.min(buildMs, YARD.FIRST_ORDER_MAX_MS) : buildMs,
+    buildMs: isQuick ? Math.min(buildMs, YARD.FIRST_ORDER_MAX_MS) : buildMs,
   };
 }
 
@@ -137,6 +138,16 @@ export function nextPirateAttack(holding: DefenceHours & { protectedUntil: Date 
     now.getTime() + PIRATE_ATTACK.MIN_NOTICE_MS,
     holding.protectedUntil?.getTime() ?? 0,
   ));
+}
+
+/**
+ * The attack that was due on land one player takes from another. Trading land
+ * cannot put it off, and neither can settling it late: protection, a day at
+ * least, is the notice. Only when that time has gone by is there a new day of it.
+ */
+export function carriedPirateAttack(holding: DefenceHours & { protectedUntil: Date }, dueAt: Date, now: Date): Date {
+  const attackAt = slotFrom(holding, Math.max(dueAt.getTime(), holding.protectedUntil.getTime()));
+  return attackAt > now ? attackAt : slotFrom(holding, now.getTime() + PIRATE_ATTACK.MIN_NOTICE_MS);
 }
 
 export const isPirateAttackShown = (attackAt: Date, now: Date): boolean =>

@@ -23,6 +23,7 @@ describe("fleetPathSteps", () => {
   it("says how fast the first order is, and only when it is the first", () => {
     const hint = (state: FleetState) => fleetPathSteps(state).find((step) => step.id === "order")!.hint;
     expect(hint(fleetState({ isFirstOrder: true }))).toBe("Your first takes 3 minutes at most.");
+    expect(hint(fleetState({ isFirstOrder: true, alloy: 61 }))).toBe("Your first, up to 60 alloy, takes 3 minutes at most.");
     expect(hint(fleetState({ isFirstOrder: false }))).toBe("1 alloy builds 10 tons.");
   });
 });

@@ -29,6 +29,9 @@ function brokenKeys(): string[] {
   return [...brokenUntil.keys()];
 }
 
+/** Did this server fail to settle the holding for another reason than being busy? */
+export const isBroken = (key: string): boolean => (brokenUntil.get(key) ?? 0) > Date.now();
+
 /** A busy holding is only skipped for now. A broken one is left alone for a while. */
 function setAside(key: string, error: unknown): void {
   if (!isBusy(error)) brokenUntil.set(key, Date.now() + LIMITS.BROKEN_HOLDING_MS);
@@ -97,6 +100,20 @@ export async function hasUnsettled(
     where: { AND: [piratesDueAt(now), { key: { in: keys } }] }, select: { key: true },
   });
   return raided !== null;
+}
+
+/** The pilot's own land that may already be lost, and since when. */
+export async function overdueLand(db: Db, pilotId: string, now: Date): Promise<Map<string, Date>> {
+  const holdings = await db.holding.findMany({ where: { ownerId: pilotId }, select: { key: true, piratesAt: true } });
+  const fleets = await db.fleet.findMany({
+    where: { AND: [dueAtHoldings(now), { purpose: "attack", holdingKey: { in: holdings.map((holding) => holding.key) } }] },
+    select: { holdingKey: true, arrivesAt: true, battleAt: true },
+  });
+  return new Map(holdings.flatMap(({ key, piratesAt }) => {
+    const due = [piratesAt, ...fleets.filter((fleet) => fleet.holdingKey === key).map((fleet) => fleet.battleAt ?? fleet.arrivesAt)]
+      .flatMap((date) => (date && date <= now ? [date.getTime()] : []));
+    return due.length > 0 ? [[key, new Date(Math.min(...due))] as const] : [];
+  }));
 }
 
 const dueReturns = (pilotId: string, now: Date) => ({ pilotId, status: "returning", returnsAt: { lte: now } });

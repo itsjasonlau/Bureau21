@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { DOCK_UPGRADES, LAND, NO_SHIPS, YARD } from "@/lib/fleet/config";
 import {
   accrueCapacity, capacityPerDay, dockTonsAt, dockUpgradeFrom, piratesGoFirst, activeDefenceHour, addShips, battleTimeFor, isEmpty, landConditions, launchBlock, mineOreReady, nextDefenceSlot,
-  keepPirateDay, nextPirateAttack, orderCost, pickBesieger, pirateAttackTons, pirateFleet, sizeBand, subtractShips, tonsOf,
+  carriedPirateAttack, keepPirateDay, nextPirateAttack, orderCost, pickBesieger, pirateAttackTons, pirateFleet, sizeBand, subtractShips, tonsOf,
   type LandTenure, type YardClock,
 } from "@/lib/fleet/rules";
 import { hktHour } from "@/lib/hkt";
@@ -104,10 +104,16 @@ describe("orderCost", () => {
   });
 
   it("finishes a first order within 3 minutes at the same price, and never slower than usual", () => {
-    for (const batches of [1, 2, 20, 280]) {
+    for (const batches of [1, 2, 20, 60]) {
       const normal = orderCost("clerk", batches, 20);
       expect(orderCost("clerk", batches, 20, true)).toEqual({ ...normal, buildMs: Math.min(normal.buildMs, 3 * MINUTE) });
     }
+  });
+
+  it("gives a first order over 60 alloy its normal time", () => {
+    expect(orderCost("clerk", 61, 20, true)).toEqual(orderCost("clerk", 61, 20));
+    expect(orderCost("inspector", 30, 20, true).buildMs).toBe(3 * MINUTE);
+    expect(orderCost("inspector", 31, 20, true).buildMs).toBe(124 * MINUTE);
   });
 });
 
@@ -179,6 +185,17 @@ describe("pirate attacks", () => {
   it("come at the first defence hour a week on", () => {
     expect(nextPirateAttack(at20, hkt(1, "20:00"), hkt(1, "20:05"))).toEqual(hkt(8, "20:00"));
     expect(nextPirateAttack(at20, hkt(1, "20:01"), hkt(1, "20:05"))).toEqual(hkt(9, "20:00"));
+  });
+
+  it("keep their clock when a player takes the land, but wait for protection", () => {
+    const from = (protectedUntil: Date, due: Date, now: Date) => carriedPirateAttack({ ...at20, protectedUntil }, due, now);
+    expect(from(hkt(4, "20:00"), hkt(7, "20:00"), hkt(1, "20:00"))).toEqual(hkt(7, "20:00"));
+    expect(from(hkt(4, "20:00"), hkt(2, "20:00"), hkt(3, "20:05"))).toEqual(hkt(4, "20:00"));
+    expect(from(hkt(4, "20:00"), hkt(5, "21:00"), hkt(1, "20:00"))).toEqual(hkt(6, "20:00"));
+    // Settling late must not add a day, unless their time has gone by.
+    expect(from(hkt(2, "20:00"), hkt(1, "20:00"), hkt(2, "19:59"))).toEqual(hkt(2, "20:00"));
+    expect(from(hkt(2, "20:00"), hkt(1, "20:00"), hkt(2, "20:00"))).toEqual(hkt(3, "20:00"));
+    expect(from(hkt(2, "20:00"), hkt(1, "20:00"), hkt(9, "20:01"))).toEqual(hkt(11, "20:00"));
   });
 
   it("never come under protection, or with less than a day of notice", () => {

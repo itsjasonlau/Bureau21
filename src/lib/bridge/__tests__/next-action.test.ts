@@ -182,6 +182,8 @@ describe("the first order and the ones after a loss", () => {
     expect(order(true).detail).toContain("Your first order takes 3 minutes at most.");
     expect(order(false).title).toBe("Build new ships");
     expect(order(false).detail).not.toContain("3 minutes");
+    const rich = chooseNextAction(input({ fleet: fleetState({ alloy: 61, isFirstOrder: true }) }));
+    expect(rich.detail).toContain("Your first order, up to 60 alloy, takes 3 minutes at most.");
   });
 
   it("does not talk about first ships to a pilot who lost theirs", () => {

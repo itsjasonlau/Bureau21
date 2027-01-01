@@ -3,9 +3,9 @@ import { NO_SHIPS, YARD } from "@/lib/fleet/config";
 import { yardCommand, type Commander } from "@/lib/fleet/server/command";
 import { RaceLostError } from "@/lib/fleet/server/db";
 import { perksOf, type Perks } from "@/lib/fleet/server/holdings";
-import { landSince } from "@/lib/fleet/server/ownership";
 import { findRequest, recordAlloy, rememberRequest, toCounts } from "@/lib/fleet/server/store";
 import { accrueCapacity, orderCost, tonsOf } from "@/lib/fleet/rules";
+import { landForSmelting } from "@/lib/fleet/server/yard-land";
 import type { ShipKey } from "@/lib/fleet/types";
 import { INT32_MAX } from "@/lib/int32";
 
@@ -19,7 +19,7 @@ export async function smelt(who: Commander, input: { ore: number; requestKey: st
   await yardCommand(who, async ({ tx, now, pilotId, userId }) => {
     if (await findRequest(tx, pilotId, "smelt", input.requestKey)) return;
     const yard = await tx.shipyard.findUniqueOrThrow({ where: { pilotId } });
-    const ready = accrueCapacity(yard, await landSince(tx, pilotId, yard.capacityAt), now);
+    const ready = accrueCapacity(yard, await landForSmelting(tx, pilotId, yard.capacityAt, now), now);
     if (input.ore > ready.capacity) {
       throw new EconomyError(`The yard can smelt ${ready.capacity} ore right now.`);
     }

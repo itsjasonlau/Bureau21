@@ -7,7 +7,7 @@ import { holdingSpec } from "@/lib/fleet/server/holdings";
 import { flyBack, joinGarrison, passOver } from "@/lib/fleet/server/moves";
 import { giveLand } from "@/lib/fleet/server/ownership";
 import { holdPiratesBack } from "@/lib/fleet/server/pirates";
-import { besiegersDue, besiegersOf, garrisonOf, type Site, type SiteFleet } from "@/lib/fleet/server/site";
+import { besiegersDue, besiegersOf, garrisonOf, piratesDue, type Site, type SiteFleet } from "@/lib/fleet/server/site";
 import { battleTimeFor, nextDefenceSlot, pirateFleet, tonsOf } from "@/lib/fleet/rules";
 
 /** The fleet becomes the garrison. Other besiegers wait for the new protection to end. */
@@ -19,6 +19,7 @@ async function capture(
   const protectionMs = beatenTons >= LAND.MIN_ATTACK_TONS ? LAND.PROTECTION_MS : LAND.PROTECTION_UNDEFENDED_MS;
   const holding = await giveLand(tx, {
     holdingKey: site.holding.key, pilotId: fleet.pilotId, at, protectedUntil: new Date(at.getTime() + protectionMs), now,
+    piratesDue: piratesDue(site.holding),
   });
   let garrison = await joinGarrison(tx, null, fleet, at);
   for (const own of others.filter((other) => other.pilotId === fleet.pilotId)) {

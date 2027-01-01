@@ -78,6 +78,14 @@ describe.skipIf(!hasTestDb)("fleet rules (real Postgres)", { timeout: 60_000 }, 
     expect(battle).toMatchObject({ credits: 5, ore: 1, attackerAlloy: 0 });
   });
 
+  it("pays nothing for a lost armada raid, and writes no prize row", async () => {
+    const pilot = await makePilot({ ore: 0, credits: 0, ships: { clerk: 10 } });
+    expect(await raid(pilot, { tier: "armada", ships: ships({ clerk: 10 }), requestKey: key() }))
+      .toMatchObject({ winner: "defender", alloy: 0, credits: 0, ore: 0 });
+    expect(await openFleetState(pilot)).toMatchObject({ alloy: 0, credits: 0, ore: 0 });
+    expect(await prisma.fleetLedger.count({ where: { pilotId: pilot.pilotId, kind: "prize" } })).toBe(0);
+  });
+
   it("pays the armada prize in alloy, with its own ledger row, up to the largest stored number", async () => {
     const won = async (alloy: number) => {
       for (;;) {

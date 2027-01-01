@@ -159,15 +159,42 @@ describe.skipIf(!hasTestDb)("pirate attacks (real Postgres)", { timeout: 120_000
     expect(await battles()).toMatchObject([{ attackerId: rival.pilotId }, { attackerId: null, happenedAt: at(32) }]);
   });
 
-  it("start again with a new owner", async () => {
+  it("keep their clock when another player takes the land", async () => {
     const [owner, rival] = [await makePilot(), await makePilot()];
     await giveHolding(owner, MINE, { clerk: 100 });
     await placeFleet(rival, MINE, { inspector: 140 }, siege(8));
     await piratesAt(8);
     setNow(at(9));
     await openFleetState(rival);
-    expect(await holding()).toMatchObject({ ownerId: rival.pilotId, piratesAt: at(8 + 7 * DAY) });
+    expect(await holding()).toMatchObject({ ownerId: rival.pilotId, piratesAt: at(8 + 3 * DAY) });
     expect(await battles()).toHaveLength(1);
+  });
+
+  it("meet two friends who trade a place every six days or every day, however late they look", async () => {
+    for (const [everyDays, looksAt] of [[6, 8.01], [1, 8.01], [1, 20]]) {
+      setNow(NOON);
+      await resetDb();
+      const friends = [await makePilot({ ships: { clerk: 100 } }), await makePilot({ ships: { clerk: 100 } })];
+      await giveHolding(friends[0], MINE);
+      await piratesAt(8 + 6 * DAY);
+      const swap = async (taker: Commander, day: number) => {
+        setNow(at((day - 1) * DAY + looksAt));
+        const { holdings, fleets } = await openFleetState(taker);
+        if (holdings[0].owner === null || holdings[0].owner.isYou) return;
+        for (const fleet of fleets) if (fleet.status === "garrison") await recall(taker, { fleetId: fleet.id });
+        setNow(at((day - 1) * DAY + looksAt + 1));
+        await launch(taker, { holdingKey: MINE, ships: ships({ clerk: 100 }), requestKey: key() });
+        setNow(at(day * DAY + looksAt));
+        const garrison = (await openFleetState(taker)).fleets.find((fleet) => fleet.status === "garrison");
+        if (garrison) await recall(taker, { fleetId: garrison.id });
+      };
+      for (let turn = 1; turn * everyDays <= 24; turn += 1) await swap(friends[turn % 2], turn * everyDays);
+      setNow(at(25 * DAY));
+      await openFleetState(friends[0]);
+      const met = (await battles()).filter((battle) => battle.attackerId === null);
+      expect(met.length).toBeGreaterThan(0);
+      expect(met[0].happenedAt.getTime()).toBeLessThanOrEqual(at(8 + 7 * DAY).getTime());
+    }
   });
 
   it("leave other besiegers to fight the pirates at their set time", async () => {
@@ -282,6 +309,14 @@ describe.skipIf(!hasTestDb)("pirate attacks (real Postgres)", { timeout: 120_000
     ]);
     expect(JSON.stringify(state)).not.toMatch(/Shadow|Umbra|\b(137|2740|417|418)\b/);
     expect((await openFleetState(owner)).holdings[0]).toMatchObject({ garrisonSize: "large", rivalFleets: 3 });
+  });
+
+  it("never count the owner's own reinforcements as rivals", async () => {
+    const [owner, viewer] = [await makePilot(), await makePilot()];
+    await giveHolding(owner, MINE, { clerk: 100 });
+    await placeFleet(owner, MINE, { clerk: 100 }, { purpose: "garrison", status: "travelling", arrivesAt: at(1) });
+    for (const who of [owner, viewer]) expect((await openFleetState(who)).holdings[0].rivalFleets).toBe(0);
+    expect((await openFleetState(owner)).incoming).toEqual([]);
   });
 
   it("fight once when 50 requests settle them together with a siege", async () => {

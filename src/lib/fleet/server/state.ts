@@ -1,7 +1,6 @@
 import { EconomyError, type Db } from "@/lib/economy";
 import { DOCK_UPGRADES, LAND, RAIDS_PER_DAY, YARD } from "@/lib/fleet/config";
 import type { Commander } from "@/lib/fleet/server/command";
-import { landSince } from "@/lib/fleet/server/ownership";
 import { ensureYard } from "@/lib/fleet/server/db";
 import { perksOf } from "@/lib/fleet/server/holdings";
 import { isEmailOk } from "@/lib/fleet/server/launch";
@@ -14,6 +13,7 @@ import {
   type Scouting,
 } from "@/lib/fleet/server/views";
 import { hasNeverOrdered } from "@/lib/fleet/server/yard";
+import { landForReading } from "@/lib/fleet/server/yard-land";
 import { accrueCapacity, capacityPerDay, landConditions, launchBlock, tonsOf } from "@/lib/fleet/rules";
 import type { FleetState } from "@/lib/fleet/types";
 import { prisma } from "@/lib/prisma";
@@ -34,7 +34,7 @@ async function scout(tx: Db, pilotId: string): Promise<Map<string, Scouting>> {
   ]));
 }
 
-async function readRows(tx: Db, { pilotId }: Commander) {
+async function readRows(tx: Db, { pilotId }: Commander, now: Date) {
   const holdings = await tx.holding.findMany({ include: { owner: { select: { callsign: true } } } });
   const ownedKeys = holdings.filter((holding) => holding.ownerId === pilotId).map((holding) => holding.key);
   const pilot = await tx.pilotState.findUniqueOrThrow({
@@ -51,7 +51,7 @@ async function readRows(tx: Db, { pilotId }: Commander) {
   const yard = await tx.shipyard.findUniqueOrThrow({ where: { pilotId } });
   return {
     holdings, ownedKeys, pilot, incoming, yard,
-    land: await landSince(tx, pilotId, yard.capacityAt),
+    land: await landForReading(tx, pilotId, yard.capacityAt, now),
     scouting: await scout(tx, pilotId),
     hangar: toCounts(await tx.hangarStack.findMany({ where: { pilotId } })),
     isFirstOrder: await hasNeverOrdered(tx, pilotId),
@@ -105,7 +105,7 @@ export function toFleetState(rows: Rows, pilotId: string, now: Date): FleetState
  */
 export async function readFleetState(who: Commander): Promise<FleetState> {
   const now = new Date();
-  const rows = await prisma.$transaction((tx) => readRows(tx, who), {
+  const rows = await prisma.$transaction((tx) => readRows(tx, who, now), {
     isolationLevel: "RepeatableRead", maxWait: 5_000, timeout: 10_000,
   });
   return toFleetState(rows, who.pilotId, now);
