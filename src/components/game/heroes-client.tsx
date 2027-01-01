@@ -5,7 +5,6 @@ import {
   HERO_MAX_ACTIVE,
   HERO_MAX_LEVEL,
   HERO_TEMPLATES,
-  PACK_CREDIT_COST,
   PACK_FREE_COOLDOWN_HOURS,
   RARITY_DISPLAY,
   heroEffectiveBonus,
@@ -42,7 +41,6 @@ interface PackResult {
 
 interface Props {
   initialHeroes: HeroRecord[];
-  pilotCredits: number;
   freePackAvailable: boolean;
   freePackCooldownMs: number;
 }
@@ -217,13 +215,11 @@ function PackReveal({ result, onDismiss }: { result: PackResult; onDismiss: () =
 
 export default function HeroesClient({
   initialHeroes,
-  pilotCredits,
   freePackAvailable,
   freePackCooldownMs,
 }: Props) {
   const [heroes, setHeroes] = useState<HeroRecord[]>(initialHeroes);
-  const [credits, setCredits] = useState(pilotCredits);
-  const [ripLoading, setRipLoading] = useState<"free" | "credit" | null>(null);
+  const [ripLoading, setRipLoading] = useState(false);
   const [ripResult, setRipResult] = useState<PackResult | null>(null);
   const [ripError, setRipError] = useState<string | null>(null);
   const [toggling, setToggling] = useState<string | null>(null);
@@ -234,22 +230,21 @@ export default function HeroesClient({
   const activeHeroes = heroes.filter((h) => h.active);
   const inactiveHeroes = heroes.filter((h) => !h.active);
 
-  const ripPack = useCallback(async (type: "free" | "credit") => {
-    setRipLoading(type);
+  const ripPack = useCallback(async () => {
+    setRipLoading(true);
     setRipError(null);
     try {
       const res = await fetch("/api/game/heroes/pack", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ type }),
+        body: JSON.stringify({ type: "free" }),
       });
       const data = await res.json();
       if (!res.ok) {
         setRipError(data.error ?? "Pack rip failed");
         return;
       }
-      if (type === "free") setPackUsed(true);
-      if (type === "credit") setCredits((c) => c - PACK_CREDIT_COST);
+      setPackUsed(true);
 
       const heroWithTpl: HeroRecord = { ...data.hero, template: data.template };
       setHeroes((prev) => {
@@ -265,7 +260,7 @@ export default function HeroesClient({
     } catch {
       setRipError("Connection error. Try again.");
     } finally {
-      setRipLoading(null);
+      setRipLoading(false);
     }
   }, []);
 
@@ -299,49 +294,27 @@ export default function HeroesClient({
       {/* ── Pack Depot ─────────────────────────────────────────────── */}
       <section aria-labelledby="pack-depot-title" className="space-y-3">
         <SectionHeader id="pack-depot-title" level={2} eyebrow="Recruitment" title="Pack Depot" />
-        <div className="grid gap-3 sm:grid-cols-2">
-          {/* Free Pack */}
-          <Panel variant="accent" glow className="flex flex-col gap-3">
-            <div>
-              <h3 className="text-sm font-semibold text-ink">Daily Free Pack</h3>
-              <p className="mt-0.5 text-[12px] text-ink-faint">1 free pack every {PACK_FREE_COOLDOWN_HOURS}h</p>
-            </div>
-            {freeOnCooldown ? (
-              <p className="font-mono text-[12px] text-warning">Ready in {formatMs(cooldownMs)}</p>
-            ) : (
-              <p className="text-[12px] text-success">Ready!</p>
-            )}
-            <ActionButton
-              variant="primary"
-              onClick={() => ripPack("free")}
-              disabled={freeOnCooldown || ripLoading !== null || heroes.length >= 15}
-              loading={ripLoading === "free"}
-              loadingLabel="Opening…"
-            >
-              Rip Free Pack
-            </ActionButton>
-          </Panel>
-
-          {/* Credit Pack */}
-          <Panel variant="warning" className="flex flex-col gap-3">
-            <div>
-              <h3 className="text-sm font-semibold text-ink">Credit Pack</h3>
-              <p className="mt-0.5 text-[12px] text-ink-faint">{PACK_CREDIT_COST} cr per pull</p>
-            </div>
-            <p className="text-[12px] text-ink-muted">
-              Balance: <span className="font-semibold tabular-nums text-warning">{credits} cr</span>
-            </p>
-            <ActionButton
-              variant="secondary"
-              onClick={() => ripPack("credit")}
-              disabled={credits < PACK_CREDIT_COST || ripLoading !== null || heroes.length >= 15}
-              loading={ripLoading === "credit"}
-              loadingLabel="Opening…"
-            >
-              {`Rip Pack (${PACK_CREDIT_COST} cr)`}
-            </ActionButton>
-          </Panel>
-        </div>
+        {/* Free Pack */}
+        <Panel variant="accent" glow className="flex flex-col gap-3">
+          <div>
+            <h3 className="text-sm font-semibold text-ink">Daily Free Pack</h3>
+            <p className="mt-0.5 text-[12px] text-ink-faint">1 free pack every {PACK_FREE_COOLDOWN_HOURS}h</p>
+          </div>
+          {freeOnCooldown ? (
+            <p className="font-mono text-[12px] text-warning">Ready in {formatMs(cooldownMs)}</p>
+          ) : (
+            <p className="text-[12px] text-success">Ready!</p>
+          )}
+          <ActionButton
+            variant="primary"
+            onClick={ripPack}
+            disabled={freeOnCooldown || ripLoading || heroes.length >= 15}
+            loading={ripLoading}
+            loadingLabel="Opening…"
+          >
+            Rip Free Pack
+          </ActionButton>
+        </Panel>
 
         {/* Odds table */}
         <Panel variant="inset" padding="sm">
@@ -418,7 +391,7 @@ export default function HeroesClient({
 
       {heroes.length === 0 && (
         <p className="py-8 text-center text-sm text-ink-muted">
-          No mechas yet — rip your first pack to recruit support!
+          No mechas yet. Rip your first pack to recruit support!
         </p>
       )}
 

@@ -60,7 +60,6 @@ export const BONUS_LABELS: Record<HeroBonusType, string> = {
 };
 
 export const PACK_FREE_COOLDOWN_HOURS = 24;
-export const PACK_CREDIT_COST = 300;
 export const HERO_MAX_ACTIVE = 3;
 export const HERO_MAX_ROSTER = 15;
 export const HERO_MAX_LEVEL = 20;

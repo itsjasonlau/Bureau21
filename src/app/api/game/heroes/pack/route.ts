@@ -3,7 +3,6 @@ import { getOrCreatePilotState } from "@/lib/game-state";
 import {
   HERO_MAX_ROSTER,
   HERO_TEMPLATES,
-  PACK_CREDIT_COST,
   PACK_FREE_COOLDOWN_HOURS,
   applyHeroXpProgression,
   rollHeroPack,
@@ -17,7 +16,7 @@ import { z } from "zod";
 const DUPLICATE_XP_GAIN = 30;
 
 const packSchema = z.object({
-  type: z.enum(["free", "credit"]),
+  type: z.literal("free"),
 });
 
 export async function POST(req: Request) {
@@ -26,7 +25,7 @@ export async function POST(req: Request) {
   const limited = throttleUser("hero-pack", auth.userId);
   if (limited) return limited;
 
-  const body = await req.json();
+  const body = await req.json().catch(() => null);
   const parsed = packSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json({ error: "Invalid request" }, { status: 400 });
@@ -34,27 +33,15 @@ export async function POST(req: Request) {
 
   const userId = auth.userId;
   const pilot = await getOrCreatePilotState(userId, auth.name);
-  const isFree = parsed.data.type === "free";
   const cooldownMs = PACK_FREE_COOLDOWN_HOURS * 60 * 60 * 1000;
-  const insufficientCredits = `Not enough credits. Need ${PACK_CREDIT_COST} cr.`;
   const rosterFull = `Roster full (${HERO_MAX_ROSTER} max). Release a hero first.`;
 
   // Friendly early exits; the authoritative checks run inside the transaction below.
-  if (isFree) {
-    if (pilot.lastPackAt) {
-      const elapsedMs = Date.now() - pilot.lastPackAt.getTime();
-      if (elapsedMs < cooldownMs) {
-        const remainingMs = cooldownMs - elapsedMs;
-        return NextResponse.json(
-          { error: "Free pack not ready yet.", remainingMs },
-          { status: 429 }
-        );
-      }
-    }
-  } else {
-    // credit pack
-    if (pilot.credits < PACK_CREDIT_COST) {
-      return NextResponse.json({ error: insufficientCredits }, { status: 402 });
+  if (pilot.lastPackAt) {
+    const elapsedMs = Date.now() - pilot.lastPackAt.getTime();
+    if (elapsedMs < cooldownMs) {
+      const remainingMs = cooldownMs - elapsedMs;
+      return NextResponse.json({ error: "Free pack not ready yet.", remainingMs }, { status: 429 });
     }
   }
 
@@ -71,26 +58,18 @@ export async function POST(req: Request) {
 
   try {
     const { heroRecord, isNew } = await economyTx(async (tx) => {
-      // Pay first: claim the free-pack cooldown or debit the credits, guarded.
-      // This also row-locks the pilot, so parallel opens queue up and the
-      // roster / duplicate checks below see every hero granted before them.
+      // Claim the free-pack cooldown first, guarded. This also row-locks the
+      // pilot, so parallel opens queue up and the roster / duplicate checks
+      // below see every hero granted before them.
       const now = new Date();
-      const paid = isFree
-        ? await guardedPilotUpdate(
-            tx,
-            userId,
-            { OR: [{ lastPackAt: null }, { lastPackAt: { lte: new Date(now.getTime() - cooldownMs) } }] },
-            { lastPackAt: now }
-          )
-        : await guardedPilotUpdate(
-            tx,
-            userId,
-            { credits: { gte: PACK_CREDIT_COST } },
-            { credits: { decrement: PACK_CREDIT_COST } }
-          );
+      const claimed = await guardedPilotUpdate(
+        tx,
+        userId,
+        { OR: [{ lastPackAt: null }, { lastPackAt: { lte: new Date(now.getTime() - cooldownMs) } }] },
+        { lastPackAt: now }
+      );
 
-      if (!paid) {
-        if (!isFree) throw new EconomyError(insufficientCredits, 402);
+      if (!claimed) {
         const elapsedMs = pilot.lastPackAt ? now.getTime() - pilot.lastPackAt.getTime() : 0;
         throw new EconomyError("Free pack not ready yet.", 429, {
           remainingMs: Math.max(0, cooldownMs - elapsedMs),
