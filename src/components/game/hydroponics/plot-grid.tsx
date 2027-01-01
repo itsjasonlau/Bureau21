@@ -45,7 +45,7 @@ export function PlotGrid({ property, state, now, unlockedCrops, onPlant, onHarve
       {/* Bulk actions */}
       <div className="flex items-center gap-2 flex-wrap">
         <p className="text-[10px] uppercase tracking-[0.15em] text-slate-500 mr-auto">
-          {propDef?.name} — {property.plots.length} Plots
+          {propDef?.name}: {property.plots.length} Plots
         </p>
         {readyCount > 0 && (
           <button
@@ -127,7 +127,7 @@ export function PlotGrid({ property, state, now, unlockedCrops, onPlant, onHarve
                 </div>
               ) : (
                 <div className="flex flex-col items-center gap-1">
-                  <span className="text-xl">{crop?.icon ?? "🌿"}</span>
+                  <span className="text-xl">{crop?.icon ?? "🌱"}</span>
                   <p className="text-[11px] font-semibold text-slate-300 truncate w-full text-center">{crop?.name}</p>
 
                   {/* Quality prediction */}

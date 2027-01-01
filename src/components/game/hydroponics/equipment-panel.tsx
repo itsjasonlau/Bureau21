@@ -16,7 +16,7 @@ export function EquipmentPanel({ property, credits, onUpgrade }: Props) {
   return (
     <div className="space-y-2">
       <p className="text-[10px] uppercase tracking-[0.15em] text-slate-500">
-        Equipment — {propDef?.name}
+        Equipment: {propDef?.name}
       </p>
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
         {EQUIPMENT.map((eq) => {
@@ -65,7 +65,7 @@ export function EquipmentPanel({ property, credits, onUpgrade }: Props) {
                   className="mt-1.5 rounded bg-slate-700/60 px-2.5 py-0.5 text-[11px] font-semibold text-slate-300 hover:bg-slate-600/60 disabled:opacity-30 transition-colors"
                   aria-label={`Upgrade ${eq.name} to level ${currentLevel + 1} for ${nextCost} credits`}
                 >
-                  Upgrade — {nextCost.toLocaleString("en-US")} cr
+                  Upgrade: {nextCost.toLocaleString("en-US")} cr
                 </button>
               )}
             </div>

@@ -122,6 +122,15 @@ export const FIGHT_PIT_BALANCE = {
 } as const;
 
 /**
+ * Outer Ring fights (src/app/api/game/outer-ring/route.ts) cost what a pit
+ * fight costs. The pilot picks the opponent instead of drawing one at random,
+ * so each fight pays this share of the pit's rewards for that opponent level.
+ */
+export const OUTER_RING_BALANCE = {
+  REWARD_SHARE_OF_PIT: 0.8,
+} as const;
+
+/**
  * The build a typical pilot has at a level: used for Fight Pit opponents and
  * the balance simulation. Of the 8 stat points per level: 3 strength, 1 speed,
  * 1 confidence (the rest go to HP / endurance, which a fight at full natural

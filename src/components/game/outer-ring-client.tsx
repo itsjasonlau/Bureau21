@@ -1,85 +1,43 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { FIGHT_PIT_BALANCE } from "@/lib/balance";
+import { pitEntryFee } from "@/lib/fight-pit";
+import type { NpcFightResult } from "@/lib/npc-fight";
+import { OUTER_RING_TARGETS, OUTER_RING_UNLOCK_LEVEL, outerRingPayout, type OuterRingTarget } from "@/lib/outer-ring";
 
-interface BotTemplate {
-  name: string;
-  slug: string;
-  description: string;
-  diffMult: number;
-  levelReq: number;
-  xpReward: number;
-  creditReward: number;
-}
-
-interface BattleOutcome {
-  winner: "player" | "bot";
-  xpGained: number;
-  creditsGained: number;
-  totalRounds: number;
-  logText: string;
-  playerLfAfter: number;
-}
-
-interface BattleResult {
-  outcome: BattleOutcome;
-  state: { lifeForce: number; credits: number; xp: number; level: number };
-}
-
-const BOTS: BotTemplate[] = [
-  {
-    name: "Voidborn Sentinel",
-    slug: "voidborn-sentinel",
-    description: "An ancient automated guardian from a derelict deep-space platform.",
-    diffMult: 3.2,
-    levelReq: 15,
-    xpReward: 420,
-    creditReward: 350,
-  },
-  {
-    name: "Apex Marauder",
-    slug: "apex-marauder",
-    description: "An elite outer-ring raider with hardened exo-armor and plasma cannons.",
-    diffMult: 4.0,
-    levelReq: 18,
-    xpReward: 580,
-    creditReward: 480,
-  },
-  {
-    name: "Void Titan",
-    slug: "void-titan",
-    description: "A legendary war machine rumored to have survived three sector wars.",
-    diffMult: 5.0,
-    levelReq: 22,
-    xpReward: 800,
-    creditReward: 650,
-  },
-];
-
-const DIFF_LABEL = (m: number) =>
-  m >= 5 ? { label: "LEGENDARY", cls: "bg-amber-900/60 text-amber-300 border-amber-700" }
-  : m >= 4 ? { label: "EXTREME", cls: "bg-red-900/60 text-red-300 border-red-700" }
-  : { label: "HARD", cls: "bg-orange-900/60 text-orange-300 border-orange-700" };
+const DIFFICULTY_CLASS: Record<OuterRingTarget["difficulty"], string> = {
+  LEGENDARY: "bg-amber-900/60 text-amber-300 border-amber-700",
+  EXTREME: "bg-red-900/60 text-red-300 border-red-700",
+  HARD: "bg-orange-900/60 text-orange-300 border-orange-700",
+};
 
 interface Props {
   pilotLevel: number;
   pilotLf: number;
   pilotCredits: number;
+  pilotMotivation: number;
   hasGodCard?: boolean;
 }
 
-export function OuterRingClient({ pilotLevel, pilotLf, pilotCredits, hasGodCard }: Props) {
+export function OuterRingClient({ pilotLevel, pilotLf, pilotCredits, pilotMotivation, hasGodCard }: Props) {
   const [selectedBot, setSelectedBot] = useState<string | null>(null);
   const [fighting, setFighting] = useState(false);
-  const [result, setResult] = useState<BattleResult | null>(null);
+  const [result, setResult] = useState<NpcFightResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [lf, setLf] = useState(pilotLf);
   const [credits, setCredits] = useState(pilotCredits);
+  const [motivation, setMotivation] = useState(pilotMotivation);
   const [level, setLevel] = useState(pilotLevel);
   const [log, setLog] = useState<{ id: number; text: string }[]>([]);
   const nextLogId = useRef(0);
 
-  const UNLOCK_LEVEL = 15;
+  const entryFee = pitEntryFee(level);
+  const blocked =
+    lf < FIGHT_PIT_BALANCE.MIN_LIFE_FORCE ? "Life Force too low. Recover first."
+    : motivation < FIGHT_PIT_BALANCE.MOTIVATION_COST ? `Need ${FIGHT_PIT_BALANCE.MOTIVATION_COST} motivation`
+    : credits < entryFee ? `Need ${entryFee} credits`
+    : null;
 
   const fight = async () => {
     if (!selectedBot || fighting) return;
@@ -87,20 +45,25 @@ export function OuterRingClient({ pilotLevel, pilotLf, pilotCredits, hasGodCard 
     setResult(null);
     setFighting(true);
     try {
-      const res = await fetch("/api/game/battle", {
+      const res = await fetch("/api/game/outer-ring", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ botSlug: selectedBot }),
+        body: JSON.stringify({ targetSlug: selectedBot }),
       });
-      const data: BattleResult = await res.json();
-      if (!res.ok) throw new Error((data as unknown as { error: string }).error);
-      setResult(data);
-      setLf(data.state.lifeForce);
-      setCredits(data.state.credits);
-      setLevel(data.state.level);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error);
+      const fightResult: NpcFightResult = data;
+      setResult(fightResult);
+      setLf(fightResult.lfRemaining);
+      setCredits(fightResult.credits);
+      setMotivation(fightResult.motivationLeft);
+      setLevel(fightResult.level);
       const logId = nextLogId.current++;
+      const summary = fightResult.won
+        ? `+${fightResult.netCredits} cr / +${fightResult.xpReward} XP`
+        : `defeat, ${fightResult.netCredits} cr`;
       setLog((prev) => [
-        { id: logId, text: `${data.outcome.winner === "player" ? "✓" : "✗"} vs ${BOTS.find((b) => b.slug === selectedBot)?.name} — ${data.outcome.winner === "player" ? `+${data.outcome.creditsGained} cr / +${data.outcome.xpGained} XP` : "defeat"}` },
+        { id: logId, text: `${fightResult.won ? "✓" : "✗"} vs ${fightResult.opponent}: ${summary}` },
         ...prev,
       ].slice(0, 8));
     } catch (e: unknown) {
@@ -110,7 +73,7 @@ export function OuterRingClient({ pilotLevel, pilotLf, pilotCredits, hasGodCard 
     }
   };
 
-  if (!hasGodCard && level < UNLOCK_LEVEL) {
+  if (!hasGodCard && level < OUTER_RING_UNLOCK_LEVEL) {
     return (
       <div className="space-y-4">
         <div className="rounded-xl border border-slate-700 bg-[#0b0f14] p-8 text-center">
@@ -119,23 +82,23 @@ export function OuterRingClient({ pilotLevel, pilotLf, pilotCredits, hasGodCard 
             District Sealed
           </h3>
           <p className="text-sm text-slate-400">
-            The Outer Ring is accessible at Level {UNLOCK_LEVEL}. You are Level {level}.
+            The Outer Ring is accessible at Level {OUTER_RING_UNLOCK_LEVEL}. You are Level {level}.
           </p>
           <div className="mt-4 h-2 w-64 mx-auto overflow-hidden rounded-full bg-slate-800">
             <div
               className="h-full rounded-full bg-red-600"
-              style={{ width: `${Math.min(100, (level / UNLOCK_LEVEL) * 100)}%` }}
+              style={{ width: `${Math.min(100, (level / OUTER_RING_UNLOCK_LEVEL) * 100)}%` }}
             />
           </div>
-          <p className="mt-2 text-xs text-slate-500">{level} / {UNLOCK_LEVEL} levels</p>
+          <p className="mt-2 text-xs text-slate-500">{level} / {OUTER_RING_UNLOCK_LEVEL} levels</p>
         </div>
         <div className="rounded-xl border border-red-900/30 bg-red-900/5 p-4">
           <h3 className="mb-2 text-sm font-semibold text-red-400">What Awaits</h3>
           <ul className="space-y-1 text-xs text-slate-400">
-            {BOTS.map((b) => (
-              <li key={b.slug} className="flex justify-between">
-                <span>{b.name} <span className="text-slate-400">(Lv {b.levelReq}+)</span></span>
-                <span className="text-amber-400">+{b.creditReward} cr / +{b.xpReward} XP</span>
+            {OUTER_RING_TARGETS.map((target) => (
+              <li key={target.slug} className="flex justify-between">
+                <span>{target.name}</span>
+                <span className="text-slate-400">Lv {target.levelReq}+</span>
               </li>
             ))}
           </ul>
@@ -147,7 +110,7 @@ export function OuterRingClient({ pilotLevel, pilotLf, pilotCredits, hasGodCard 
   return (
     <div className="space-y-6">
       {/* Pilot status */}
-      <div className="grid grid-cols-3 gap-3">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <div className="rounded-xl border border-slate-800 bg-[#0b0f14] p-4 text-center">
           <div className="text-xl font-bold text-amber-300">{credits.toLocaleString("en-US")}</div>
           <div className="text-xs text-slate-500 mt-1">Credits</div>
@@ -155,6 +118,10 @@ export function OuterRingClient({ pilotLevel, pilotLf, pilotCredits, hasGodCard 
         <div className="rounded-xl border border-rose-900/40 bg-rose-900/10 p-4 text-center">
           <div className="text-xl font-bold text-rose-400">{lf}</div>
           <div className="text-xs text-slate-500 mt-1">Life Force</div>
+        </div>
+        <div className="rounded-xl border border-slate-800 bg-[#0b0f14] p-4 text-center">
+          <div className="text-xl font-bold text-amber-300">{motivation}</div>
+          <div className="text-xs text-slate-500 mt-1">Motivation</div>
         </div>
         <div className="rounded-xl border border-slate-800 bg-[#0b0f14] p-4 text-center">
           <div className="text-xl font-bold text-cyan-300">{level}</div>
@@ -169,7 +136,8 @@ export function OuterRingClient({ pilotLevel, pilotLf, pilotCredits, hasGodCard 
           <div>
             <p className="text-sm font-semibold text-red-300">Extreme Danger Zone</p>
             <p className="text-xs text-slate-400 mt-1">
-              Outer Ring enemies are significantly stronger than anything inside the station. One loss can drain your Life Force to critical levels. Ensure your equipment is equipped and your Life Force is above 50%.
+              Targets match your level or outrank you. Each fight costs {entryFee} credits and {FIGHT_PIT_BALANCE.MOTIVATION_COST} motivation.
+              A win returns the credits and adds the purse. You keep any damage you take.
             </p>
           </div>
         </div>
@@ -183,8 +151,9 @@ export function OuterRingClient({ pilotLevel, pilotLf, pilotCredits, hasGodCard 
         <p className="mb-5 text-xs text-slate-500">Select a target and engage. No withdrawal once committed.</p>
 
         <div className="space-y-3">
-          {BOTS.map((bot) => {
-            const diff = DIFF_LABEL(bot.diffMult);
+          {OUTER_RING_TARGETS.map((bot) => {
+            const opponentLevel = level + bot.levelOffset;
+            const payout = outerRingPayout(opponentLevel);
             const unlocked = hasGodCard || level >= bot.levelReq;
             return (
               <button
@@ -203,8 +172,8 @@ export function OuterRingClient({ pilotLevel, pilotLf, pilotCredits, hasGodCard 
                   <div className="flex-1">
                     <div className="flex items-center gap-2 mb-1 flex-wrap">
                       <span className="text-sm font-semibold text-slate-100">{bot.name}</span>
-                      <span className={`rounded-full border px-2 py-0.5 text-xs font-bold ${diff.cls}`}>
-                        {diff.label}
+                      <span className={`rounded-full border px-2 py-0.5 text-xs font-bold ${DIFFICULTY_CLASS[bot.difficulty]}`}>
+                        {bot.difficulty}
                       </span>
                       {!unlocked && (
                         <span className="rounded-full bg-slate-700 px-2 py-0.5 text-xs text-slate-400">
@@ -215,9 +184,9 @@ export function OuterRingClient({ pilotLevel, pilotLf, pilotCredits, hasGodCard 
                     <p className="text-xs text-slate-400">{bot.description}</p>
                   </div>
                   <div className="text-right shrink-0">
-                    <div className="text-sm font-bold text-amber-300">+{bot.creditReward} cr</div>
-                    <div className="text-xs text-violet-400">+{bot.xpReward} XP</div>
-                    <div className="text-xs text-slate-500 mt-0.5">×{bot.diffMult} diff</div>
+                    <div className="text-sm font-bold text-amber-300">+{payout.purse} cr</div>
+                    <div className="text-xs text-violet-400">+{payout.winXp} XP</div>
+                    <div className="text-xs text-slate-500 mt-0.5">Lv {opponentLevel}</div>
                   </div>
                 </div>
               </button>
@@ -230,48 +199,43 @@ export function OuterRingClient({ pilotLevel, pilotLf, pilotCredits, hasGodCard 
       <div className="rounded-xl border border-slate-800 bg-[#0b0f14] p-5">
         <button
           onClick={fight}
-          disabled={fighting || !selectedBot || lf <= 0}
+          disabled={fighting || !selectedBot || blocked !== null}
           className="w-full rounded-lg bg-red-700 py-3 text-sm font-bold text-white hover:bg-red-600 disabled:opacity-60 transition-colors"
         >
-          {fighting ? "Engaging…" : lf <= 0 ? "No Life Force — recover first" : "Engage Target"}
+          {fighting ? "Engaging..." : blocked ?? "Engage Target"}
         </button>
-        {lf < 20 && lf > 0 && (
-          <p className="mt-2 text-center text-xs text-red-400">
-            Warning: Low Life Force. Visit Hydroponics Bay to recover before fighting.
-          </p>
-        )}
       </div>
 
       {/* Battle result */}
       {result && (
-        <div className={`rounded-xl border p-5 ${result.outcome.winner === "player" ? "border-emerald-800/50 bg-emerald-900/10" : "border-red-800/50 bg-red-900/10"}`}>
-          <div className={`mb-2 font-[family-name:var(--font-orbitron)] text-lg font-black ${result.outcome.winner === "player" ? "text-emerald-300" : "text-red-400"}`}>
-            {result.outcome.winner === "player" ? "VICTORY" : "DEFEAT"}
+        <div className={`rounded-xl border p-5 ${result.won ? "border-emerald-800/50 bg-emerald-900/10" : "border-red-800/50 bg-red-900/10"}`}>
+          <div className={`mb-2 font-[family-name:var(--font-orbitron)] text-lg font-black ${result.won ? "text-emerald-300" : "text-red-400"}`}>
+            {result.won ? "VICTORY" : "DEFEAT"}
           </div>
           <div className="grid grid-cols-2 gap-3 text-sm mb-3">
             <div className="space-y-1">
               <div className="text-xs text-slate-500">XP Gained</div>
-              <div className="font-bold text-violet-300">+{result.outcome.xpGained}</div>
+              <div className="font-bold text-violet-300">+{result.xpReward}</div>
             </div>
             <div className="space-y-1">
-              <div className="text-xs text-slate-500">Credits Gained</div>
-              <div className="font-bold text-amber-300">+{result.outcome.creditsGained}</div>
+              <div className="text-xs text-slate-500">Credits</div>
+              <div className="font-bold text-amber-300">{result.won ? "+" : ""}{result.netCredits}</div>
             </div>
             <div className="space-y-1">
-              <div className="text-xs text-slate-500">Rounds</div>
-              <div className="font-bold text-slate-200">{result.outcome.totalRounds}</div>
+              <div className="text-xs text-slate-500">Win Chance</div>
+              <div className="font-bold text-slate-200">{result.winChance}%</div>
             </div>
             <div className="space-y-1">
               <div className="text-xs text-slate-500">Life Force After</div>
-              <div className={`font-bold ${result.outcome.playerLfAfter < 10 ? "text-red-400" : "text-rose-300"}`}>
-                {result.outcome.playerLfAfter}
+              <div className={`font-bold ${result.lfRemaining < 10 ? "text-red-400" : "text-rose-300"}`}>
+                {result.lfRemaining}
               </div>
             </div>
           </div>
           <details className="text-xs text-slate-500">
             <summary className="cursor-pointer hover:text-slate-300 transition-colors">Show battle log</summary>
             <pre className="mt-2 whitespace-pre-wrap font-mono text-xs text-slate-400 leading-relaxed border border-slate-800 rounded-lg p-3 bg-slate-900/60">
-              {result.outcome.logText}
+              {result.rounds.join("\n")}
             </pre>
           </details>
         </div>

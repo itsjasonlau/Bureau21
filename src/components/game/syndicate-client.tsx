@@ -13,6 +13,10 @@ interface SyndicateInfo {
   memberCount: number;
 }
 
+interface OwnSyndicate extends SyndicateInfo {
+  members: { pilotId: string; callsign: string; role: string }[];
+}
+
 type View = "roster" | "create" | "join";
 
 export function SyndicateClient({
@@ -22,11 +26,11 @@ export function SyndicateClient({
   initialList,
 }: {
   pilotId: string;
-  initialCurrent: SyndicateInfo | null;
+  initialCurrent: OwnSyndicate | null;
   initialRole: string | null;
   initialList: SyndicateInfo[];
 }) {
-  const [current, setCurrent] = useState<SyndicateInfo | null>(initialCurrent);
+  const [current, setCurrent] = useState<OwnSyndicate | null>(initialCurrent);
   const [role, setRole] = useState<string | null>(initialRole);
   const [list, setList] = useState<SyndicateInfo[]>(initialList);
   const [view, setView] = useState<View>("roster");
@@ -39,6 +43,9 @@ export function SyndicateClient({
   const [createTag, setCreateTag] = useState("");
   const [createDesc, setCreateDesc] = useState("");
   const [joinTag, setJoinTag] = useState("");
+  const [successorId, setSuccessorId] = useState("");
+
+  const candidates = current?.leaderId === pilotId ? current.members.filter((m) => m.pilotId !== pilotId) : [];
 
   const flash = (m: string, isErr = false) => {
     if (isErr) setErr(m);
@@ -113,6 +120,29 @@ export function SyndicateClient({
     setBusy(false);
   };
 
+  const handleTransfer = async () => {
+    const successor = candidates.find((m) => m.pilotId === successorId);
+    if (!successor) return;
+    if (!confirm(`Make ${successor.callsign} the leader? You will become a regular member, and only ${successor.callsign} can give leadership back.`)) return;
+    setBusy(true);
+    try {
+      const res = await fetch("/api/game/syndicate/transfer", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ targetPilotId: successor.pilotId }),
+      });
+      const data = await res.json();
+      if (res.ok) setSuccessorId("");
+      await refresh();
+      if (res.ok) flash(`${successor.callsign} now leads the syndicate.`);
+      else flash(data.error ?? "Could not transfer leadership.", true);
+    } catch {
+      flash("Connection error. Reload the page to check who leads.", true);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
     <div className="space-y-3">
       {/* Status messages */}
@@ -169,6 +199,35 @@ export function SyndicateClient({
               Leave
             </button>
           </div>
+          {candidates.length > 0 && (
+            <div className="mt-4 border-t border-purple-900/40 pt-3">
+              <label htmlFor="syndicate-successor" className="text-[11px] font-semibold text-slate-300">
+                Transfer leadership
+              </label>
+              <p className="mt-0.5 text-[11px] text-slate-400">A leader must hand over before leaving.</p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                <select
+                  id="syndicate-successor"
+                  value={successorId}
+                  onChange={(e) => setSuccessorId(e.target.value)}
+                  disabled={busy}
+                  className="min-w-0 flex-1 rounded border border-slate-700 bg-slate-900 px-3 py-2 text-base sm:text-[12px] text-slate-200 focus:border-purple-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70"
+                >
+                  <option value="">Choose a member</option>
+                  {candidates.map((m) => (
+                    <option key={m.pilotId} value={m.pilotId}>{m.callsign}</option>
+                  ))}
+                </select>
+                <button
+                  onClick={handleTransfer}
+                  disabled={busy || !successorId}
+                  className="rounded border border-purple-700 bg-purple-900/40 px-4 py-2 text-[11px] font-semibold text-purple-200 hover:bg-purple-900/60 disabled:opacity-50 disabled:cursor-not-allowed transition"
+                >
+                  Transfer
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       ) : (
         <div className="rounded-md border border-slate-800 bg-[#0a0d11] px-4 py-4">

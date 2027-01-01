@@ -144,7 +144,7 @@ export function StaffPanel({ state, credits, onHire, onFire, onAssign, onClose }
           Total wages: <span className="text-amber-400 font-mono">
             {state.staff.reduce((s, st) => s + calcWagePerHour(st, wageDiscount), 0)} cr/hr
           </span>
-          {wageDiscount > 0 && <span className="text-emerald-500 ml-1">(–{Math.round(wageDiscount * 100)}% discount)</span>}
+          {wageDiscount > 0 && <span className="text-emerald-500 ml-1">(-{Math.round(wageDiscount * 100)}% discount)</span>}
         </div>
       )}
     </div>

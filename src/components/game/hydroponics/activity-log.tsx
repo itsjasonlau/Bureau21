@@ -1,5 +1,6 @@
 "use client";
 
+import { displayLogMessage } from "@/lib/hydroponics/display";
 import type { EventLogEntry } from "@/lib/hydroponics/types";
 import { useState } from "react";
 import { formatGameTime } from "@/components/format";
@@ -29,29 +30,37 @@ export function ActivityLog({ log }: Props) {
           {recent.length === 0 ? (
             <p className="px-3 py-4 text-[11px] text-slate-400 text-center">No activity yet</p>
           ) : (
-            recent.map((entry, i) => (
-              <div
-                key={i}
-                className={`flex items-start gap-2 border-b border-slate-800/50 px-3 py-1.5 last:border-0
-                  ${entry.type === "harvest" ? "text-emerald-500/80" : ""}
-                  ${entry.type === "event" ? "text-amber-500/80" : ""}
-                  ${entry.type === "sale" ? "text-amber-400/80" : ""}
-                  ${entry.type === "purchase" ? "text-cyan-500/80" : ""}
-                  ${entry.type === "staff" ? "text-blue-400/80" : ""}
-                  ${entry.type === "tech" ? "text-purple-400/80" : ""}
-                  ${entry.type === "info" ? "text-slate-500" : ""}
-                `}
-              >
-                <span className="text-xs flex-shrink-0">{entry.icon}</span>
-                <p className="text-[11px] leading-snug flex-1">{entry.message}</p>
-                <span className="text-[10px] text-slate-400 flex-shrink-0 tabular-nums font-mono">
-                  {formatGameTime(entry.timestamp)}
-                </span>
-              </div>
-            ))
+            <ActivityLogEntries entries={recent} />
           )}
         </div>
       )}
     </div>
+  );
+}
+
+export function ActivityLogEntries({ entries }: { entries: EventLogEntry[] }) {
+  return (
+    <>
+      {entries.map((entry, i) => (
+        <div
+          key={i}
+          className={`flex items-start gap-2 border-b border-slate-800/50 px-3 py-1.5 last:border-0
+            ${entry.type === "harvest" ? "text-emerald-500/80" : ""}
+            ${entry.type === "event" ? "text-amber-500/80" : ""}
+            ${entry.type === "sale" ? "text-amber-400/80" : ""}
+            ${entry.type === "purchase" ? "text-cyan-500/80" : ""}
+            ${entry.type === "staff" ? "text-blue-400/80" : ""}
+            ${entry.type === "tech" ? "text-purple-400/80" : ""}
+            ${entry.type === "info" ? "text-slate-500" : ""}
+          `}
+        >
+          <span className="text-xs flex-shrink-0">{entry.icon}</span>
+          <p className="text-[11px] leading-snug flex-1">{displayLogMessage(entry.message)}</p>
+          <span className="text-[10px] text-slate-400 flex-shrink-0 tabular-nums font-mono">
+            {formatGameTime(entry.timestamp)}
+          </span>
+        </div>
+      ))}
+    </>
   );
 }

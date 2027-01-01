@@ -16,6 +16,7 @@ src/lib/hydroponics/
   config.ts        — All balance constants (properties, crops, quality, staff, events, tech, equipment, market)
   types.ts         — TypeScript interfaces for game state
   engine.ts        — Pure game logic functions
+  display.ts       — Player-facing plant names, old log message mapping
 
 src/components/game/hydroponics/
   orchestrator.tsx  — Main client component, state management, all handlers
@@ -42,11 +43,13 @@ prisma/schema.prisma — HydroponicsData model (pilotId, gameState JSON)
 - Costs range from 0 (starter) to 35M credits
 
 ### Crops (7 types)
-- Marijuana → Ayahuasca, unlocking at higher property tiers
+- All seven are invented alien plants, unlocking at higher property tiers: Glimmerfern, Moonpod, Windreed, Ringmelon, Coilvine, Emberbloom, Starheart
+- The crop `id` values in `config.ts` are internal legacy keys stored in player saves. Never change them (`server-sanitize.ts` drops unknown ids, which would delete players' crops) and never show them. Use `cropDisplayName()` from `display.ts`
+- Event log messages saved before the rename still hold the old names. `displayLogMessage()` maps them when they are shown, and the saved text is left alone
 - Each has base growth time, yield, price, volatility, and plot type preference
 
 ### Quality Tiers (5 levels)
-- Schwag (0.7× price) → Legendary (5× price)
+- Rough (0.7× price) → Legendary (5× price)
 - Rolled at plant time based on quality bonuses from property, staff, tech, equipment
 
 ### Market
@@ -74,7 +77,7 @@ prisma/schema.prisma — HydroponicsData model (pilotId, gameState JSON)
 ### Random Events
 - 35% base chance per 30-minute check per property
 - 4 negative (drought, pest, power surge, inspection)
-- 4 positive (bumper crop 3×, wild strain legendary, black market 3× sell, friendly weather)
+- 4 positive (bumper crop 3×, wild bloom legendary, rush order 3× sell, friendly weather)
 - Indoor/outdoor restrictions apply
 
 ### Offline Progress

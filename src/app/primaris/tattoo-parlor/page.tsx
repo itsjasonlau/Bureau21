@@ -2,7 +2,7 @@ import { authOptions } from "@/auth";
 import { TopBar } from "@/components/layout/top-bar";
 import { getOrCreatePilotState } from "@/lib/game-state";
 import { starterCharacters } from "@/lib/starter-characters";
-import { prisma } from "@/lib/prisma";
+import { buyAppearance, TATTOO_COST } from "@/lib/tattoo-parlor";
 import { getServerSession } from "next-auth";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -14,25 +14,15 @@ export default async function TattooParlor() {
   if (!session?.user) redirect("/");
   const pilot = await getOrCreatePilotState(session.user.id, session.user.name);
 
-  const cost = 500;
   const currentChar = starterCharacters.find((c) => c.slug === pilot.characterSlug);
 
   async function changeAppearance(formData: FormData) {
     "use server";
     const sess = await getServerSession(authOptions);
     if (!sess?.user?.id) return;
-    const slug = formData.get("slug") as string;
-    if (!starterCharacters.find((c) => c.slug === slug)) return;
+    await buyAppearance(sess.user.id, String(formData.get("slug") ?? ""));
 
-    const p = await prisma.pilotState.findUnique({ where: { userId: sess.user.id } });
-    if (!p || p.credits < cost) return;
-    if (p.characterSlug === slug) return;
-
-    await prisma.pilotState.update({
-      where: { userId: sess.user.id },
-      data: { characterSlug: slug, credits: { decrement: cost } },
-    });
-
+    // Reload either way, so a refused change shows the pilot's current credits.
     redirect("/primaris/tattoo-parlor");
   }
 
@@ -51,12 +41,12 @@ export default async function TattooParlor() {
           <div className="rounded-md border border-slate-800 bg-[#0a0d11] p-4">
             <p className="text-[12px] text-slate-400">
               Want a new look? The Tattoo Parlor can reshape your entire chassis. Each transformation costs{" "}
-              <span className="text-amber-300">{cost} credits</span>. Choose carefully — your appearance
+              <span className="text-amber-300">{TATTOO_COST} credits</span>. Choose carefully: your appearance
               determines your combat perk.
             </p>
             <p className="mt-2 text-[11px] text-slate-500">
               Current appearance: <span className="font-bold text-cyan-300">{currentChar?.name || pilot.characterSlug}</span>
-              {currentChar && <span className="text-slate-400"> — {currentChar.title}</span>}
+              {currentChar && <span className="text-slate-400">, {currentChar.title}</span>}
             </p>
           </div>
 
@@ -68,7 +58,7 @@ export default async function TattooParlor() {
                   <input type="hidden" name="slug" value={char.slug} />
                   <button
                     type="submit"
-                    disabled={isActive || pilot.credits < cost}
+                    disabled={isActive || pilot.credits < TATTOO_COST}
                     className={`w-full rounded-md border p-4 text-left transition ${
                       isActive
                         ? "border-cyan-700 bg-cyan-950/20"
