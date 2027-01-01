@@ -143,7 +143,7 @@ export function launchBlock(
   input: { accountCreatedAt: Date; raidsFinished: number; emailOk: boolean },
   now: Date,
 ): string | null {
-  if (input.raidsFinished < 1) return "Finish one pirate raid before you take land.";
+  if (input.raidsFinished < 1) return "Win one pirate raid before you take land.";
   if (!input.emailOk) return "Verify your email address before you take land.";
   const waitMs = input.accountCreatedAt.getTime() + LAND.MIN_ACCOUNT_AGE_MS - now.getTime();
   if (waitMs <= 0) return null;

@@ -34,6 +34,14 @@ Ships go out from the station and the battle settles at once. Losses are permane
 
 To take any land: account at least 3 days old, one raid won, and a verified email when the site can send email.
 
+Details:
+- A pilot can have 12 fleets away at once, not counting garrisons, and one attack per holding.
+- Abandoned land, and land whose owner deletes their account, returns to pirates at full strength. Besiegers already there fight the pirates at their set time.
+- Land can be abandoned while an attack is still on its way, which saves the garrison and loses the land.
+- Reinforcements that reach lost or full land fly home.
+- A new owner starts with a 20:00 defence hour.
+- Two docks give two bonuses. Extra relays or refineries add nothing.
+
 ## Battles
 Deterministic from a server-made seed. A side that has lost 35% of its tonnage breaks and loses; damage stops there. No home bonus. Alloy from wrecks: each owner gets back 15% of their own losses, the winner also gets 10% of everything destroyed. Rounded down.
 
