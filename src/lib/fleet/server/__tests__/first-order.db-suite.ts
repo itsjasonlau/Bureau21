@@ -19,20 +19,27 @@ describe.skipIf(!hasTestDb)("a pilot's first ship order (real Postgres)", { time
   afterAll(() => prisma.$disconnect());
 
   it("takes 3 minutes at the normal price, as the state said it would, and the next takes its normal time", async () => {
-    const pilot = await makePilot({ alloy: 200, credits: 10_000 });
+    const pilot = await makePilot({ alloy: 160, credits: 10_000 });
     const before = await openFleetState(pilot);
     expect(before.isFirstOrder).toBe(true);
-    const promised = orderCost("inspector", 50, before.buildCreditsPerAlloy, before.isFirstOrder);
-    await build(pilot, { ship: "inspector", batches: 50, requestKey: key() });
+    const promised = orderCost("inspector", 30, before.buildCreditsPerAlloy, before.isFirstOrder);
+    await build(pilot, { ship: "inspector", batches: 30, requestKey: key() });
     await build(pilot, { ship: "inspector", batches: 50, requestKey: key() });
     expect(await orders()).toMatchObject([
-      { startsAt: NOON, completesAt: new Date(NOON.getTime() + promised.buildMs), alloySpent: 100, creditSpent: 2_000 },
+      { startsAt: NOON, completesAt: new Date(NOON.getTime() + promised.buildMs), alloySpent: 60, creditSpent: 1_200 },
       { startsAt: after(3), completesAt: after(203), alloySpent: 100, creditSpent: 2_000 },
     ]);
     setNow(after(3));
     expect(await openFleetState(pilot)).toMatchObject({
-      isFirstOrder: false, hangar: ships({ inspector: 50 }), alloy: 0, capacity: before.capacity, credits: 6_000,
+      isFirstOrder: false, hangar: ships({ inspector: 30 }), alloy: 0, capacity: before.capacity, credits: 6_800,
     });
+  });
+
+  it("takes its normal time over 60 alloy, and still was the first", async () => {
+    const pilot = await makePilot({ alloy: 122 });
+    await build(pilot, { ship: "clerk", batches: 61, requestKey: key() });
+    await build(pilot, { ship: "clerk", batches: 61, requestKey: key() });
+    expect((await orders()).map((order) => order.completesAt)).toEqual([after(122), after(244)]);
   });
 
   it("does not come back once every order is delivered", async () => {

@@ -17,6 +17,8 @@ export interface ReportSummary {
   you: SideSummary;
   them: SideSummary;
   fought: boolean;
+  /** The other side flies pirate ships. */
+  againstPirates: boolean;
 }
 
 function summarizeSide(report: BattleReportView, side: Side): SideSummary {
@@ -35,18 +37,24 @@ function summarizeSide(report: BattleReportView, side: Side): SideSummary {
 
 function headlineFor(report: BattleReportView, won: boolean): string {
   if (report.kind === "raid") return won ? "Raid won" : "Raid lost";
+  if (report.isPirateAttack) return won ? `You held off pirates at ${report.place}` : `Pirates took back ${report.place}`;
   if (report.you === "attacker") return won ? `You took ${report.place}` : `${report.place} held against you`;
   return won ? `You held ${report.place}` : `You lost ${report.place}`;
 }
 
+/** What the server calls pirates holding a place. */
+const PIRATES = "Pirates";
+
 /** A report from the viewer's side. */
 export function summarizeReport(report: BattleReportView): ReportSummary {
   const won = report.winner === report.you;
+  const them = summarizeSide(report, report.you === "attacker" ? "defender" : "attacker");
   return {
     won,
     headline: headlineFor(report, won),
     you: summarizeSide(report, report.you),
-    them: summarizeSide(report, report.you === "attacker" ? "defender" : "attacker"),
+    them,
+    againstPirates: report.kind === "raid" || report.isPirateAttack === true || them.name === PIRATES,
     fought: report.rounds.length > 0,
   };
 }

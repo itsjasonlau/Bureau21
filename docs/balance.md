@@ -30,7 +30,9 @@ The simulator pays credits or XP only. Its 1% level gamble was removed.
 
 The casino (crash, slots, blackjack, dice, coin flip), the Underbelly dice and
 the paid 300 credit mecha pack are gone, with their payout tables and routes.
-The free daily mecha pack stays. Old `CasinoBet` rows are kept untouched.
+The free daily mecha pack is now a choice: three mechas of one rarity a day
+(`src/lib/mecha-offer.ts`), pick one. The rarity shares are the old pack's:
+30 Common, 14 Rare, 5 Epic and 1 Legendary day in every 50. Old `CasinoBet` rows are kept untouched.
 
 ### PvP combat (`src/lib/battle-engine.ts`)
 
@@ -96,15 +98,41 @@ and armor for the level, 50/50 split.
 
 | Activity (motivation) | Before (cr/motivation) | After (cr/motivation) | Change |
 |---|---|---|---|
-| Smuggler (25) | 12.4-13.6 | 6.2-6.8 | payouts halved (50/125/200/300/600), fine cap 300 -> 150 |
+| Smuggler (10, 25 or 50) | 12.4-13.6 | 6.0-7.1 | see "Chosen, not drawn" below |
 | Fishing (10) | 2.6 | 6.7 | catches 1200/400/200/100/40/15 (were 500/150/80/40/15/5) |
 | Mining (15) | 0.96 (ore only) | 6.6 | same ore, plus a 60-90 credit assay contract (+250 rare vein, +60 rich deposit) |
 | Exploration (20, 5 fuel) | 2.3 | 6.4 | credit events x3 (1500/600/225) |
 
 Ore is valued at the refinery's 3 credits. Mining pays its raise in credits
 rather than ore so Fabrication (10/25/50 ore per tier) is not flooded. The
-spread is now 6.2-6.8 (1.1x); `activity-parity.test.ts` holds it within
+spread is now 6.0-7.1 (1.2x); `activity-parity.test.ts` holds it within
 1.5x and inside [5, 8].
+
+### Chosen, not drawn
+
+Nobody pays for a hidden random result. Smuggling and crafting keep their old average.
+
+| Smuggling run | Motivation | Pays | Caught | Average per motivation (rich pilot, broke pilot) |
+|---|---|---|---|---|
+| Old random run | 25 | 50 to 600 | 10% | 6.2, 6.8 |
+| Quiet drop | 10 | 60 | never | 6.0, 6.0 |
+| Cargo haul | 25 | 190 | 10% | 6.24, 6.84 |
+| Restricted freight | 50 | 470 | 25% | 6.3, 7.05 |
+
+The fine is a tenth of the balance, at most 150, and is shown before the run.
+
+| Salvage Yard | Price | Armory price | Pawn shop pays |
+|---|---|---|---|
+| Old random draw (45% chance of an item) | 200 cr + 10 motivation | 88 on average | 35 on average |
+| Common | 80 cr + 5 | 120 | 48 |
+| Rare | 200 cr + 12 | 300 | 120 |
+| Legendary | 500 cr + 30 | 750 | 300 |
+
+The yard is cheaper than the old draw on purpose: the Armory sold the same
+items for less. The pawn shop is the only way to sell an item, and no bonus or
+course changes what it pays. A test keeps every yard price above it.
+
+Fabrication makes the item the player picks. Ore prices are unchanged.
 
 ## 2. Target economy: level-10 pilot, active 1 hour a day
 

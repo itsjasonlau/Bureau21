@@ -1,6 +1,6 @@
 import type { ContractAction } from "@/lib/daily-contracts";
 import { getDailyContracts, recordContractProgress } from "@/lib/daily-contracts-store";
-import { economyTx, guardedPilotUpdate, settleLevelProgression } from "@/lib/economy";
+import { economyTx, guardedPilotUpdate, payReward, settleLevelProgression } from "@/lib/economy";
 import {
   applyEquipmentBonuses,
   checkCooldown,
@@ -14,6 +14,7 @@ import {
 import { PATROL_HULL_BALANCE } from "@/lib/balance";
 import { BASE_ACTIONS, fuelNeeded, REPAIR } from "@/lib/console-actions";
 import { GAME_CONSTANTS } from "@/lib/constants";
+import { creditsHeadroom, INT32_MAX } from "@/lib/int32";
 import { syncVitals } from "@/lib/pilot-sync";
 import { prisma } from "@/lib/prisma";
 import { secureRandom } from "@/lib/secure-random";
@@ -64,13 +65,7 @@ async function progressMission(userId: string, mission: Mission): Promise<boolea
     });
     if (progressed.count !== 1 || !isCompleted) return false;
 
-    await tx.pilotState.update({
-      where: { userId },
-      data: {
-        xp: { increment: mission.rewardXp },
-        credits: { increment: mission.rewardCredits },
-      },
-    });
+    await payReward(tx, userId, { credits: mission.rewardCredits, xp: mission.rewardXp });
     return true;
   });
 }
@@ -147,6 +142,9 @@ export async function POST(request: Request) {
   let message = "";
 
   if (action === "repair") {
+    if (current.hull >= HULL_CAP) {
+      return NextResponse.json({ error: "Your hull is already full." }, { status: 400 });
+    }
     if (current.credits < REPAIR.COST) {
       return NextResponse.json({ error: "Not enough credits." }, { status: 400 });
     }
@@ -183,7 +181,7 @@ export async function POST(request: Request) {
       credits: Math.round(equipped.credits * hullMult),
       xp: Math.round(equipped.xp * hullMult),
     };
-    creditsDelta = bonused.credits;
+    creditsDelta = creditsHeadroom(current.credits, bonused.credits);
     xpGain = bonused.xp;
     fuelCost = Math.min(current.fuel, bonused.fuelCost);
     hullDelta = Math.max(1, current.hull - bonused.hullDamage) - current.hull;
@@ -204,7 +202,7 @@ export async function POST(request: Request) {
     userId,
     {
       lastActionAt: current.lastActionAt,
-      ...(creditsDelta < 0 ? { credits: { gte: -creditsDelta } } : {}),
+      credits: { gte: Math.max(0, -creditsDelta), lte: INT32_MAX - Math.max(0, creditsDelta) },
       ...(fuelCost > 0 ? { fuel: { gte: fuelCost } } : {}),
       ...(hullDelta < 0 ? { hull: { gte: -hullDelta } } : {}),
     },

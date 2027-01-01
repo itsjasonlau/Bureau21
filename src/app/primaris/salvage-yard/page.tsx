@@ -3,6 +3,8 @@ import { TopBar } from "@/components/layout/top-bar";
 import { SalvageYardClient } from "@/components/game/salvage-yard-client";
 import { GAME_CONSTANTS } from "@/lib/constants";
 import { getOrCreatePilotState } from "@/lib/game-state";
+import { ARMORY_PRICES } from "@/lib/item-data";
+import { salvageOffer } from "@/lib/salvage-offer";
 import { getServerSession } from "next-auth";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -18,6 +20,9 @@ export default async function SalvageYardPage() {
   const regenAmount = Math.floor(minutesElapsed / GAME_CONSTANTS.MOTIVATION_REGEN_MINUTES);
   const currentMotivation = Math.min(pilot.motivation + regenAmount, GAME_CONSTANTS.MOTIVATION_CAP_FREE);
 
+  const offer = salvageOffer(now);
+  const armoryPrices = Object.fromEntries(offer.items.map((item) => [item.name, ARMORY_PRICES[item.tier]]));
+
   return (
     <>
       <TopBar session={session} pilot={pilot} />
@@ -28,8 +33,8 @@ export default async function SalvageYardPage() {
             <span className="text-slate-700">/</span>
             <span className="text-[11px] text-slate-300">Salvage Yard</span>
           </div>
-          <PixelBanner scene="salvage-yard" title="Salvage Yard" subtitle="Scavenge derelict ships for parts." />
-          <SalvageYardClient motivation={currentMotivation} credits={pilot.credits} />
+          <PixelBanner scene="salvage-yard" title="Salvage Yard" subtitle="Gear pulled from derelict ships." />
+          <SalvageYardClient motivation={currentMotivation} credits={pilot.credits} offer={offer} armoryPrices={armoryPrices} />
         </div>
       </main>
     </>

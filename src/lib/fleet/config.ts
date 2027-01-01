@@ -35,6 +35,8 @@ export const YARD = {
   BUILD_MS_PER_ALLOY: 2 * 60 * 1000,
   /** The longest a pilot's very first order takes, so the first raid fits in the first session. */
   FIRST_ORDER_MAX_MS: 3 * 60 * 1000,
+  /** A larger first order takes its normal time. */
+  FIRST_ORDER_MAX_ALLOY: 60,
   MAX_OPEN_ORDERS: 3,
   DOCK_TONS: 10_000,
   DOCK_BONUS_TONS: 1_000,

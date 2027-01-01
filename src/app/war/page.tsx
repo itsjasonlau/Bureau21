@@ -1,5 +1,6 @@
 import { authOptions } from "@/auth";
 import { WarClient } from "@/components/game/fleet/war-client";
+import { WarViews } from "@/components/game/fleet/war-views";
 import { TopBar } from "@/components/layout/top-bar";
 import { Breadcrumb } from "@/components/ui/breadcrumb";
 import { lobbyLink, NAV_LABELS } from "@/lib/navigation";
@@ -17,6 +18,7 @@ export default async function WarPage() {
         <div className="mx-auto max-w-7xl space-y-3">
           <Breadcrumb items={[{ label: lobbyLink.label, href: lobbyLink.href }, { label: NAV_LABELS.war }]} />
           <h1 className="font-display pt-1 text-2xl uppercase tracking-[0.04em] text-ink sm:text-3xl">{NAV_LABELS.war}</h1>
+          <WarViews current="map" />
           <WarClient />
         </div>
       </main>

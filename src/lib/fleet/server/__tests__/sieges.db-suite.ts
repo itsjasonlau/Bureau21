@@ -38,6 +38,19 @@ describe.skipIf(!hasTestDb)("several besiegers (real Postgres)", { timeout: 60_0
     expect(await fleetOf(big)).toMatchObject({ status: "returning", returnsAt: at(9) });
   });
 
+  it("does not pass over a besieger due on a later day when another is beaten", async () => {
+    const [owner, beaten, later] = [await makePilot(), await makePilot(), await makePilot()];
+    await giveHolding(owner, "tithe-mine", { inspector: 140 });
+    const due = (hours: number) => ({ purpose: "attack", status: "sieging", battleAt: new Date(NOON.getTime() + hours * HOUR) });
+    await placeFleet(beaten, "tithe-mine", { clerk: 100 }, due(8));
+    await placeFleet(later, "tithe-mine", { clerk: 100 }, due(32));
+    setNow(new Date(NOON.getTime() + 9 * HOUR));
+    expect((await openFleetState(owner)).reports).toMatchObject([{ winner: "defender" }]);
+    expect(await prisma.fleet.findFirst({ where: { pilotId: later.pilotId } })).toMatchObject({
+      status: "sieging", passedOver: 0, battleAt: due(32).battleAt,
+    });
+  });
+
   it("lets a besieger leave only after it has been passed over", async () => {
     const [owner, small, big] = [await makePilot(), await makePilot(), await makePilot()];
     await giveHolding(owner, MINE, { inspector: 150 });

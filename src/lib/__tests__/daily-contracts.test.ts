@@ -11,6 +11,7 @@ import {
   parseDailyContractTitle,
   pickDailyContracts,
   picksForAction,
+  unclaimedFromYesterday,
 } from "@/lib/daily-contracts";
 import { hktDateKey } from "@/lib/hkt";
 
@@ -198,5 +199,24 @@ describe("dailyContractViews", () => {
     const picks = pickDailyContracts("pilot-1", "2026-11-30");
     const rows = [row({ title: dailyContractTitle("2026-11-30", picks[0]!.key), currentCount: 7, targetCount: 3 })];
     expect(dailyContractViews(rows, picks, "2026-11-30")[0]!.currentCount).toBe(3);
+  });
+});
+
+describe("unclaimedFromYesterday", () => {
+  const justAfterMidnight = new Date("2026-11-29T16:00:05Z"); // 00:00:05 on 30 November in Hong Kong
+  const picks = pickDailyContracts("pilot-1", "2026-11-29");
+  const finished = { currentCount: 3, targetCount: 3 };
+  const title = (day: string, index: number) => dailyContractTitle(day, picks[index]!.key);
+
+  it("keeps a contract finished before midnight for one day", () => {
+    const rows = [
+      row({ id: "ready", title: title("2026-11-29", 0), ...finished }),
+      row({ id: "paid", title: title("2026-11-29", 1), ...finished, completed: true }),
+      row({ id: "half", title: title("2026-11-29", 2), currentCount: 1, targetCount: 3 }),
+    ];
+    expect(unclaimedFromYesterday("pilot-1", rows, justAfterMidnight)).toMatchObject([
+      { id: "ready", name: picks[0]!.name, status: "ready", isFromYesterday: true },
+    ]);
+    expect(unclaimedFromYesterday("pilot-1", rows, new Date("2026-11-30T16:00:05Z"))).toEqual([]);
   });
 });

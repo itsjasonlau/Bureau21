@@ -24,6 +24,7 @@ export interface ChartLayout {
   height: number;
   markRadius: number;
   station: readonly Point[];
+  stationRadius: number;
   stationCentre: Point;
   /** Heavy lines between sectors. */
   borders: readonly (readonly [Point, Point])[];
@@ -55,8 +56,9 @@ function buildWide(): ChartLayout {
   return {
     width: 1000,
     height: 624,
-    markRadius: 21,
+    markRadius: 36,
     station: [n, ne, e, se, s, sw, w, nw],
+    stationRadius: 92,
     stationCentre: centre,
     borders: [[n, top], [e, right], [s, bottom], [w, left]],
     titles: [
@@ -66,18 +68,18 @@ function buildWide(): ChartLayout {
       { name: "Inkfall", at: [974, 614], anchor: "end" },
     ],
     plots: toPlots(centre, [
-      ["tithe-mine", [[28, 42], topA, hubNw, leftA], [232, 116], [nw, hubNw]],
-      ["candle-dock", [topA, top, n, nw, hubNw], [452, 132], [n, [495, 160]]],
-      ["wick-relay", [leftA, hubNw, nw, w, left], [372, 260], [w]],
-      ["overdue-mine", [top, topB, hubNe, ne, n], [544, 132], [n, [495, 160]]],
-      ["lien-refinery", [topB, [972, 40], rightB, hubNe], [772, 114], [ne, hubNe]],
-      ["forfeit-dock", [hubNe, rightB, right, e, ne], [630, 260], [e]],
-      ["hush-relay", [left, w, sw, hubSw, leftC], [372, 366], [w]],
-      ["murmur-mine", [leftC, hubSw, bottomC, [30, 588]], [232, 516], [sw, hubSw]],
-      ["stillwater-refinery", [hubSw, sw, s, bottom, bottomC], [458, 494], [s, [507, 470]]],
-      ["redline-dock", [e, right, rightD, hubSe, se], [630, 366], [e]],
-      ["blotter-mine", [hubSe, rightD, [974, 584], bottomD], [776, 516], [se, hubSe]],
-      ["seal-refinery", [se, hubSe, bottomD, bottom, s], [552, 494], [s, [507, 470]]],
+      ["tithe-mine", [[28, 42], topA, hubNw, leftA], [214, 118], [nw, hubNw]],
+      ["candle-dock", [topA, top, n, nw, hubNw], [446, 120], [n, [495, 160]]],
+      ["wick-relay", [leftA, hubNw, nw, w, left], [346, 252], [w]],
+      ["overdue-mine", [top, topB, hubNe, ne, n], [554, 124], [n, [495, 160]]],
+      ["lien-refinery", [topB, [972, 40], rightB, hubNe], [790, 116], [ne, hubNe]],
+      ["forfeit-dock", [hubNe, rightB, right, e, ne], [654, 254], [e]],
+      ["hush-relay", [left, w, sw, hubSw, leftC], [346, 374], [w]],
+      ["murmur-mine", [leftC, hubSw, bottomC, [30, 588]], [214, 514], [sw, hubSw]],
+      ["stillwater-refinery", [hubSw, sw, s, bottom, bottomC], [446, 516], [s, [507, 470]]],
+      ["redline-dock", [e, right, rightD, hubSe, se], [654, 372], [e]],
+      ["blotter-mine", [hubSe, rightD, [974, 584], bottomD], [790, 514], [se, hubSe]],
+      ["seal-refinery", [se, hubSe, bottomD, bottom, s], [554, 514], [s, [507, 470]]],
     ]),
   };
 }
@@ -95,8 +97,9 @@ function buildTall(): ChartLayout {
   return {
     width: 360,
     height: 636,
-    markRadius: 15,
+    markRadius: 21,
     station: [n, ne, e, se, s, sw, w, nw],
+    stationRadius: 50,
     stationCentre: centre,
     borders: [[n, top], [e, right], [s, bottom], [w, left]],
     titles: [
@@ -106,18 +109,18 @@ function buildTall(): ChartLayout {
       { name: "Inkfall", at: [354, 628], anchor: "end" },
     ],
     plots: toPlots(centre, [
-      ["tithe-mine", [[6, 36], top, up1, a1], [160, 76], [n, [183, 84]]],
-      ["candle-dock", [a1, up1, up2, a2], [160, 162], [n, [182, 170]]],
-      ["wick-relay", [a2, up2, n, nw, w, left], [156, 242], [n, [181, 250]]],
-      ["overdue-mine", [top, [354, 34], b1, up3], [205, 76], [n, [183, 84]]],
-      ["lien-refinery", [up3, b1, b2, up4], [205, 162], [n, [182, 170]]],
-      ["forfeit-dock", [up4, b2, right, e, ne, n], [208, 242], [n, [181, 250]]],
-      ["hush-relay", [left, w, sw, s, dn1, c1], [156, 394], [s, [180, 386]]],
-      ["murmur-mine", [c1, dn1, dn2, c2], [160, 474], [s, [179, 466]]],
-      ["stillwater-refinery", [c2, dn2, bottom, [8, 602]], [160, 562], [s, [177, 554]]],
-      ["redline-dock", [e, right, d1, dn3, s, se], [208, 394], [s, [180, 386]]],
-      ["blotter-mine", [dn3, d1, d2, dn4], [205, 474], [s, [179, 466]]],
-      ["seal-refinery", [dn4, d2, [352, 604], bottom], [205, 562], [s, [177, 554]]],
+      ["tithe-mine", [[6, 36], top, up1, a1], [150, 76], [n, [183, 84]]],
+      ["candle-dock", [a1, up1, up2, a2], [150, 162], [n, [182, 170]]],
+      ["wick-relay", [a2, up2, n, nw, w, left], [148, 240], [n, [181, 250]]],
+      ["overdue-mine", [top, [354, 34], b1, up3], [211, 76], [n, [183, 84]]],
+      ["lien-refinery", [up3, b1, b2, up4], [211, 162], [n, [182, 170]]],
+      ["forfeit-dock", [up4, b2, right, e, ne, n], [212, 240], [n, [181, 250]]],
+      ["hush-relay", [left, w, sw, s, dn1, c1], [148, 398], [s, [180, 386]]],
+      ["murmur-mine", [c1, dn1, dn2, c2], [150, 478], [s, [179, 466]]],
+      ["stillwater-refinery", [c2, dn2, bottom, [8, 602]], [150, 562], [s, [177, 554]]],
+      ["redline-dock", [e, right, d1, dn3, s, se], [212, 398], [s, [180, 386]]],
+      ["blotter-mine", [dn3, d1, d2, dn4], [211, 478], [s, [179, 466]]],
+      ["seal-refinery", [dn4, d2, [352, 604], bottom], [211, 562], [s, [177, 554]]],
     ]),
   };
 }

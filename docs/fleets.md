@@ -10,7 +10,7 @@ Swarm beats Lance, Lance beats Screen, Screen beats Swarm. 1 alloy builds 10 ton
 - Alloy starts at 0, is made from ore (1 to 1) or won from the biggest pirate raid, and is never sold, bought or passed on.
 - Smelting uses yard capacity: 60 a day, plus 10 a day for each holding while it is held, accruing continuously, saved up to 560, a week for a pilot with two holdings. A new yard starts with 60.
 - `LandTenure` records who held what and when. Capacity is worked out from it, so each period counts at its own rate however late a battle is settled. Parts of a unit are kept exactly, so reading often gains nothing.
-- Building costs alloy plus credits and takes time. Orders run one after another, at most 3 open. A pilot's very first order takes at most 3 minutes whatever its size, at the normal price. It is the first when the pilot has no `ShipOrder` row, checked under the yard lock; order rows are never deleted or cancelled.
+- Building costs alloy plus credits and takes time. Orders run one after another, at most 3 open. A pilot's very first order takes at most 3 minutes if it uses 60 alloy or less, at the normal price. A larger first order takes its normal time and still counts as the first. It is the first when the pilot has no `ShipOrder` row, checked under the yard lock; order rows are never deleted or cancelled.
 - Dock space counts every ship a pilot has: docked, being built, and away.
 - The dock starts at 10,000 tons and grows in 8 steps of 2,500 to 30,000, at once, for alloy and credits that rise each time (`DOCK_UPGRADES`). Dock holdings add to that.
 - Losing dock space never destroys ships. The yard only refuses new orders until they fit again.
@@ -47,13 +47,13 @@ Details:
 - Two docks give two bonuses. Extra relays or refineries add nothing.
 
 ## Pirates attacking back
-1. Pirates attack every pilot's holding about once a week, at its defence hour: the first one at least 7 days after the capture or their last attack. Never under protection.
+1. Pirates attack every pilot's holding about once a week, at its defence hour: the first one at least 7 days after the land was taken from pirates or their last attack. Never under protection. Land taken from another player keeps its clock, so trading land does not put them off: they come at the first defence hour that is not before the old time or the end of the new protection, which gives the new owner at least a day. If that has gone by when the capture is settled, they come at least 24 hours after the settling. They are carried over when they are due on an earlier HKT day than a week after the capture; no column marks them.
 2. The owner always sees the time on the holding. It joins the incoming attacks 48 hours ahead.
 3. They bring 80% of the garrison's tonnage at the moment of battle, or half the land's usual pirate strength if that is more, and never over 3,000 tons. Reinforcements landing at that hour take part. An empty garrison loses the land without a fight.
 4. Pirates win: the land is theirs again at its usual strength, and survivors fly home. Besiegers stay and fight the pirates at their set time. Pirates lose: the next attack is set.
-5. If a siege is due at the same hour, the larger force fights: the pirates, or the besieger whose turn it is. A tie goes to the pilot. The other side waits for the next defence hour, and a besieger who waited may leave. A token siege cannot hold pirates off.
+5. If a siege is due at the same hour, pirates carried over from an earlier owner (rule 1) always go first, whatever the size of the siege, so nobody can keep trading land to avoid them. Once they have fought, or when they come a week or more after the capture, the larger force fights: the pirates, or the besieger whose turn it is. A tie goes to the pilot. The other side waits for the next defence hour, and a besieger who waited may leave. A token siege cannot hold pirates off.
 6. They do not stop a garrison leaving or the land being abandoned.
-7. A new defence hour moves the attack to that hour on the same day, unless it is already among the incoming attacks.
+7. A new defence hour moves the attack to that hour on the same day, unless it is already among the incoming attacks. On the day an hour change takes effect, an attack may keep the old hour.
 8. At most one attack per holding is settled for any gap in settling. The next is always at least 24 hours after the moment of settling.
 
 ## Battles
@@ -65,14 +65,14 @@ Three boards, counted from `SEASON.STARTS_AT`. No end date yet. Top 20 and the v
 - Enemy tonnage destroyed in land battles against other pilots, attacking or defending. Each opponent counts once per HKT day, for the biggest loss dealt to them.
 - Defences won. Each attacker counts once per HKT day, and pirates are one attacker.
 - A battle counts only if the attacker brought at least 500 tons.
-- Suspended and deleted pilots are left out. The result is shared and up to a minute old, and includes only battles already settled.
+- Suspended and deleted pilots are left out. The result is shared and worked out again when it is over a minute old. The first viewer after a quiet spell still gets the old one, so it can be older; `updatedAt` says when it was made. It includes only battles already settled.
 
 ## Settling
 Nothing depends on a timer. Each event stores its due time and is settled in time order by whoever next reads or acts.
 - Reading fleet state settles due holdings, then the reader's builds and returning fleets. One read settles a bounded amount (`src/lib/fleet/server/limits.ts`); the next read carries on.
 - A read never waits for a holding or yard that another request is working on. It moves on and may show the moment before the battle.
 - Every command settles first, waits where it must, then checks its rules again under the lock.
-- A holding that fails to settle is logged and left alone for a minute by that server. Everything else carries on, including its owner's yard and raids. Commands on that holding answer 503. Only missing tables stop settling for everyone.
+- A holding that fails to settle is logged and left alone for a minute by that server. Everything else carries on, including its owner's yard and raids. Once something is overdue there the owner may have lost it, so it earns no smelting capacity from that moment until it is settled. If it is only busy with another request, smelting answers 503 and the owner tries again. Commands on that holding answer 503. Only missing tables stop settling for everyone.
 - Lock order: `Holding` rows by id, then `Shipyard` rows by pilot id, then `PilotState`. Never take an earlier lock while holding a later one.
 - Ship and alloy changes write `FleetLedger` rows in the same transaction. Unique keys make a repeat impossible.
 - `requestKey` makes smelt, build, raid and launch safe to retry.

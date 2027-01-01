@@ -68,7 +68,7 @@ export function Discovery({ entry, onRead, onClose }: { entry: JournalEntry; onR
 
 export function AwayNote({ report, onClose }: { report: OfflineReport; onClose: () => void }) {
   const crops = Object.entries(report.cropsSummary);
-  const hasNews = crops.length > 0 || report.wagesDeducted > 0 || report.firedStaff.length > 0;
+  const hasNews = crops.length > 0 || report.wagesDeducted > 0 || report.restingStaff.length > 0;
   useEffect(() => { if (!hasNews) onClose(); }, [hasNews, onClose]);
   if (!hasNews) return null;
   return (
@@ -76,7 +76,7 @@ export function AwayNote({ report, onClose }: { report: OfflineReport; onClose: 
       <p className="text-lg font-bold">While you were away for {formatWait(report.elapsedHours * HOUR_MS)}</p>
       {crops.length > 0 && <p className="mt-1 text-sm">Ripe plants were picked and stored for you: {crops.map(([id, n]) => `${money(n)} ${cropDisplayName(id)}`).join(", ")}.{report.autoReplants > 0 ? ` ${report.autoReplants} beds were planted again.` : ""}</p>}
       {report.wagesDeducted > 0 && <p className="mt-1 text-sm">Robots were paid {money(report.wagesDeducted)} credits.</p>}
-      {report.firedStaff.length > 0 && <p className="mt-1 text-sm">There was not enough to pay {report.firedStaff.join(", ")}, who left.</p>}
+      {report.restingStaff.length > 0 && <p className="mt-1 text-sm">{report.restingStaff.join(", ")} took a rest, because there was not enough to pay them. You owe nothing.</p>}
       <div className="mt-3"><Act onClick={onClose}>Good</Act></div>
     </Card>
   );

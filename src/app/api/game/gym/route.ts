@@ -1,8 +1,7 @@
 import { GYM_TRAINING } from "@/lib/balance";
 import { GAME_CONSTANTS, computeGymEnergy, getConfidenceCap } from "@/lib/constants";
 import { guardedPilotUpdate } from "@/lib/economy";
-import { hoursUntilGymReset, resolveGymEnergy } from "@/lib/gym";
-import { hktDayNumber } from "@/lib/hkt";
+import { hoursUntilGymReset, nextGymStreak, resolveGymEnergy } from "@/lib/gym";
 import { getOrCreatePilotState } from "@/lib/game-state";
 import { prisma } from "@/lib/prisma";
 import type { Prisma } from "@prisma/client";
@@ -14,8 +13,6 @@ import { z } from "zod";
 
 /** Costs and gains live in GYM_TRAINING (src/lib/balance.ts). */
 const TRAINING_OPTIONS = GYM_TRAINING;
-
-const MAX_GYM_STREAK_DAYS = 30;
 
 type TrainingType = keyof typeof TRAINING_OPTIONS;
 
@@ -53,20 +50,7 @@ export async function POST(request: Request) {
     );
   }
 
-  // Gym streak counts consecutive HKT calendar days, not sessions: training
-  // again on the same day keeps it, the next day extends it, a missed day
-  // (or a first visit) starts over.
-  const daysSinceLast = pilot.lastGymAt
-    ? hktDayNumber(now) - hktDayNumber(pilot.lastGymAt)
-    : null;
-
-  let newStreak = pilot.gymStreak;
-  if (daysSinceLast === null || daysSinceLast > 1) {
-    newStreak = 0; // streak broken
-  } else if (daysSinceLast === 1) {
-    newStreak = Math.min(pilot.gymStreak + 1, MAX_GYM_STREAK_DAYS);
-  }
-
+  const newStreak = nextGymStreak(pilot.gymStreak, pilot.lastGymAt, now);
   const streakBonus = 1 + newStreak * GAME_CONSTANTS.GYM_STREAK_BONUS_PER_DAY;
   const effectiveGain = option.gain * streakBonus;
 

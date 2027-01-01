@@ -67,7 +67,7 @@ export function CrewSheet({ view, act, onClose }: CrewSheetProps) {
               </li>
             ))}
           </ul>
-          <p className="mt-3 text-xs text-[#4b665b]">Wages are worked out when you come back, for up to a day away. If you cannot pay, the dearest robot leaves first.</p>
+          <p className="mt-3 text-xs text-[#4b665b]">Wages are worked out when you come back, for up to a day away. If you cannot pay, the dearest robot rests until you can. Nobody leaves and you never owe them.</p>
         </div>
       )}
     </Sheet>

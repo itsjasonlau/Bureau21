@@ -1,23 +1,25 @@
 import { EconomyError, economyErrorResponse, economyTx, guardedPilotUpdate } from "@/lib/economy";
 import { getOrCreatePilotState } from "@/lib/game-state";
 import {
+  HERO_DUPLICATE_XP,
   HERO_MAX_ROSTER,
-  HERO_TEMPLATES,
-  PACK_FREE_COOLDOWN_HOURS,
   applyHeroXpProgression,
-  rollHeroPack,
 } from "@/lib/hero-data";
+import { hktDayStart } from "@/lib/hkt";
+import { mechaOffer } from "@/lib/mecha-offer";
 import { prisma } from "@/lib/prisma";
 import { throttleUser } from "@/lib/rate-limit";
 import { requireUser } from "@/lib/require-user";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
-const DUPLICATE_XP_GAIN = 30;
-
-const packSchema = z.object({
-  type: z.literal("free"),
+/** `day` is the HKT day of the set the player was looking at. */
+const pickSchema = z.object({
+  heroSlug: z.string().min(1).max(40),
+  day: z.iso.date(),
 });
+
+const ALREADY_PICKED = "You have already picked a mecha today. New ones come at midnight Hong Kong time.";
 
 export async function POST(req: Request) {
   const auth = await requireUser();
@@ -26,23 +28,30 @@ export async function POST(req: Request) {
   if (limited) return limited;
 
   const body = await req.json().catch(() => null);
-  const parsed = packSchema.safeParse(body);
+  const parsed = pickSchema.safeParse(body);
   if (!parsed.success) {
-    return NextResponse.json({ error: "Invalid request" }, { status: 400 });
+    return NextResponse.json({ error: "Reload the page to see today's mechas." }, { status: 400 });
   }
 
   const userId = auth.userId;
   const pilot = await getOrCreatePilotState(userId, auth.name);
-  const cooldownMs = PACK_FREE_COOLDOWN_HOURS * 60 * 60 * 1000;
-  const rosterFull = `Roster full (${HERO_MAX_ROSTER} max). Release a hero first.`;
+  const now = new Date();
+  const dayStart = hktDayStart(now);
+  const rosterFull = `Your roster is full (${HERO_MAX_ROSTER} max). Release a mecha first.`;
+
+  // The set is worked out here, so a request can only ask for one of today's three.
+  const offer = mechaOffer(now);
+  if (parsed.data.day !== offer.day) {
+    return NextResponse.json({ error: "A new day has started, so here are the new mechas." }, { status: 409 });
+  }
+  const template = offer.mechas.find((mecha) => mecha.slug === parsed.data.heroSlug);
+  if (!template) {
+    return NextResponse.json({ error: "That mecha is not one of today's three." }, { status: 400 });
+  }
 
   // Friendly early exits; the authoritative checks run inside the transaction below.
-  if (pilot.lastPackAt) {
-    const elapsedMs = Date.now() - pilot.lastPackAt.getTime();
-    if (elapsedMs < cooldownMs) {
-      const remainingMs = cooldownMs - elapsedMs;
-      return NextResponse.json({ error: "Free pack not ready yet.", remainingMs }, { status: 429 });
-    }
+  if (pilot.lastPackAt && pilot.lastPackAt >= dayStart) {
+    return NextResponse.json({ error: ALREADY_PICKED }, { status: 429 });
   }
 
   // Check roster cap
@@ -53,40 +62,27 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: rosterFull }, { status: 409 });
   }
 
-  // Roll the hero
-  const template = rollHeroPack();
-
   try {
     const { heroRecord, isNew } = await economyTx(async (tx) => {
-      // Claim the free-pack cooldown first, guarded. This also row-locks the
-      // pilot, so parallel opens queue up and the roster / duplicate checks
-      // below see every hero granted before them.
-      const now = new Date();
+      // Claim the day first, guarded. This also row-locks the pilot, so
+      // parallel picks queue up and only the first one of the day gets through.
       const claimed = await guardedPilotUpdate(
         tx,
         userId,
-        { OR: [{ lastPackAt: null }, { lastPackAt: { lte: new Date(now.getTime() - cooldownMs) } }] },
+        { OR: [{ lastPackAt: null }, { lastPackAt: { lt: dayStart } }] },
         { lastPackAt: now }
       );
-
-      if (!claimed) {
-        const elapsedMs = pilot.lastPackAt ? now.getTime() - pilot.lastPackAt.getTime() : 0;
-        throw new EconomyError("Free pack not ready yet.", 429, {
-          remainingMs: Math.max(0, cooldownMs - elapsedMs),
-        });
-      }
+      if (!claimed) throw new EconomyError(ALREADY_PICKED, 429);
 
       const roster = await tx.playerHero.count({ where: { pilotId: pilot.id } });
       if (roster >= HERO_MAX_ROSTER) throw new EconomyError(rosterFull, 409);
 
-      // Check for duplicate
       const existing = await tx.playerHero.findFirst({
         where: { pilotId: pilot.id, heroSlug: template.slug },
       });
 
       if (existing) {
-        // Duplicate: give +30 XP to existing hero
-        const progressed = applyHeroXpProgression(existing.xp + DUPLICATE_XP_GAIN, existing.level);
+        const progressed = applyHeroXpProgression(existing.xp + HERO_DUPLICATE_XP, existing.level);
         const updatedHero = await tx.playerHero.update({
           where: { id: existing.id },
           data: { xp: progressed.xp, level: progressed.level },
@@ -110,7 +106,7 @@ export async function POST(req: Request) {
       hero: { ...heroRecord, createdAt: heroRecord.createdAt.toISOString() },
       template,
       isNew,
-      xpGain: isNew ? 0 : DUPLICATE_XP_GAIN,
+      xpGain: isNew ? 0 : HERO_DUPLICATE_XP,
     });
   } catch (error) {
     return economyErrorResponse(error);

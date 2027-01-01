@@ -1,158 +1,110 @@
 "use client";
 
+import "./fleet.css";
+import Image from "next/image";
 import Link from "next/link";
-import { useId } from "react";
-import { ChartDrawing } from "@/components/game/fleet/chart-drawing";
-import { AlarmMark, KIND_LABEL, SafeMark } from "@/components/game/fleet/holding-mark";
+import { useId, useRef, type ReactNode } from "react";
+import { SECTOR_BACKDROP, STATION_TOP } from "@/components/game/fleet/art";
+import { ChartGround } from "@/components/game/fleet/chart-drawing";
+import { FleetsOnChart } from "@/components/game/fleet/chart-fleets";
+import { AlarmMark, SafeMark } from "@/components/game/fleet/holding-mark";
+import { PlaceNode } from "@/components/game/fleet/place-node";
 import { useServerNow } from "@/components/game/fleet/server-clock";
+import { usePauseOffScreen } from "@/components/game/fleet/use-on-screen";
 import { tonsOf } from "@/lib/fleet/rules";
-import type { FleetState, HoldingView } from "@/lib/fleet/types";
+import type { FleetState } from "@/lib/fleet/types";
 import { formatTons } from "@/lib/fleet-view/format";
-import { holdingStatus, type HolderKind, type HoldingStatus } from "@/lib/fleet-view/holding-status";
-import { TALL_CHART, WIDE_CHART, type ChartLayout, type Plot } from "@/lib/fleet-view/map-layout";
+import { holdingStatus } from "@/lib/fleet-view/holding-status";
+import { TALL_CHART, WIDE_CHART, type ChartLayout } from "@/lib/fleet-view/map-layout";
 
 interface SectorMapProps {
   state: FleetState;
   selectedKey: string | null;
   onSelect: (key: string) => void;
+  /** Shown over the top of the map. */
+  children?: ReactNode;
 }
 
-const HOLDER_TEXT: Record<HolderKind, string> = {
-  you: "text-accent",
-  pirates: "text-ink-muted",
-  pilot: "text-warning",
-  empty: "text-ink-faint",
-};
+type ChartSize = "wide" | "tall";
 
-const LABEL_WIDTH_PERCENT = { wide: 20, tall: 44 };
-const LABEL_GAP = 7;
+const PLACE_WIDTH_PERCENT: Record<ChartSize, number> = { wide: 22, tall: 46 };
 
 const percent = (value: number, whole: number) => `${(value / whole) * 100}%`;
 
-function PlotLabel({ holding, status }: { holding: HoldingView; status: HoldingStatus }) {
-  const attacked = status.attacks.length > 0;
-  return (
-    <>
-      <span className="block text-[13px] font-semibold leading-tight text-ink">{holding.name}</span>
-      {attacked ? (
-        <span className="mx-1 mt-0.5 inline-flex items-center gap-1 whitespace-nowrap text-[12px] font-semibold text-danger">
-          <AlarmMark className="h-3 w-3" />
-          Under attack
-        </span>
-      ) : (
-        <span className={`mt-0.5 block max-w-full truncate text-[12px] font-medium ${HOLDER_TEXT[status.holder]}`}>
-          {status.holderLabel}
-        </span>
-      )}
-      <span className="flex items-center gap-1 whitespace-nowrap text-[11px] tabular-nums text-ink-muted max-[359px]:gap-0.5 max-[359px]:tracking-tight">
-        {status.isSafe ? <SafeMark className="h-3 w-3 shrink-0 text-success" /> : null}
-        {status.isSafe ? <span className="sr-only">Protected. </span> : null}
-        {status.detail}
-      </span>
-    </>
-  );
-}
-
-interface PlotButtonProps {
-  chart: ChartLayout;
-  plot: Plot;
-  holding: HoldingView;
-  status: HoldingStatus;
-  selected: boolean;
-  widthPercent: number;
-  onSelect: (key: string) => void;
-}
-
-function PlotButton({ chart, plot, holding, status, selected, widthPercent, onSelect }: PlotButtonProps) {
-  const [x, y] = plot.mark;
-  const isLeft = plot.labelSide === "left";
-  const inset = percent(chart.markRadius * 2 + LABEL_GAP, chart.width);
-  const edge = isLeft ? chart.width - x - chart.markRadius : x - chart.markRadius;
-  return (
-    <button
-      type="button"
-      aria-pressed={selected}
-      onClick={() => onSelect(holding.key)}
-      className={`absolute flex min-h-[56px] -translate-y-1/2 flex-col justify-center rounded-control focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
-        isLeft ? "items-end text-right" : "items-start text-left"
-      }`}
-      style={{
-        top: percent(y, chart.height),
-        width: `${widthPercent}%`,
-        [isLeft ? "right" : "left"]: percent(edge, chart.width),
-        [isLeft ? "paddingRight" : "paddingLeft"]: inset,
-      }}
-    >
-      <span className="sr-only">{holding.sector}, {KIND_LABEL[holding.kind]}. </span>
-      <PlotLabel holding={holding} status={status} />
-    </button>
-  );
-}
-
-function StationLink({ chart, docked }: { chart: ChartLayout; docked: number }) {
+/** The home station in the middle. Its name sits below it on a wide map and beside it on a phone. */
+function StationLink({ chart, size, docked }: { chart: ChartLayout; size: ChartSize; docked: number }) {
   const [x, y] = chart.stationCentre;
+  const diameter = percent(chart.stationRadius * 2, chart.width);
   return (
     <Link
       href="/station/shipyard"
-      className="absolute flex h-[72px] w-[84px] -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-control text-center focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent md:h-24 md:w-28"
-      style={{ left: percent(x, chart.width), top: percent(y, chart.height) }}
+      className="group absolute aspect-square -translate-x-1/2 -translate-y-1/2 rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
+      style={{ left: percent(x, chart.width), top: percent(y, chart.height), width: diameter }}
     >
-      <span className="text-[12px] font-semibold text-ink md:text-[13px]">Station</span>
-      <span className="text-[11px] leading-tight tabular-nums text-ink-muted">
-        {formatTons(docked)} docked
-        <span className="sr-only">. Open the shipyard.</span>
+      <Image
+        src={STATION_TOP}
+        alt=""
+        width={768}
+        height={768}
+        sizes={size === "wide" ? "210px" : "120px"}
+        draggable={false}
+        className="fleet-station h-full w-full"
+      />
+      <span
+        className={`fleet-label absolute whitespace-nowrap rounded-chip bg-[#04090d]/75 px-2 py-1 ${
+          size === "wide" ? "left-1/2 top-full mt-1 -translate-x-1/2 text-center" : "right-full top-1/2 mr-1.5 max-[359px]:mr-0.5 max-[359px]:px-1 -translate-y-1/2 text-right"
+        }`}
+      >
+        <span className="block text-[13px] font-semibold leading-tight text-ink group-hover:underline group-hover:underline-offset-4">Station</span>
+        <span className="block text-[12px] leading-tight tabular-nums text-ink-muted">
+          {formatTons(docked)} docked
+          <span className="sr-only">. Open the shipyard.</span>
+        </span>
       </span>
     </Link>
   );
 }
 
-function Chart({ chart, size, state, selectedKey, onSelect }: SectorMapProps & { chart: ChartLayout; size: "wide" | "tall" }) {
-  const patternId = useId().replaceAll(":", "");
+function Chart({ chart, size, state, selectedKey, onSelect }: Omit<SectorMapProps, "children"> & { chart: ChartLayout; size: ChartSize }) {
+  const glowId = useId();
   const nowMs = useServerNow();
   const entries = chart.plots.flatMap((plot) => {
     const holding = state.holdings.find((h) => h.key === plot.key);
     return holding ? [{ plot, holding, status: holdingStatus(holding, state, nowMs) }] : [];
   });
   return (
-    <div className={`relative ${size === "wide" ? "hidden md:block" : "mx-auto max-w-[460px] md:hidden"}`}>
-      <ChartDrawing
-        chart={chart}
-        entries={entries}
-        fleets={state.fleets}
-        nowMs={nowMs}
-        selectedKey={selectedKey}
-        patternId={patternId}
-        onSelect={onSelect}
-      />
-      {entries.map(({ plot, holding, status }) => (
-        <PlotButton
-          key={plot.key}
+    <div className={`fleet-chart relative ${size === "wide" ? "hidden md:block" : "mx-auto max-w-[480px] md:hidden"}`}>
+      <ChartGround chart={chart} entries={entries} selectedKey={selectedKey} glowId={glowId} onSelect={onSelect} />
+      <StationLink chart={chart} size={size} docked={tonsOf(state.hangar)} />
+      {entries.map((entry) => (
+        <PlaceNode
+          key={entry.plot.key}
           chart={chart}
-          plot={plot}
-          holding={holding}
-          status={status}
-          selected={selectedKey === plot.key}
-          widthPercent={LABEL_WIDTH_PERCENT[size]}
+          entry={entry}
+          selected={selectedKey === entry.plot.key}
+          widthPercent={PLACE_WIDTH_PERCENT[size]}
           onSelect={onSelect}
         />
       ))}
-      <StationLink chart={chart} docked={tonsOf(state.hangar)} />
+      <FleetsOnChart chart={chart} entries={entries} fleets={state.fleets} nowMs={nowMs} />
     </div>
   );
 }
 
 const KEY_ITEMS = [
-  { label: "Yours", swatch: "bg-accent/25 border-accent border-2" },
-  { label: "Pirates", swatch: "fleet-hatch border-ink-faint" },
-  { label: "Other pilots", swatch: "fleet-dots border-warning" },
+  { label: "Yours", holder: "you" },
+  { label: "Pirates", holder: "pirates" },
+  { label: "Other pilots", holder: "pilot" },
 ];
 
 function MapKey() {
   return (
-    <ul aria-label="Map key" className="mt-2 flex flex-wrap gap-x-4 gap-y-1.5 px-1 text-[12px] text-ink-muted">
+    <ul aria-label="Map key" className="fleet-label flex flex-wrap gap-x-5 gap-y-2 px-4 pb-4 pt-2 text-[12px] text-ink-muted">
       {KEY_ITEMS.map((item) => (
-        <li key={item.label} className="flex items-center gap-1.5">
-          <span aria-hidden="true" className={`h-3.5 w-5 border ${item.swatch}`} />
+        <li key={item.label} className="flex items-center gap-2">
+          <span aria-hidden="true" className={`fleet-world fleet-key-ring fleet-world--${item.holder}`}>
+            <span className="fleet-world-ring !inset-0" />
+          </span>
           {item.label}
         </li>
       ))}
@@ -168,16 +120,28 @@ function MapKey() {
   );
 }
 
-/** Land chart of the inner sectors. Two drawings of the same land, one per screen shape. */
-export function SectorMap(props: SectorMapProps) {
+/** The inner sectors from above. Two layouts of the same space, one per screen shape. */
+export function SectorMap({ children, ...props }: SectorMapProps) {
+  const frame = useRef<HTMLElement>(null);
+  usePauseOffScreen(frame);
   return (
-    <section id="map" aria-labelledby="map-title" className="scroll-mt-28">
+    <section
+      ref={frame}
+      id="map"
+      aria-labelledby="map-title"
+      className="fleet-space scroll-mt-28 overflow-hidden max-md:-mx-3 md:rounded-panel md:ring-1 md:ring-edge"
+    >
       <h2 id="map-title" className="sr-only">
         Inner sectors
       </h2>
-      <Chart {...props} chart={WIDE_CHART} size="wide" />
-      <Chart {...props} chart={TALL_CHART} size="tall" />
-      <MapKey />
+      <Image src={SECTOR_BACKDROP} alt="" width={2048} height={1365} sizes="(min-width: 1280px) 940px, 100vw" preload draggable={false} className="absolute inset-0 h-full w-full object-cover" />
+      <div aria-hidden="true" className="fleet-map-shade absolute inset-0" />
+      <div className="relative">
+        {children}
+        <Chart {...props} chart={WIDE_CHART} size="wide" />
+        <Chart {...props} chart={TALL_CHART} size="tall" />
+        <MapKey />
+      </div>
     </section>
   );
 }

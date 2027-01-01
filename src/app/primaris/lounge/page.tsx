@@ -1,4 +1,5 @@
 import { authOptions } from "@/auth";
+import { PilotAvatar } from "@/components/game/pilot/pilot-art";
 import { TopBar } from "@/components/layout/top-bar";
 import { prisma } from "@/lib/prisma";
 import { getServerSession } from "next-auth";
@@ -57,7 +58,7 @@ export default async function LoungePage() {
                   <tr className="border-b border-slate-800 text-left text-[10px] uppercase tracking-wider text-slate-500">
                     <th className="px-3 py-2">Pilot</th>
                     <th className="px-3 py-2">Level</th>
-                    <th className="px-3 py-2">Sector</th>
+                    <th className="px-3 py-2 max-sm:hidden">Sector</th>
                     <th className="px-3 py-2 text-right">Last Seen</th>
                   </tr>
                 </thead>
@@ -66,9 +67,14 @@ export default async function LoungePage() {
                     const mins = Math.floor((now - new Date(p.updatedAt).getTime()) / 60000);
                     return (
                       <tr key={p.callsign} className="border-b border-slate-800/50 hover:bg-slate-900/30">
-                        <td className="px-3 py-1.5 font-semibold text-cyan-300">{p.callsign}</td>
+                        <td className="px-3 py-1.5 font-semibold text-cyan-300">
+                          <span className="flex items-center gap-2">
+                            <PilotAvatar slug={p.characterSlug} />
+                            <span className="min-w-0 [overflow-wrap:anywhere]">{p.callsign}</span>
+                          </span>
+                        </td>
                         <td className="px-3 py-1.5 text-slate-400">{p.level}</td>
-                        <td className="px-3 py-1.5 text-slate-400">{p.currentSector}</td>
+                        <td className="px-3 py-1.5 text-slate-400 max-sm:hidden">{p.currentSector}</td>
                         <td className="px-3 py-1.5 text-right text-slate-500">
                           {mins < 1 ? "Just now" : `${mins}m ago`}
                         </td>

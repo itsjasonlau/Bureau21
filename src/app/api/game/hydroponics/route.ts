@@ -107,7 +107,7 @@ async function applyOfflineProgress(tx: Tx, pilotId: string, stored: Hydroponics
       return { state, report: { ...report, wagesDeducted: wages, creditsDelta: -wages } };
     }
   }
-  // Could not pin the balance down: treat the pilot as broke (unpaid staff quit, nothing is charged).
+  // Could not pin the balance down: treat the pilot as broke (staff rest, nothing is charged).
   const { state, report } = processOfflineProgress(stored, 0, now);
   return { state, report: { ...report, wagesDeducted: 0, creditsDelta: 0 } };
 }
@@ -131,7 +131,8 @@ export async function GET() {
   return NextResponse.json({
     state: result.state,
     credits: result.credits,
-    offline: result.report.elapsedHours > MIN_REPORTED_OFFLINE_HOURS ? result.report : null,
+    // firedStaff: farm tabs opened before 0.8.0 read it. Remove it in the next release.
+    offline: result.report.elapsedHours > MIN_REPORTED_OFFLINE_HOURS ? { ...result.report, firedStaff: [] } : null,
     serverNow: now,
   });
 }

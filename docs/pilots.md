@@ -75,3 +75,17 @@ About 1.6 units to the top of the head, feet at the origin, facing +Z, left hand
 ## How it was made
 
 Each part is a distance field written in JavaScript, turned into a mesh, simplified, and painted by position on the body. Movements are written as targets for hands, feet and hips and solved to joint rotations. No outside models, textures or generators were used. The source is kept outside the repo with the other art sources.
+
+## Pictures on the web pages
+
+Pages outside the 3D world use the two pictures of each pilot, never the model: `{slug}-full.webp` (standing, 800 x 1200) and `{slug}-portrait.webp` (head and shoulders, 512 square). Use the parts in `src/components/game/pilot/`, not the files directly:
+
+| Part | For |
+|---|---|
+| `PilotFigure` | the pilot standing, on any coloured ground |
+| `PilotAvatar` | a small portrait beside a name in a list |
+| `PilotHero` | character sheet and public profile |
+| `PilotPicker` | choosing one of the seven |
+| `PilotVersus` | two pilots at the end of a fight |
+
+All of them accept a missing or unknown slug and then show the first pilot. A new character needs both pictures and a `look` line in `src/lib/starter-characters.ts`, which is its alt text: say what the picture shows, not what the pilot can do.

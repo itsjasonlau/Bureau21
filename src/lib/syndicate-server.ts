@@ -19,7 +19,7 @@ export async function lockOwnSyndicate(tx: Db, pilotId: string) {
 export const OWN_SYNDICATE_INCLUDE = {
   members: {
     orderBy: { joinedAt: "asc" },
-    select: { pilotId: true, role: true, pilot: { select: { callsign: true } } },
+    select: { pilotId: true, role: true, pilot: { select: { userId: true, callsign: true, characterSlug: true } } },
   },
 } as const;
 
@@ -30,7 +30,7 @@ interface OwnSyndicateRow {
   description: string;
   treasury: number;
   leaderId: string;
-  members: { pilotId: string; role: string; pilot: { callsign: string } }[];
+  members: { pilotId: string; role: string; pilot: { userId: string; callsign: string; characterSlug: string } }[];
 }
 
 /** The shape the Syndicate Row client expects for the pilot's own syndicate. */
@@ -39,6 +39,6 @@ export function toOwnSyndicateView(syndicate: OwnSyndicateRow) {
   return {
     id, name, tag, description, treasury, leaderId,
     memberCount: syndicate.members.length,
-    members: syndicate.members.map((m) => ({ pilotId: m.pilotId, callsign: m.pilot.callsign, role: m.role })),
+    members: syndicate.members.map((m) => ({ pilotId: m.pilotId, role: m.role, ...m.pilot })),
   };
 }

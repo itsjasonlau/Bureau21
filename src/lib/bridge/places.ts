@@ -49,12 +49,14 @@ export const PLACE_GROUPS: readonly PlaceGroup[] = [
       { href: "/station/shipyard#smelter", label: "Smelter" },
       { href: "/station/shipyard#order", label: "Order ships" },
       { href: "/station/shipyard#queue", label: "Build queue" },
+      { href: "/station/shipyard#dock", label: "Dock" },
     ],
   },
   {
     name: "War",
     places: [
       { href: "/war", label: NAV_LABELS.war },
+      { href: "/war/standings", label: "Season standings" },
       { href: "/battle", label: "Battle" },
       { href: "/battle/simulator", label: "Simulator" },
       { href: "/battle/scanner", label: "Scanner" },

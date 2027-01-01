@@ -148,7 +148,7 @@ describe("a full dock", () => {
   const told = (over = {}) => chooseNextAction(input({ fleet: { ...full, ...over } }));
 
   it("offers the next step when it can be paid for", () => {
-    expect(told()).toMatchObject({ title: "Enlarge your dock", action: { href: "/station/shipyard" } });
+    expect(told()).toMatchObject({ title: "Enlarge your dock", action: { href: "/station/shipyard#dock" } });
     expect(told().detail).toContain("12,500 tons for 20 alloy and 4,000 credits");
   });
 
@@ -182,6 +182,8 @@ describe("the first order and the ones after a loss", () => {
     expect(order(true).detail).toContain("Your first order takes 3 minutes at most.");
     expect(order(false).title).toBe("Build new ships");
     expect(order(false).detail).not.toContain("3 minutes");
+    const rich = chooseNextAction(input({ fleet: fleetState({ alloy: 61, isFirstOrder: true }) }));
+    expect(rich.detail).toContain("Your first order, up to 60 alloy, takes 3 minutes at most.");
   });
 
   it("does not talk about first ships to a pilot who lost theirs", () => {
@@ -252,7 +254,9 @@ describe("chooseNextAction without the fleet", () => {
   it.each([
     ["explore", { fuel: 4 }, true],
     ["refine", { ore: 0 }, false],
-    ["salvage", { credits: 199 }, false],
+    ["salvage", { credits: 79 }, false],
+    ["salvage", { motivation: 4 }, false],
+    ["smuggle", { motivation: 9 }, false],
     ["gym", { gymEnergy: 4 }, false],
     ["pit", { credits: 64 }, false],
     ["pit", { lifeForce: 0 }, false],
@@ -262,5 +266,18 @@ describe("chooseNextAction without the fleet", () => {
     const next = chooseNextAction(input({ contracts: [contract({ key })], means: { ...MEANS, ...missing } }));
     expect(next.step === "contract").toBe(isFuelWait);
     expect(Boolean(next.isWaiting)).toBe(isFuelWait);
+  });
+});
+
+describe("a pilot who won a raid and then lost every ship", () => {
+  it("is never told to win a first raid or build first ships", () => {
+    const supplies = [{}, { ore: 50 }, { ore: 50, capacity: 0 }, { alloy: 40 }, { alloy: 40, credits: 0 }, { raidsLeft: 0 }];
+    for (const over of supplies) {
+      for (const canMineAt of [NOW - MINUTE, NOW + 60 * MINUTE]) {
+        const next = chooseNextAction(input({ fleet: wonRaid(over), canMineAt }));
+        expect(`${next.title} ${next.detail} ${next.action.label}`, JSON.stringify(over)).not.toMatch(/first|win (a|one|your)/i);
+        expect(next.step).not.toBe("raid");
+      }
+    }
   });
 });

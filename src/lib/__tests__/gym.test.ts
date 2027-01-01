@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { computeGymEnergy } from "@/lib/constants";
 import { GYM_TRAINING } from "@/lib/balance";
 import { ARMOR, WEAPONS } from "@/lib/equipment-data";
-import { hoursUntilGymReset, projectDailyTraining, resolveGymEnergy } from "@/lib/gym";
+import { MAX_GYM_STREAK_DAYS, hoursUntilGymReset, missedGymDays, nextGymStreak, projectDailyTraining, resolveGymEnergy } from "@/lib/gym";
 
 // 2026-03-10 23:30 HKT is 15:30 UTC; HKT midnight is 16:00 UTC.
 const BEFORE_HKT_MIDNIGHT = new Date("2026-03-10T15:30:00Z");
@@ -72,5 +72,33 @@ describe("gym gains vs gear (balance target)", () => {
   it("panic control can take a maxed-out panic of 10 back to 0 in about a week", () => {
     const { totalGain } = projectDailyTraining(GYM_TRAINING.panic_control, 7);
     expect(totalGain).toBeLessThanOrEqual(-10);
+  });
+});
+
+describe("nextGymStreak", () => {
+  const NOW = new Date("2026-03-10T04:00:00Z"); // 12:00 HKT
+  const daysAgo = (days: number) => new Date(NOW.getTime() - days * 24 * 60 * 60 * 1000);
+
+  it("starts at zero on a first visit", () => {
+    expect(nextGymStreak(0, null, NOW)).toBe(0);
+  });
+
+  it("keeps the streak within a day and adds one the next day, up to the cap", () => {
+    expect(nextGymStreak(12, NOW, NOW)).toBe(12);
+    expect(nextGymStreak(12, daysAgo(1), NOW)).toBe(13);
+    expect(nextGymStreak(MAX_GYM_STREAK_DAYS, daysAgo(1), NOW)).toBe(MAX_GYM_STREAK_DAYS);
+  });
+
+  it("lowers the streak by one for each missed day, never below zero", () => {
+    expect(nextGymStreak(12, daysAgo(2), NOW)).toBe(11);
+    expect(nextGymStreak(12, daysAgo(5), NOW)).toBe(8);
+    expect(nextGymStreak(3, daysAgo(400), NOW)).toBe(0);
+  });
+
+  it("counts Hong Kong days, not hours", () => {
+    expect(nextGymStreak(5, BEFORE_HKT_MIDNIGHT, AFTER_HKT_MIDNIGHT)).toBe(6);
+    expect(missedGymDays(BEFORE_HKT_MIDNIGHT, AFTER_HKT_MIDNIGHT)).toBe(0);
+    expect(missedGymDays(daysAgo(4), NOW)).toBe(3);
+    expect(missedGymDays(null, NOW)).toBe(0);
   });
 });

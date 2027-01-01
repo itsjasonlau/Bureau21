@@ -38,6 +38,7 @@ export default async function ChatPage() {
               body: m.body,
               authorId: m.author.id,
               authorName: m.author.name ?? "Unknown",
+              authorSlug: m.author.pilotState?.characterSlug ?? null,
               createdAt: m.createdAt.toISOString(),
             }))}
             initialCursor={cursor}

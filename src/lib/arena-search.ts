@@ -15,12 +15,14 @@ export interface ArenaSearchRow {
   id: string;
   userId: string;
   callsign: string;
+  characterSlug: string;
   level: number;
 }
 
 export interface ArenaMatch {
   userId: string;
   callsign: string;
+  characterSlug: string;
   level: number;
   pilotId: string;
 }
@@ -48,9 +50,10 @@ export function arenaSearchWhere(searcherUserId: string, query: string) {
 export function arenaSearchResult(exact: ArenaSearchRow[], partial: ArenaSearchRow[]): ArenaSearchResult {
   const unique = [...new Map([...exact, ...partial].map((row) => [row.userId, row])).values()];
   return {
-    matches: unique.slice(0, ARENA_SEARCH_LIMIT).map(({ id, userId, callsign, level }) => ({
+    matches: unique.slice(0, ARENA_SEARCH_LIMIT).map(({ id, userId, callsign, characterSlug, level }) => ({
       userId,
       callsign,
+      characterSlug,
       level,
       pilotId: id.slice(-PILOT_ID_LENGTH).toUpperCase(),
     })),

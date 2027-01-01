@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+import { PilotAvatar } from "@/components/game/pilot/pilot-art";
 import { ReportButton } from "@/components/game/report-button";
 import { SYNDICATE_CREATION_COST } from "@/lib/syndicate";
 import { useState } from "react";
@@ -15,7 +17,7 @@ interface SyndicateInfo {
 }
 
 interface OwnSyndicate extends SyndicateInfo {
-  members: { pilotId: string; callsign: string; role: string }[];
+  members: { pilotId: string; userId: string; callsign: string; characterSlug: string; role: string }[];
 }
 
 type View = "roster" | "create" | "join";
@@ -161,34 +163,34 @@ export function SyndicateClient({
 
       {/* Current syndicate card */}
       {current ? (
-        <div className="rounded-md border border-purple-900/60 bg-gradient-to-r from-purple-950/20 to-slate-950 p-4">
+        <div className="rounded-panel border border-edge bg-surface-raised p-4">
           <div className="flex items-start justify-between gap-4">
             <div className="flex-1">
               <div className="flex items-center gap-2">
                 <span className="rounded border border-purple-700 px-2 py-1 text-[10px] font-bold tracking-widest text-purple-300">
                   [{current.tag}]
                 </span>
-                <span className="text-[16px] font-bold text-slate-100">{current.name}</span>
+                <span className="text-[16px] font-bold text-ink">{current.name}</span>
               </div>
               {current.description && (
-                <p className="mt-2 text-[11px] text-slate-400">{current.description}</p>
+                <p className="mt-2 text-[11px] text-ink-muted">{current.description}</p>
               )}
               <div className="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-2">
-                <div className="rounded border border-slate-700 bg-slate-900/40 p-2">
-                  <p className="text-[11px] text-slate-500 uppercase tracking-wider">Role</p>
+                <div className="rounded-control border border-edge bg-surface-sunken p-2">
+                  <p className="text-[11px] text-ink-faint uppercase tracking-wider">Role</p>
                   <p className="text-[11px] text-purple-300 font-semibold capitalize mt-0.5">{role}</p>
                 </div>
-                <div className="rounded border border-slate-700 bg-slate-900/40 p-2">
-                  <p className="text-[11px] text-slate-500 uppercase tracking-wider">Members</p>
-                  <p className="text-[11px] text-slate-300 font-semibold mt-0.5">{current.memberCount}</p>
+                <div className="rounded-control border border-edge bg-surface-sunken p-2">
+                  <p className="text-[11px] text-ink-faint uppercase tracking-wider">Members</p>
+                  <p className="text-[11px] text-ink-muted font-semibold mt-0.5">{current.memberCount}</p>
                 </div>
-                <div className="rounded border border-slate-700 bg-slate-900/40 p-2">
-                  <p className="text-[11px] text-slate-500 uppercase tracking-wider">Treasury</p>
-                  <p className="text-[11px] text-amber-300 font-semibold font-mono mt-0.5">{current.treasury}</p>
+                <div className="rounded-control border border-edge bg-surface-sunken p-2">
+                  <p className="text-[11px] text-ink-faint uppercase tracking-wider">Treasury</p>
+                  <p className="text-[11px] text-warning font-semibold font-mono mt-0.5">{current.treasury}</p>
                 </div>
-                <div className="rounded border border-slate-700 bg-slate-900/40 p-2">
-                  <p className="text-[11px] text-slate-500 uppercase tracking-wider">Status</p>
-                  <p className="text-[11px] text-cyan-300 font-semibold mt-0.5">Active</p>
+                <div className="rounded-control border border-edge bg-surface-sunken p-2">
+                  <p className="text-[11px] text-ink-faint uppercase tracking-wider">Status</p>
+                  <p className="text-[11px] text-accent font-semibold mt-0.5">Active</p>
                 </div>
               </div>
             </div>
@@ -200,19 +202,32 @@ export function SyndicateClient({
               Leave
             </button>
           </div>
+          <ul aria-label="Members" className="mt-4 grid gap-2 sm:grid-cols-2">
+            {current.members.map((member) => (
+              <li key={member.pilotId} className="flex min-w-0 items-center gap-3">
+                <PilotAvatar slug={member.characterSlug} size={44} />
+                <span className="min-w-0">
+                  <Link href={`/pilot/${member.userId}`} className="block text-[13px] font-semibold text-ink [overflow-wrap:anywhere] hover:underline">
+                    {member.callsign}
+                  </Link>
+                  <span className="block text-[12px] capitalize text-ink-muted">{member.role}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
           {candidates.length > 0 && (
             <div className="mt-4 border-t border-purple-900/40 pt-3">
-              <label htmlFor="syndicate-successor" className="text-[11px] font-semibold text-slate-300">
+              <label htmlFor="syndicate-successor" className="text-[11px] font-semibold text-ink-muted">
                 Transfer leadership
               </label>
-              <p className="mt-0.5 text-[11px] text-slate-400">A leader must hand over before leaving.</p>
+              <p className="mt-0.5 text-[11px] text-ink-muted">A leader must hand over before leaving.</p>
               <div className="mt-2 flex flex-wrap gap-2">
                 <select
                   id="syndicate-successor"
                   value={successorId}
                   onChange={(e) => setSuccessorId(e.target.value)}
                   disabled={busy}
-                  className="min-w-0 flex-1 rounded border border-slate-700 bg-slate-900 px-3 py-2 text-base sm:text-[12px] text-slate-200 focus:border-purple-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70"
+                  className="min-w-0 flex-1 rounded border border-edge-strong bg-surface-sunken px-3 py-2 text-base sm:text-[12px] text-ink focus:border-purple-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70"
                 >
                   <option value="">Choose a member</option>
                   {candidates.map((m) => (
@@ -232,7 +247,7 @@ export function SyndicateClient({
         </div>
       ) : (
         <div className="rounded-md border border-slate-800 bg-[#0a0d11] px-4 py-4">
-          <p className="text-[11px] text-slate-500">
+          <p className="text-[11px] text-ink-faint">
             You are not in a syndicate.{" "}
             <button onClick={() => setView("create")} className="text-cyan-400 hover:underline font-semibold">
               Found one

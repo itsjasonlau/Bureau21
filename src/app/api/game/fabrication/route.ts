@@ -1,8 +1,8 @@
-import { EconomyError, economyErrorResponse, economyTx, guardedPilotUpdate } from "@/lib/economy";
+import { EconomyError, economyErrorResponse, economyTx, guardedPilotUpdate, requireInventoryRoom } from "@/lib/economy";
 import { getOrCreatePilotState } from "@/lib/game-state";
 import { ITEM_TEMPLATES } from "@/lib/item-data";
 import { prisma } from "@/lib/prisma";
-import { securePick, secureRandom } from "@/lib/secure-random";
+import { secureRandom } from "@/lib/secure-random";
 import { throttleUser } from "@/lib/rate-limit";
 import { requireUser } from "@/lib/require-user";
 import { STATION_DISTRICT, districtLockedMessage } from "@/lib/station-locks";
@@ -21,7 +21,7 @@ const CRAFT_RECIPES = [
 
 const schema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("mine") }),
-  z.object({ action: z.literal("craft"), tier: z.number().int().min(1).max(3) }),
+  z.object({ action: z.literal("craft"), itemName: z.string().min(1).max(60) }),
 ]);
 
 export async function GET() {
@@ -44,7 +44,10 @@ export async function GET() {
     lastFabAt: lastFabAt.toISOString(),
     level: pilot.level,
     credits: pilot.credits,
-    recipes: CRAFT_RECIPES,
+    recipes: CRAFT_RECIPES.map((recipe) => ({
+      ...recipe,
+      items: ITEM_TEMPLATES.filter((t) => t.tier === recipe.tier).map(({ name, type, bonusType, bonusAmt }) => ({ name, type, bonusType, bonusAmt })),
+    })),
   });
 }
 
@@ -58,7 +61,7 @@ export async function POST(request: Request) {
   const body = await request.json().catch(() => null);
   const parsed = schema.safeParse(body);
   if (!parsed.success) {
-    return NextResponse.json({ error: "Invalid request." }, { status: 400 });
+    return NextResponse.json({ error: "Reload the page to choose what to craft." }, { status: 400 });
   }
 
   const pilot = await getOrCreatePilotState(userId, auth.name);
@@ -99,16 +102,10 @@ export async function POST(request: Request) {
   }
 
   // CRAFT action
-  const { tier } = parsed.data;
-  const recipe = CRAFT_RECIPES.find((r) => r.tier === tier);
-  if (!recipe) return NextResponse.json({ error: "Unknown recipe." }, { status: 400 });
-
-  // Pick a random item template of the given tier
-  const eligible = ITEM_TEMPLATES.filter((t) => t.tier === tier);
-  if (eligible.length === 0) {
-    return NextResponse.json({ error: "No crafting templates available for that tier." }, { status: 500 });
-  }
-  const template = securePick(eligible);
+  const { itemName } = parsed.data;
+  const template = ITEM_TEMPLATES.find((t) => t.name === itemName);
+  const recipe = CRAFT_RECIPES.find((r) => r.tier === template?.tier);
+  if (!template || !recipe) return NextResponse.json({ error: "Unknown recipe." }, { status: 400 });
 
   try {
     // Spend the ore first (guarded), create the item only if the spend applied.
@@ -122,6 +119,7 @@ export async function POST(request: Request) {
       if (!row) {
         throw new EconomyError(`Not enough ore. Need ${recipe.oreCost}, you have ${pilot.ore}.`);
       }
+      await requireInventoryRoom(tx, row.id);
       await tx.inventoryItem.create({
         data: {
           pilotId: row.id,
@@ -141,7 +139,7 @@ export async function POST(request: Request) {
       item: template,
       oreCost: recipe.oreCost,
       ore: updated.ore,
-      message: `Fabrication complete! Crafted: ${template.name}.`,
+      message: `You crafted ${template.name}. It is in your inventory.`,
     });
   } catch (error) {
     return economyErrorResponse(error);

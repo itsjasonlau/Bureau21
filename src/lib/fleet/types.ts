@@ -60,6 +60,8 @@ export interface FleetView {
   battleAt: string | null;
   returnsAt: string | null;
   canRecall: boolean;
+  /** Who fought there last while this fleet was besieging and had to wait, or null. */
+  waitedFor?: "pirates" | "fleet" | null;
 }
 
 /** The next step for the pilot's own dock. */

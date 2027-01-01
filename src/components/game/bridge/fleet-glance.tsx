@@ -3,7 +3,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { TimeLeft, useBridgeNow } from "@/components/game/bridge/clock";
-import { ShipMark } from "@/components/game/fleet/ship-mark";
+import { ShipBadge } from "@/components/game/fleet/art";
 import { YARD_HREF } from "@/lib/bridge/path";
 import { fleetGlance, type FleetGlanceView } from "@/lib/bridge/glance";
 import { SHIPS } from "@/lib/fleet/config";
@@ -35,7 +35,7 @@ function Hangar({ state }: { state: FleetState }) {
     <span className="flex flex-wrap gap-x-3 gap-y-1">
       {SHIP_KEYS.map((ship) => (
         <span key={ship} className={`inline-flex items-center gap-1 tabular-nums ${state.hangar[ship] > 0 ? "text-ink" : "text-ink-faint"}`}>
-          <ShipMark ship={ship} className="h-4 w-4" />
+          <ShipBadge ship={ship} className="h-6 w-6" isDim={state.hangar[ship] === 0} />
           <span className="sr-only">{SHIPS[ship].name}s </span>
           {formatNumber(state.hangar[ship])}
         </span>

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { formatGameTime } from "@/components/format";
+import { PilotAvatar } from "@/components/game/pilot/pilot-art";
 import { BlockButton, BlockedPilots } from "@/components/game/player-block";
 import { ReportButton } from "@/components/game/report-button";
 import { ActionButton } from "@/components/ui/action-button";
@@ -20,6 +21,7 @@ interface ChatMsg {
   body: string;
   authorId: string;
   authorName: string;
+  authorSlug: string | null;
   createdAt: string;
 }
 
@@ -92,11 +94,12 @@ export function ChatClient({ initialMessages, initialCursor, currentUser, curren
       const data = await res.json();
       if (signal.aborted) return;
       const received: ChatMsg[] = data.messages.map(
-        (m: { id: string; body: string; author: { id: string; name: string | null }; createdAt: string }) => ({
+        (m: { id: string; body: string; author: { id: string; name: string | null; pilotState: { characterSlug: string } | null }; createdAt: string }) => ({
           id: m.id,
           body: m.body,
           authorId: m.author?.id ?? "",
           authorName: m.author?.name ?? "Unknown",
+          authorSlug: m.author?.pilotState?.characterSlug ?? null,
           createdAt: m.createdAt,
         })
       );
@@ -207,6 +210,7 @@ export function ChatClient({ initialMessages, initialCursor, currentUser, curren
           body: data.message.body,
           authorId: data.message.author?.id ?? "",
           authorName: currentUser,
+          authorSlug: data.message.author?.pilotState?.characterSlug ?? null,
           createdAt: new Date().toISOString(),
         },
       ]);
@@ -255,30 +259,41 @@ export function ChatClient({ initialMessages, initialCursor, currentUser, curren
               No messages yet. Start the conversation.
             </p>
           )}
-          {messages.map((msg) => {
+          {messages.map((msg, index) => {
             const isMe = msg.authorId === currentUserId;
             const menuOpen = menuFor === msg.id;
+            const startsRun = messages[index - 1]?.authorId !== msg.authorId;
             return (
               <div key={msg.id}>
                 <div className={`flex gap-2 ${isMe ? "flex-row-reverse" : ""}`}>
+                  {isMe ? null : startsRun ? (
+                    <PilotAvatar slug={msg.authorSlug} size={40} className="max-sm:!h-8 max-sm:!w-8" />
+                  ) : (
+                    <span aria-hidden="true" className="w-8 shrink-0 sm:w-10" />
+                  )}
                   <div
-                    className={`min-w-0 max-w-[75%] break-words rounded-control border px-3 py-1.5 text-[13px] text-ink ${
+                    className={`min-w-0 max-w-[75%] max-sm:max-w-none break-words rounded-control border px-3 py-1.5 text-[13px] text-ink ${
                       isMe
                         ? "border-accent/30 bg-accent/10"
                         : "border-edge bg-surface-sunken"
                     }`}
                   >
                     {!isMe && (
-                      <Link
-                        href={`/pilot/${msg.authorId}`}
-                        className="mb-0.5 block text-[11px] font-semibold text-accent underline decoration-accent/40 underline-offset-2 hover:decoration-accent"
-                      >
-                        {msg.authorName}
-                      </Link>
+                      <span className="mb-0.5 flex flex-wrap items-baseline gap-x-2">
+                        <Link
+                          href={`/pilot/${msg.authorId}`}
+                          className="min-w-0 text-[12px] [overflow-wrap:anywhere] font-semibold text-accent underline decoration-accent/40 underline-offset-2 hover:decoration-accent"
+                        >
+                          {msg.authorName}
+                        </Link>
+                        <span className="text-[11px] tabular-nums text-ink-faint">{fmt(msg.createdAt)}</span>
+                      </span>
                     )}
                     <span>{msg.body}</span>
                   </div>
-                  <span className="shrink-0 self-end whitespace-nowrap text-[11px] tabular-nums text-ink-faint">{fmt(msg.createdAt)}</span>
+                  {isMe && (
+                    <span className="shrink-0 self-end whitespace-nowrap text-[11px] tabular-nums text-ink-faint">{fmt(msg.createdAt)}</span>
+                  )}
                   {!isMe && msg.authorId && (
                     <button
                       type="button"

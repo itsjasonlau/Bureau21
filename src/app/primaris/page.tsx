@@ -62,7 +62,7 @@ const DISTRICTS: District[] = [
     color: "text-purple-400",
     locations: [
       { name: "Fight Pit", href: "/primaris/fight-pit", description: "Underground bare-knuckle brawls. No rules.", status: "live" },
-      { name: "Smuggler's Den", href: "/primaris/smugglers-den", description: "Run risky cargo. You may be paid well, or fined.", status: "live" },
+      { name: "Smuggler's Den", href: "/primaris/smugglers-den", description: "Choose a safe small delivery or a riskier big one.", status: "live" },
       { name: "Info Broker", href: "/primaris/info-broker", description: "Buy the full stats of another pilot.", status: "live" },
     ],
   },
@@ -75,7 +75,7 @@ const DISTRICTS: District[] = [
       { name: "Docking Bay", href: "/station/docking-bay", description: "Take one contract an hour for credits and XP.", status: "live" },
       { name: "Mining Rig", href: "/primaris/mining-rig", description: "Dig ore out of asteroids and earn contract credits.", status: "live" },
       { name: "Refinery", href: "/primaris/refinery", description: "Sell ore for credits.", status: "live" },
-      { name: "Salvage Yard", href: "/primaris/salvage-yard", description: "Pay to dig through wrecks for gear.", status: "live" },
+      { name: "Salvage Yard", href: "/primaris/salvage-yard", description: "Three salvaged items a day at fixed prices.", status: "live" },
     ],
   },
   {

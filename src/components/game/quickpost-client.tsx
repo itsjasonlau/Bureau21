@@ -3,22 +3,29 @@
 import { useCallback, useState } from "react";
 import { useRouter } from "next/navigation";
 import { formatGameDateTime } from "@/components/format";
+import { PilotAvatar } from "@/components/game/pilot/pilot-art";
 import { BlockButton, BlockedPilots } from "@/components/game/player-block";
 import { ReportButton } from "@/components/game/report-button";
+
+interface PostPilot {
+  id: string;
+  name: string | null;
+  pilotState: { characterSlug: string } | null;
+}
 
 interface ReceivedPost {
   id: string;
   body: string;
   read: boolean;
   createdAt: string;
-  from: { id: string; name: string | null };
+  from: PostPilot;
 }
 
 interface SubmittedPost {
   id: string;
   body: string;
   createdAt: string;
-  to: { id: string; name: string | null };
+  to: PostPilot;
 }
 
 type Tab = "inbox" | "sent" | "compose";
@@ -157,13 +164,16 @@ export function QuickPostClient({
                 }`}
               >
                 <div className="flex items-center justify-between gap-2 mb-1">
-                  <span className="text-[11px] font-semibold text-slate-200">
-                    {p.from.name ?? "Unknown"}
-                    {!p.read && (
-                      <span className="ml-2 text-[11px] uppercase tracking-widest text-cyan-400">New</span>
-                    )}
+                  <span className="flex min-w-0 items-center gap-2 text-[13px] font-semibold text-slate-200">
+                    <PilotAvatar slug={p.from.pilotState?.characterSlug} />
+                    <span className="min-w-0 [overflow-wrap:anywhere]">
+                      {p.from.name ?? "Unknown"}
+                      {!p.read && (
+                        <span className="ml-2 text-[11px] uppercase tracking-widest text-cyan-400">New</span>
+                      )}
+                    </span>
                   </span>
-                  <span className="text-[11px] text-slate-400">{fmt(p.createdAt)}</span>
+                  <span className="shrink-0 text-[11px] text-slate-400">{fmt(p.createdAt)}</span>
                 </div>
                 <p className="break-words text-[11px] text-slate-400 whitespace-pre-wrap">{p.body}</p>
                 <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -192,10 +202,11 @@ export function QuickPostClient({
             sent.map((p) => (
               <div key={p.id} className="rounded-md border border-slate-800 bg-[#0a0d11] px-4 py-3">
                 <div className="flex items-center justify-between gap-2 mb-1">
-                  <span className="text-[11px] text-slate-400">
-                    To: <span className="text-slate-200">{p.to.name ?? "Unknown"}</span>
+                  <span className="flex min-w-0 items-center gap-2 text-[13px] text-slate-400">
+                    <PilotAvatar slug={p.to.pilotState?.characterSlug} />
+                    <span className="min-w-0 [overflow-wrap:anywhere]">To: <span className="text-slate-200">{p.to.name ?? "Unknown"}</span></span>
                   </span>
-                  <span className="text-[11px] text-slate-400">{fmt(p.createdAt)}</span>
+                  <span className="shrink-0 text-[11px] text-slate-400">{fmt(p.createdAt)}</span>
                 </div>
                 <p className="text-[11px] text-slate-400 whitespace-pre-wrap">{p.body}</p>
               </div>

@@ -24,7 +24,7 @@ const securityHeaders = [
  * content hash or version.
  */
 const ART_CACHE_CONTROL = "public, max-age=86400, stale-while-revalidate=604800";
-const ART_PATHS = ["/characters/:path*", "/equipment/:path*", "/landing/:path*"];
+const ART_PATHS = ["/characters/:path*", "/equipment/:path*", "/landing/:path*", "/game/fleet/:path*", "/game/world/pilots/:path*"];
 
 /*
  * Places that closed. Their old URLs land on the Station instead of a 404.

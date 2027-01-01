@@ -1,15 +1,19 @@
 import type { Mission } from "@prisma/client";
 import {
+  DAILY_CONTRACT_POOL,
   dailyContractDayPrefix,
   dailyContractTitle,
   dailyContractViews,
   missingDailyTemplates,
+  parseDailyContractTitle,
   pickDailyContracts,
   picksForAction,
+  unclaimedFromYesterday,
+  yesterdayKey,
   type ContractAction,
   type DailyContractView,
 } from "@/lib/daily-contracts";
-import { EconomyError, economyTx, guardedPilotUpdate, settleLevelProgression } from "@/lib/economy";
+import { EconomyError, economyTx, payReward, settleLevelProgression } from "@/lib/economy";
 import { hktDateKey } from "@/lib/hkt";
 import { prisma } from "@/lib/prisma";
 
@@ -18,7 +22,7 @@ import { prisma } from "@/lib/prisma";
  * daily-contracts.ts for the title scheme and row semantics).
  */
 
-function todaysRows(pilotId: string, dateKey: string): Promise<Mission[]> {
+function dayRows(pilotId: string, dateKey: string): Promise<Mission[]> {
   return prisma.mission.findMany({
     where: { pilotId, title: { startsWith: dailyContractDayPrefix(dateKey) } },
   });
@@ -31,7 +35,7 @@ function todaysRows(pilotId: string, dateKey: string): Promise<Mission[]> {
  */
 async function ensureTodaysRows(pilotId: string, dateKey: string): Promise<Mission[]> {
   const picks = pickDailyContracts(pilotId, dateKey);
-  const existing = await todaysRows(pilotId, dateKey);
+  const existing = await dayRows(pilotId, dateKey);
   if (missingDailyTemplates(existing, picks, dateKey).length === 0) return existing;
 
   return prisma.$transaction(async (tx) => {
@@ -55,11 +59,17 @@ async function ensureTodaysRows(pilotId: string, dateKey: string): Promise<Missi
   });
 }
 
-/** Today's contracts for the lobby, creating them on first view of the day. */
+/**
+ * Today's contracts for the lobby, creating them on first view of the day.
+ * Contracts finished yesterday and not claimed yet come first.
+ */
 export async function getDailyContracts(pilotId: string, now: Date = new Date()): Promise<DailyContractView[]> {
   const dateKey = hktDateKey(now);
-  const rows = await ensureTodaysRows(pilotId, dateKey);
-  return dailyContractViews(rows, pickDailyContracts(pilotId, dateKey), dateKey);
+  const [rows, oldRows] = await Promise.all([ensureTodaysRows(pilotId, dateKey), dayRows(pilotId, yesterdayKey(now))]);
+  return [
+    ...unclaimedFromYesterday(pilotId, oldRows, now),
+    ...dailyContractViews(rows, pickDailyContracts(pilotId, dateKey), dateKey),
+  ];
 }
 
 /**
@@ -104,7 +114,7 @@ export interface ClaimResult {
 }
 
 /**
- * Pay out one of today's completed contracts exactly once. The claim is a
+ * Pay out a contract completed today or yesterday exactly once. The claim is a
  * compare-and-swap on completed = false inside the same transaction as the
  * payout, so a double click (or N parallel requests) pays once.
  */
@@ -114,12 +124,11 @@ export async function claimDailyContract(
   missionId: string,
   now: Date = new Date()
 ): Promise<ClaimResult> {
-  const dateKey = hktDateKey(now);
-  const prefix = dailyContractDayPrefix(dateKey);
+  const openDays = [hktDateKey(now), yesterdayKey(now)];
 
   const result = await economyTx(async (tx) => {
     const row = await tx.mission.findFirst({
-      where: { id: missionId, pilotId, title: { startsWith: prefix } },
+      where: { id: missionId, pilotId, OR: openDays.map((day) => ({ title: { startsWith: dailyContractDayPrefix(day) } })) },
     });
     if (!row) throw new EconomyError("Contract not found or expired.", 404);
     if (row.completed) throw new EconomyError("Contract already claimed.", 409);
@@ -131,16 +140,12 @@ export async function claimDailyContract(
     });
     if (claimed.count !== 1) throw new EconomyError("Contract already claimed.", 409);
 
-    const paid = await guardedPilotUpdate(
-      tx,
-      userId,
-      { id: pilotId },
-      { credits: { increment: row.rewardCredits }, xp: { increment: row.rewardXp } }
-    );
-    if (!paid) throw new EconomyError("Pilot not found.", 404);
+    const paid = await payReward(tx, userId, { credits: row.rewardCredits, xp: row.rewardXp });
+    if (paid === null) throw new EconomyError("Pilot not found.", 404);
 
-    const view = dailyContractViews([row], pickDailyContracts(pilotId, dateKey), dateKey)[0];
-    return { rewardXp: row.rewardXp, rewardCredits: row.rewardCredits, name: view?.name ?? "Daily contract" };
+    const key = parseDailyContractTitle(row.title)?.key;
+    const name = DAILY_CONTRACT_POOL.find((template) => template.key === key)?.name ?? "Daily contract";
+    return { rewardXp: row.rewardXp, rewardCredits: paid, name };
   });
 
   await settleLevelProgression(prisma, userId);

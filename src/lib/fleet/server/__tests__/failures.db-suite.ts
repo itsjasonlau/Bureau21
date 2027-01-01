@@ -101,12 +101,33 @@ describe.skipIf(!hasTestDb)("locks, broken holdings and driver errors (real Post
     expect(await prisma.fleet.count({ where: { holdingKey: MINE, status: "sieging" } })).toBe(1);
   });
 
-  it("does not hold up a yard order when the pilot's land stays locked", async () => {
+  it("gives no capacity for a broken place once its fate is open, and never blocks its owner", async () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
-    const [pilot, rival] = [await makePilot(), await makePilot()];
+    const [pilot, rival] = [await makePilot({ capacity: 0 }), await makePilot()];
+    await giveHolding(pilot, "wick-relay", { inspector: 5 });
+    await giveHolding(pilot, "candle-dock", { inspector: 5 });
+    await prisma.holding.update({ where: { key: "wick-relay" }, data: { pendingDefenceHour: 99, pendingDefenceHourAt: NOON } });
+    await placeFleet(rival, "wick-relay", { clerk: 200 }, { purpose: "attack", status: "travelling", arrivesAt: new Date(NOON.getTime() + 24 * HOUR) });
+    later(3 * 24 * HOUR);
+    // Three days at 60, three for the sound place, one for the broken one.
+    expect((await openFleetState(pilot)).capacity).toBe(3 * 60 + 3 * 10 + 10);
+    await expect(smelt(pilot, { ore: 221, requestKey: key() })).rejects.toThrow("220 ore");
+    await smelt(pilot, { ore: 220, requestKey: key() });
+    later(24 * HOUR);
+    await smelt(pilot, { ore: 70, requestKey: key() });
+  });
+
+  it("holds up smelting, but not a ship order, when the pilot's land stays locked", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const [pilot, rival] = [await makePilot({ alloy: 1 }), await makePilot()];
     await giveHolding(pilot, MINE, { inspector: 5 });
     await placeFleet(rival, MINE, { clerk: 200 }, { purpose: "attack", status: "travelling", arrivesAt: NOON });
-    await whileLocked(MINE, () => smelt(pilot, { ore: 5, requestKey: key() }), 6_000);
+    await whileLocked(MINE, () => build(pilot, { ship: "clerk", batches: 1, requestKey: key() }), 6_000);
+    const order = { ore: 5, requestKey: key() };
+    expect(await whileLocked(MINE, () => reasonOf(smelt(pilot, order)), 6_000))
+      .toMatchObject({ status: 503, message: expect.stringContaining("Try again in a moment") });
+    expect(await openFleetState(pilot)).toMatchObject({ alloy: 0, ore: 1_000 });
+    await smelt(pilot, order);
     // Being busy is not being broken: the next read settles it at once.
     await openFleetState(pilot);
     expect(await prisma.fleet.count({ where: { holdingKey: MINE, status: "sieging" } })).toBe(1);

@@ -3,16 +3,11 @@
 import { useState } from "react";
 import type { Console, InventoryItem } from "@/components/game/bridge/use-console";
 import { ActionButton } from "@/components/ui/action-button";
+import { itemBonusText } from "@/lib/item-bonus";
 
 const MAX_SLOTS = 20;
 const TIER_LABEL: Record<number, string> = { 1: "Common", 2: "Rare", 3: "Legendary" };
 const TIER_CLASS: Record<number, string> = { 1: "rarity-common", 2: "rarity-rare", 3: "rarity-legendary" };
-const BONUS: Record<string, string> = {
-  credits: "% credits",
-  xp: "% XP",
-  hull: " hull armor",
-  fuel: "% chance to save fuel",
-};
 
 interface GearRowProps {
   item: InventoryItem;
@@ -51,9 +46,7 @@ function GearRow({ item, game, isConfirming, onConfirming }: GearRowProps) {
       <div className="min-w-0 flex-1 basis-44">
         <p className={`text-sm font-semibold ${TIER_CLASS[item.tier] ?? "rarity-common"} rarity-text`}>{item.name}</p>
         <p className="mt-0.5 text-[13px] text-ink-muted">
-          {TIER_LABEL[item.tier]} {item.type}, +{item.bonusAmt}
-          {BONUS[item.bonusType]}
-          {item.equipped ? ". Equipped" : ""}
+          {item.type === "special" ? "Special item" : `${TIER_LABEL[item.tier] ?? ""} ${item.type}`}{item.equipped ? ", equipped" : ""}. {itemBonusText(item.bonusType, item.bonusAmt)}.
         </p>
       </div>
       {isConfirming ? (

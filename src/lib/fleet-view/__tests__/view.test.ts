@@ -52,6 +52,15 @@ describe("summarizeReport", () => {
     expect([lost.you.name, lost.them.name]).toEqual(["Brin", "Ada"]);
     expect(lost.you.rounds.at(-1)).toBe(lost.you.tonsBefore - lost.you.tonsLost);
     expect(summarizeReport({ ...report, you: "attacker" })).toMatchObject({ won: true, headline: "You took Tithe Mine" });
+    expect(summarizeReport({ ...report, isPirateAttack: true }).headline).toBe("Pirates took back Tithe Mine");
+    expect(summarizeReport({ ...report, isPirateAttack: true, winner: "defender" }).headline).toBe("You held off pirates at Tithe Mine");
+  });
+
+  it("knows pirates from pilots", () => {
+    expect(summarizeReport(report).againstPirates).toBe(false);
+    expect(summarizeReport({ ...report, kind: "raid" }).againstPirates).toBe(true);
+    expect(summarizeReport({ ...report, isPirateAttack: true }).againstPirates).toBe(true);
+    expect(summarizeReport({ ...report, you: "attacker", defenderName: "Pirates" }).againstPirates).toBe(true);
   });
 
   it("knows when nobody fought", () => {

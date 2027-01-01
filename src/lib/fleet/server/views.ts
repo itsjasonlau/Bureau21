@@ -85,16 +85,29 @@ export function toHoldingView({ spec, row }: { spec: HoldingSpec; row: HoldingRo
   };
 }
 
-interface RecallFacts { besieged: ReadonlySet<string>; now: Date }
+interface FleetFacts {
+  besieged: ReadonlySet<string>;
+  now: Date;
+  /** The last battle at each place where a fleet had to wait. */
+  lastBattles?: ReadonlyMap<string, { attackerId: string | null }>;
+}
 
 /** The same rules as the recall command. */
-function canRecall(row: FleetRow, { besieged, now }: RecallFacts): boolean {
+function canRecall(row: FleetRow, { besieged, now }: FleetFacts): boolean {
   if (row.status === "travelling") return row.arrivesAt > now;
   if (row.status === "sieging") return row.passedOver > 0 && row.battleAt !== null && row.battleAt > now;
   return row.status === "garrison" && !besieged.has(row.holdingKey);
 }
 
-export function toFleetView(row: FleetRow, facts: RecallFacts): FleetView {
+export const hadToWait = (row: FleetRow): boolean => row.status === "sieging" && row.passedOver > 0;
+
+function waitedFor(row: FleetRow, { lastBattles }: FleetFacts): FleetView["waitedFor"] {
+  const last = hadToWait(row) ? lastBattles?.get(row.holdingKey) : undefined;
+  if (!last) return null;
+  return last.attackerId === null ? "pirates" : "fleet";
+}
+
+export function toFleetView(row: FleetRow, facts: FleetFacts): FleetView {
   const ships = toCounts(row.stacks);
   const isOutbound = row.status === "travelling" || row.status === "sieging";
   return {
@@ -102,7 +115,7 @@ export function toFleetView(row: FleetRow, facts: RecallFacts): FleetView {
     holdingKey: row.holdingKey, ships, tons: tonsOf(ships), departedAt: row.departedAt.toISOString(),
     arrivesAt: isOutbound ? row.arrivesAt.toISOString() : null,
     battleAt: iso(row.battleAt), returnsAt: iso(row.returnsAt),
-    canRecall: canRecall(row, facts),
+    canRecall: canRecall(row, facts), waitedFor: waitedFor(row, facts),
   };
 }
 

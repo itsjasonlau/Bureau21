@@ -1,5 +1,6 @@
 import { PATROL_HULL_BALANCE, SCAN_BALANCE } from "@/lib/balance";
 import { isHullTooLowToPatrol } from "@/lib/station-actions";
+import { HULL_CAP } from "@/lib/vitals";
 
 /** What each pilot console action pays and costs. The action route charges these, and the buttons show them. */
 
@@ -38,6 +39,7 @@ export function actionBlock(
   pilot: { fuel: number; hull: number; credits: number },
 ): ActionBlock | null {
   if (action === "repair") {
+    if (pilot.hull >= HULL_CAP) return { kind: "hull", message: "Hull is already full" };
     return pilot.credits < REPAIR.COST ? { kind: "credits", message: `Needs ${REPAIR.COST} credits` } : null;
   }
   if (pilot.fuel < fuelNeeded(action)) return { kind: "fuel", needed: fuelNeeded(action) };

@@ -1,7 +1,7 @@
 import { DOCK_UPGRADES, LAND, NO_SHIPS, PIRATE_ATTACK, SHIPS, YARD } from "@/lib/fleet/config";
 import { seededRandom } from "@/lib/fleet/random";
 import { SHIP_KEYS, type LandCondition, type ShipCounts, type ShipKey, type SizeBand } from "@/lib/fleet/types";
-import { hktDayStart, hktHour, isSameHktDay } from "@/lib/hkt";
+import { hktDayNumber, hktDayStart, hktHour, isSameHktDay } from "@/lib/hkt";
 
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
@@ -80,11 +80,12 @@ export function orderCost(
 ): { quantity: number; alloy: number; credits: number; buildMs: number } {
   const alloy = SHIPS[ship].batchAlloy * batches;
   const buildMs = alloy * YARD.BUILD_MS_PER_ALLOY;
+  const isQuick = isFirstOrder && alloy <= YARD.FIRST_ORDER_MAX_ALLOY;
   return {
     quantity: SHIPS[ship].batch * batches,
     alloy,
     credits: alloy * creditsPerAlloy,
-    buildMs: isFirstOrder ? Math.min(buildMs, YARD.FIRST_ORDER_MAX_MS) : buildMs,
+    buildMs: isQuick ? Math.min(buildMs, YARD.FIRST_ORDER_MAX_MS) : buildMs,
   };
 }
 
@@ -139,6 +140,16 @@ export function nextPirateAttack(holding: DefenceHours & { protectedUntil: Date 
   ));
 }
 
+/**
+ * The attack that was due on land one player takes from another. Trading land
+ * cannot put it off, and neither can settling it late: protection, a day at
+ * least, is the notice. Only when that time has gone by is there a new day of it.
+ */
+export function carriedPirateAttack(holding: DefenceHours & { protectedUntil: Date }, dueAt: Date, now: Date): Date {
+  const attackAt = slotFrom(holding, Math.max(dueAt.getTime(), holding.protectedUntil.getTime()));
+  return attackAt > now ? attackAt : slotFrom(holding, now.getTime() + PIRATE_ATTACK.MIN_NOTICE_MS);
+}
+
 export const isPirateAttackShown = (attackAt: Date, now: Date): boolean =>
   attackAt.getTime() - now.getTime() <= PIRATE_ATTACK.SHOWN_MS;
 
@@ -155,6 +166,14 @@ export function pirateAttackTons(garrisonTons: number, landTons: number): number
   const wanted = Math.max(garrisonTons * PIRATE_ATTACK.GARRISON_SHARE, landTons * PIRATE_ATTACK.LAND_SHARE);
   return Math.min(LAND.BATTLE_LIMIT_TONS, Math.floor(wanted));
 }
+
+/**
+ * Did these pirates come with land taken from another player? Otherwise they
+ * come a week after the capture at the soonest. Compared by day, because a new
+ * defence hour can move them within theirs.
+ */
+export const arePiratesCarried = (capturedAt: Date, attackAt: Date): boolean =>
+  hktDayNumber(attackAt) < hktDayNumber(new Date(capturedAt.getTime() + PIRATE_ATTACK.EVERY_MS));
 
 /** When a siege and pirates are due in the same hour the larger force fights. A tie goes to the pilot. */
 export const piratesGoFirst = (pirateTons: number, besiegerTons: number): boolean => pirateTons > besiegerTons;

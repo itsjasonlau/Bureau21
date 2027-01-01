@@ -3,12 +3,12 @@
 import { useId, useState } from "react";
 import { FormError } from "@/components/game/fleet/fleet-dialog";
 import { useServerNow } from "@/components/game/fleet/server-clock";
-import { ShipBlueprint } from "@/components/game/fleet/ship-mark";
+import { ShipStage } from "@/components/game/fleet/ship-stage";
 import { useFleetAction, type FleetLink } from "@/components/game/fleet/use-fleet";
 import { ActionButton } from "@/components/ui/action-button";
 import { toast } from "@/components/ui/toaster";
-import { SHIPS, WEAPON_BEATS, YARD } from "@/lib/fleet/config";
-import { SHIP_KEYS, type FleetState, type ShipKey } from "@/lib/fleet/types";
+import { SHIPS, YARD } from "@/lib/fleet/config";
+import type { FleetState, ShipKey } from "@/lib/fleet/types";
 import { formatDuration, formatMoment, formatNumber, formatTons } from "@/lib/fleet-view/format";
 import { maxBatches, previewOrder } from "@/lib/fleet-view/preview";
 
@@ -17,39 +17,7 @@ interface OrderDeskProps {
   send: FleetLink["send"];
 }
 
-/** Drawn to one scale: a 20 ton hull is about 2.7 times as long as a 1 ton one. */
-const DRAWING_SIZE: Record<ShipKey, string> = {
-  clerk: "h-12 w-12 sm:h-16 sm:w-16",
-  bailiff: "h-20 w-20 sm:h-28 sm:w-28",
-  inspector: "h-28 w-28 sm:h-44 sm:w-44",
-};
-
-function targetName(ship: ShipKey): string {
-  const target = SHIP_KEYS.find((key) => SHIPS[key].weapon === WEAPON_BEATS[SHIPS[ship].weapon]);
-  return target ? SHIPS[target].name : "";
-}
-
-function Slip({ ship, checked, onPick }: { ship: ShipKey; checked: boolean; onPick: () => void }) {
-  const spec = SHIPS[ship];
-  return (
-    <label
-      className={`group relative flex cursor-pointer flex-col items-center justify-end border-b-2 px-1 pb-3 pt-6 text-center transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent ${
-        checked ? "border-accent bg-accent/10" : "border-edge-strong hover:bg-accent/5"
-      }`}
-    >
-      <input type="radio" name="ship" value={ship} checked={checked} onChange={onPick} className="sr-only" />
-      <ShipBlueprint
-        ship={ship}
-        className={`${DRAWING_SIZE[ship]} transition-colors ${checked ? "text-accent" : "text-ink-faint group-hover:text-ink-muted"}`}
-      />
-      <span className={`mt-3 text-sm font-semibold ${checked ? "text-accent" : "text-ink"}`}>{spec.name}</span>
-      <span className="text-[12px] text-ink-muted">{formatTons(spec.tons)}</span>
-      <span className="text-[12px] text-ink-muted">beats {targetName(ship)}</span>
-    </label>
-  );
-}
-
-function CostRow({ label, value, short }: { label: string; value: string; short?: boolean }) {
+export function CostRow({ label, value, short }: { label: string; value: string; short?: boolean }) {
   return (
     <div className="flex items-baseline justify-between gap-4 py-2">
       <dt className="text-[13px] text-ink-muted">{label}</dt>
@@ -115,6 +83,12 @@ function BatchField({ ship, batches, max, onChange }: { ship: ShipKey; batches: 
   );
 }
 
+function firstOrderNote(ship: ShipKey, batches: number): string {
+  const limit = YARD.FIRST_ORDER_MAX_ALLOY;
+  if (SHIPS[ship].batchAlloy * batches <= limit) return "Your first order is quick. Later ones take longer.";
+  return `Your first order is quick up to ${limit} alloy. This one is larger, so it takes the normal time.`;
+}
+
 function blockReason(state: FleetState, ship: ShipKey): string | null {
   if (state.orders.length >= YARD.MAX_OPEN_ORDERS) return `The yard takes ${YARD.MAX_OPEN_ORDERS} orders at a time. Wait for one to finish.`;
   const limit = maxBatches(state, ship);
@@ -123,24 +97,12 @@ function blockReason(state: FleetState, ship: ShipKey): string | null {
   return `Not enough ${limit.limitedBy} for one batch.`;
 }
 
-function ShipChoice({ ship, onPick }: { ship: ShipKey; onPick: (ship: ShipKey) => void }) {
-  return (
-    <fieldset className="mt-4">
-      <legend className="sr-only">Ship type</legend>
-      <div className="fleet-slipway grid grid-cols-3 items-stretch">
-        {SHIP_KEYS.map((key) => (
-          <Slip key={key} ship={key} checked={ship === key} onPick={() => onPick(key)} />
-        ))}
-      </div>
-    </fieldset>
-  );
-}
-
 export function OrderDesk({ state, send }: OrderDeskProps) {
   const [ship, setShip] = useState<ShipKey>("clerk");
   const [wanted, setWanted] = useState(1);
   const { busy, error, run, clearError } = useFleetAction(send);
-  const max = maxBatches(state, ship).batches;
+  const limit = maxBatches(state, ship);
+  const max = limit.batches;
   const batches = Math.min(wanted, Math.max(1, max));
   const blocked = blockReason(state, ship);
 
@@ -157,11 +119,8 @@ export function OrderDesk({ state, send }: OrderDeskProps) {
     });
 
   return (
-    <section id="order" aria-labelledby="order-title" className="ui-panel ui-panel--accent scroll-mt-28 overflow-hidden">
-      <h2 id="order-title" className="px-4 pt-4 font-display text-sm uppercase tracking-[0.06em] sm:px-6 sm:pt-5">
-        Order ships
-      </h2>
-      <ShipChoice ship={ship} onPick={pickShip} />
+    <section id="order" aria-labelledby="order-title" className="ui-panel scroll-mt-28">
+      <ShipStage ship={ship} onPick={pickShip} />
       <div className="grid gap-5 p-4 sm:p-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] md:gap-8">
         <div className="flex flex-col gap-4">
           <BatchField ship={ship} batches={batches} max={max} onChange={setWanted} />
@@ -169,7 +128,13 @@ export function OrderDesk({ state, send }: OrderDeskProps) {
             <ActionButton block variant="primary" disabled={blocked !== null} loading={busy} loadingLabel="Ordering" onClick={() => void order()}>
               Place order
             </ActionButton>
+            {state.isFirstOrder && !blocked ? <p className="mt-2 text-[13px] text-ink-muted">{firstOrderNote(ship, batches)}</p> : null}
             {blocked ? <p className="mt-2 text-[13px] text-warning">{blocked}</p> : null}
+            {limit.limitedBy === "alloy" && max < 1 ? (
+              <a href="#smelter" className="inline-flex min-h-[44px] items-center text-[13px] font-semibold text-accent underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent lg:hidden">
+                Go to the smelter
+              </a>
+            ) : null}
             <FormError message={error} />
           </div>
         </div>

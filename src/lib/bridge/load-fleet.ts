@@ -88,7 +88,7 @@ function emptyFleetState(pilot: Presence, land: readonly LandTenure[], now: Date
     isFirstOrder: pilot._count.shipOrders === 0,
     raidsLeft: Math.max(0, RAIDS_PER_DAY - raidsUsedToday(shipyard, now)),
     landBlockedReason: null,
-    landConditions: landConditions({ accountCreatedAt: pilot.user.createdAt, raidsFinished: 0, emailOk: true }, now),
+    landConditions: landConditions({ accountCreatedAt: pilot.user.createdAt, raidsFinished: shipyard?.raidsFinished ?? 0, emailOk: true }, now),
     holdingLimit: LAND.MAX_HOLDINGS,
     holdings: [],
     fleets: [],

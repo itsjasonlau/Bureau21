@@ -5,7 +5,8 @@ import {
   GYM_TRAINING,
   MINING_BALANCE,
   PATROL_HULL_BALANCE,
-  SMUGGLER_BALANCE,
+  SALVAGE_PRICES,
+  SMUGGLER_RUNS,
 } from "@/lib/balance";
 import type { Means } from "@/lib/bridge/pilot-facts";
 import { fuelNeeded, type ConsoleAction } from "@/lib/console-actions";
@@ -26,8 +27,7 @@ const onConsole = (action: ConsoleAction, more: Partial<Means> = {}): ContractPl
   needs: () => ({ fuel: fuelNeeded(action), ...more }),
 });
 
-/** The salvage route keeps its own price. */
-const SALVAGE = { credits: 200, motivation: 10 };
+const CHEAPEST_RUN = Math.min(...SMUGGLER_RUNS.map((run) => run.motivation));
 const CHEAPEST_TRAINING = Math.min(...Object.values(GYM_TRAINING).map((training) => training.cost));
 
 /** Where each daily contract is worked, by contract key. */
@@ -38,13 +38,13 @@ export const CONTRACT_PLACES: Readonly<Record<string, ContractPlace>> = {
   belt: onConsole("mine"),
   dig: { href: "/primaris/mining-rig", label: "Mining Rig", needs: () => ({ motivation: MINING_BALANCE.MOTIVATION_COST }) },
   fish: { href: "/primaris/fishing-hut", label: "Fishing Hut", needs: () => ({ motivation: FISHING_BALANCE.MOTIVATION_COST }) },
-  smuggle: { href: "/primaris/smugglers-den", label: "Smuggler's Den", needs: () => ({ motivation: SMUGGLER_BALANCE.MOTIVATION_COST }) },
+  smuggle: { href: "/primaris/smugglers-den", label: "Smuggler's Den", needs: () => ({ motivation: CHEAPEST_RUN }) },
   explore: {
     href: "/primaris/exploration-bay",
     label: "Exploration Bay",
     needs: () => ({ motivation: EXPLORATION_BALANCE.MOTIVATION_COST, fuel: EXPLORATION_BALANCE.FUEL_COST }),
   },
-  salvage: { href: "/primaris/salvage-yard", label: "Salvage Yard", needs: () => SALVAGE },
+  salvage: { href: "/primaris/salvage-yard", label: "Salvage Yard", needs: () => SALVAGE_PRICES[1] },
   pit: {
     href: "/primaris/fight-pit",
     label: "Fight Pit",

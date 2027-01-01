@@ -11,6 +11,7 @@ import {
   economyErrorResponse,
   economyTx,
   guardedPilotUpdate,
+  payReward,
   purchaseInventoryItem,
   settleLevelProgression,
   type Db,
@@ -186,5 +187,17 @@ describe("purchaseInventoryItem", () => {
     db.inventoryItem.count.mockResolvedValue(INVENTORY_CAP);
     await expect(purchaseInventoryItem("u1", 100, item, errors)).rejects.toThrow("Inventory full.");
     expect(db.inventoryItem.create).not.toHaveBeenCalled();
+  });
+});
+
+describe("payReward", () => {
+  it("adds XP, and credits only up to the Int32 ceiling", async () => {
+    const db = fakeDb();
+    db.pilotState.updateManyAndReturn.mockResolvedValue([{ id: "p1", credits: 2_147_483_640 }]);
+    await expect(payReward(asDb(db), "u1", { credits: 150, xp: 50 })).resolves.toBe(7);
+    expect(db.pilotState.updateManyAndReturn.mock.calls.map(([call]) => call.data)).toEqual([
+      { xp: { increment: 50 } },
+      { credits: { increment: 7 } },
+    ]);
   });
 });

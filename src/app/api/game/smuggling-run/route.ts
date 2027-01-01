@@ -1,4 +1,4 @@
-import { pickWeighted, SMUGGLER_BALANCE } from "@/lib/balance";
+import { SMUGGLER_RUNS, smugglerFine } from "@/lib/balance";
 import { guardedPilotUpdate } from "@/lib/economy";
 import { recordContractProgress } from "@/lib/daily-contracts-store";
 import { getOrCreatePilotState } from "@/lib/game-state";
@@ -8,44 +8,48 @@ import { secureRandom } from "@/lib/secure-random";
 import { throttleUser } from "@/lib/rate-limit";
 import { requireUser } from "@/lib/require-user";
 import { NextResponse } from "next/server";
+import { z } from "zod";
 
-const RUN_MOTIVATION_COST = SMUGGLER_BALANCE.MOTIVATION_COST;
+/**
+ * Not under the old /smuggler path: a page left open through a rollback must get a
+ * 404 there, not the old random run.
+ *
+ * `fine` is the amount the player was shown, so nobody risks more than they agreed to.
+ */
+const schema = z.object({
+  run: z.string().max(20),
+  fine: z.number().int().min(0),
+});
 
-type SmugglerOutcomeKey = (typeof SMUGGLER_BALANCE.OUTCOMES)[number]["key"];
-
-const OUTCOME_TEXT: Record<SmugglerOutcomeKey, string> = {
-  busted: "Intercepted by station security! Cargo confiscated and fined.",
-  close_call: "Narrow escape from a patrol sweep. Delivered the goods, barely.",
-  standard: "Clean delivery. Contact paid in full, no questions asked.",
-  express: "Express delivery bonus! Contact was impressed with the speed.",
-  vip: "High-value cargo delivered to a VIP client. Premium payout.",
-  jackpot: "Black-market auction item delivered to an off-station buyer. Massive payday!",
-};
-
-export async function POST() {
+export async function POST(request: Request) {
   const auth = await requireUser();
   if (!auth.ok) return auth.response;
   const limited = throttleUser("smuggler", auth.userId);
   if (limited) return limited;
 
+  const parsed = schema.safeParse(await request.json().catch(() => null));
+  const run = parsed.success ? SMUGGLER_RUNS.find((candidate) => candidate.key === parsed.data.run) : undefined;
+  if (!parsed.success || !run) {
+    return NextResponse.json({ error: "Reload the page to choose a run." }, { status: 400 });
+  }
+
   const pilot = await getOrCreatePilotState(auth.userId, auth.name);
 
-  const spend = planMotivationSpend(pilot, RUN_MOTIVATION_COST);
+  const spend = planMotivationSpend(pilot, run.motivation);
+  if (spend.available < run.motivation) {
+    return NextResponse.json({ error: `You need ${run.motivation} motivation for this run.` }, { status: 400 });
+  }
 
-  if (spend.available < RUN_MOTIVATION_COST) {
+  const fine = smugglerFine(run, pilot.credits);
+  if (fine !== parsed.data.fine) {
     return NextResponse.json(
-      { error: `Need ${RUN_MOTIVATION_COST} motivation for a smuggling run.` },
-      { status: 400 }
+      { error: `Your credits changed, so the fine for this run is now ${fine}. Have a look and choose again.`, credits: pilot.credits },
+      { status: 409 }
     );
   }
 
-  // Risk/reward cargo delivery (table in SMUGGLER_BALANCE).
-  const result = pickWeighted(SMUGGLER_BALANCE.OUTCOMES, secureRandom());
-  const success = result.key !== "busted";
-  const outcome = OUTCOME_TEXT[result.key];
-  const creditsGained = success
-    ? result.credits
-    : -Math.min(SMUGGLER_BALANCE.FINE_MAX, Math.floor(pilot.credits * SMUGGLER_BALANCE.FINE_RATIO));
+  const success = secureRandom() >= run.risk;
+  const creditsGained = success ? run.pay : -fine;
 
   // Motivation regen is derived from (motivation, lastMotivationAt). The write
   // is a compare-and-swap on exactly that pair, so of N parallel runs computed
@@ -74,7 +78,7 @@ export async function POST() {
   if (success) await recordContractProgress(pilot.id, "smuggle");
 
   return NextResponse.json({
-    outcome,
+    outcome: success ? `${run.name} delivered.` : `Station security caught you on the ${run.name.toLowerCase()}.`,
     success,
     creditsGained,
     credits: updated.credits,

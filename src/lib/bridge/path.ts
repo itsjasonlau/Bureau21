@@ -23,7 +23,11 @@ export const hasWonRaid = (state: FleetState): boolean =>
   state.landConditions.every((condition) => condition.key !== "raid" || condition.met);
 
 const FIRST_ORDER_TIME = formatDuration(YARD.FIRST_ORDER_MAX_MS);
-export const FIRST_ORDER_NOTE = `Your first order takes ${FIRST_ORDER_TIME} at most.`;
+/** Only a pilot with more alloy than the quick order covers needs to hear the limit. */
+const firstOrderLimit = (state: FleetState): string =>
+  state.alloy > YARD.FIRST_ORDER_MAX_ALLOY ? `, up to ${YARD.FIRST_ORDER_MAX_ALLOY} alloy,` : "";
+export const firstOrderNote = (state: FleetState): string =>
+  `Your first order${firstOrderLimit(state)} takes ${FIRST_ORDER_TIME} at most.`;
 const TOP_PAY = formatNumber(Math.max(...Object.values(RAIDS).map((raid) => raid.credits)));
 
 const FLEET_STEPS: readonly Omit<PathStep, "done">[] = [
@@ -47,6 +51,6 @@ function furthestStep(state: FleetState): number {
 export function fleetPathSteps(state: FleetState): PathStep[] {
   const done = furthestStep(state);
   const hintFor = (step: (typeof FLEET_STEPS)[number]) =>
-    step.id === "order" && state.isFirstOrder ? `Your first takes ${FIRST_ORDER_TIME} at most.` : step.hint;
+    step.id === "order" && state.isFirstOrder ? `Your first${firstOrderLimit(state)} takes ${FIRST_ORDER_TIME} at most.` : step.hint;
   return FLEET_STEPS.map((step, index) => ({ ...step, hint: hintFor(step), done: index < done }));
 }

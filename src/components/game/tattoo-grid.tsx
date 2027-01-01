@@ -1,8 +1,9 @@
 "use client";
 
 import { ConfirmDialog } from "@/components/game/fleet/fleet-dialog";
-import { StarterCharacterPortrait } from "@/components/game/starter-character-portrait";
-import { starterCharacters, type StarterCharacter } from "@/lib/starter-characters";
+import { PilotPicker } from "@/components/game/pilot/pilot-picker";
+import { ActionButton } from "@/components/ui/action-button";
+import { getStarterCharacter, type StarterCharacter } from "@/lib/starter-characters";
 import { useEffect, useRef, useState, useTransition } from "react";
 
 interface TattooGridProps {
@@ -14,21 +15,24 @@ interface TattooGridProps {
 }
 
 export function TattooGrid({ currentSlug, credits, cost, buy }: TattooGridProps) {
+  const [selectedSlug, setSelectedSlug] = useState(getStarterCharacter(currentSlug).slug);
+  const selected = getStarterCharacter(selectedSlug);
+  // A pilot with an unknown stored look sees the first one, and may still buy it.
+  const isCurrent = selectedSlug === currentSlug;
   const [chosen, setChosen] = useState<StarterCharacter | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [receipt, setReceipt] = useState<string | null>(null);
   const [isPaying, startPaying] = useTransition();
   const receiptRef = useRef<HTMLParagraphElement>(null);
 
-  // The card that opened the dialog is now the current look and disabled, so it
-  // cannot take focus back.
+  // The button that opened the dialog is now disabled, so it cannot take focus back.
   useEffect(() => {
     if (receipt) receiptRef.current?.focus();
   }, [receipt]);
 
-  function choose(character: StarterCharacter) {
+  function select(slug: string) {
     setReceipt(null);
-    setChosen(character);
+    setSelectedSlug(slug);
   }
 
   function close() {
@@ -62,40 +66,12 @@ export function TattooGrid({ currentSlug, credits, cost, buy }: TattooGridProps)
       >
         {receipt}
       </p>
-      <div className="grid gap-3 sm:grid-cols-2">
-        {starterCharacters.map((character) => {
-          const isCurrent = character.slug === currentSlug;
-          return (
-            <button
-              key={character.slug}
-              type="button"
-              onClick={() => choose(character)}
-              disabled={isCurrent || credits < cost}
-              className={`w-full rounded-md border p-4 text-left transition ${
-                isCurrent
-                  ? "border-cyan-700 bg-cyan-950/20"
-                  : "border-slate-800 bg-[#0a0d11] hover:border-slate-600 disabled:opacity-50"
-              }`}
-            >
-              <div className="flex items-center gap-3">
-                <div className="h-12 w-12 shrink-0">
-                  <StarterCharacterPortrait slug={character.slug} size="md" />
-                </div>
-                <div>
-                  <p className="text-[12px] font-bold" style={{ color: character.glow }}>
-                    {character.name}
-                  </p>
-                  <p className="text-[10px] text-slate-400">{character.title}</p>
-                  {character.difference && (
-                    <p className="mt-1 text-[11px] leading-relaxed text-slate-300">{character.difference.detail}</p>
-                  )}
-                </div>
-              </div>
-              {isCurrent && <p className="mt-2 text-[10px] font-bold text-cyan-400">CURRENT</p>}
-            </button>
-          );
-        })}
-      </div>
+      <PilotPicker label="New look" selectedSlug={selectedSlug} currentSlug={currentSlug} onSelect={select} eager>
+        <ActionButton variant="primary" disabled={isCurrent || credits < cost} onClick={() => setChosen(selected)}>
+          {isCurrent ? "Your current look" : `Change to ${selected.name} for ${cost} credits`}
+        </ActionButton>
+        {credits < cost ? <p className="mt-2 text-[13px] text-danger">Not enough credits for this change.</p> : null}
+      </PilotPicker>
 
       {chosen && (
         <ConfirmDialog

@@ -1,7 +1,6 @@
 import { EconomyError, type Db } from "@/lib/economy";
 import { DOCK_UPGRADES, LAND, RAIDS_PER_DAY, YARD } from "@/lib/fleet/config";
 import type { Commander } from "@/lib/fleet/server/command";
-import { landSince } from "@/lib/fleet/server/ownership";
 import { ensureYard } from "@/lib/fleet/server/db";
 import { perksOf } from "@/lib/fleet/server/holdings";
 import { isEmailOk } from "@/lib/fleet/server/launch";
@@ -11,9 +10,10 @@ import { settleForRead } from "@/lib/fleet/server/settle";
 import { toCounts } from "@/lib/fleet/server/store";
 import {
   allHoldings, toDockUpgradeView, toFleetView, toHoldingView, toIncomingView, toOrderView, toPirateWarning, toReportView,
-  type Scouting,
+  hadToWait, type FleetRow, type Scouting,
 } from "@/lib/fleet/server/views";
 import { hasNeverOrdered } from "@/lib/fleet/server/yard";
+import { landForReading } from "@/lib/fleet/server/yard-land";
 import { accrueCapacity, capacityPerDay, landConditions, launchBlock, tonsOf } from "@/lib/fleet/rules";
 import type { FleetState } from "@/lib/fleet/types";
 import { prisma } from "@/lib/prisma";
@@ -34,7 +34,21 @@ async function scout(tx: Db, pilotId: string): Promise<Map<string, Scouting>> {
   ]));
 }
 
-async function readRows(tx: Db, { pilotId }: Commander) {
+/** The last battle at each place where one of these fleets had to wait for its own. */
+async function battlesWaitedFor(tx: Db, fleets: readonly FleetRow[]) {
+  const waiting = fleets.filter(hadToWait);
+  if (waiting.length === 0) return new Map<string, { attackerId: string | null }>();
+  const battles = await tx.fleetBattle.findMany({
+    where: {
+      kind: "invasion", holdingKey: { in: waiting.map((fleet) => fleet.holdingKey) },
+      happenedAt: { gte: new Date(Math.min(...waiting.map((fleet) => fleet.arrivesAt.getTime()))) },
+    },
+    orderBy: { happenedAt: "asc" }, select: { holdingKey: true, attackerId: true },
+  });
+  return new Map(battles.map(({ holdingKey, attackerId }) => [holdingKey!, { attackerId }]));
+}
+
+async function readRows(tx: Db, { pilotId }: Commander, now: Date) {
   const holdings = await tx.holding.findMany({ include: { owner: { select: { callsign: true } } } });
   const ownedKeys = holdings.filter((holding) => holding.ownerId === pilotId).map((holding) => holding.key);
   const pilot = await tx.pilotState.findUniqueOrThrow({
@@ -49,14 +63,15 @@ async function readRows(tx: Db, { pilotId }: Commander) {
     include: byHolding, orderBy: { arrivesAt: "asc" },
   });
   const yard = await tx.shipyard.findUniqueOrThrow({ where: { pilotId } });
+  const fleets = await tx.fleet.findMany({ where: { pilotId }, include: { stacks: true }, orderBy: { departedAt: "asc" } });
   return {
-    holdings, ownedKeys, pilot, incoming, yard,
-    land: await landSince(tx, pilotId, yard.capacityAt),
+    holdings, ownedKeys, pilot, incoming, yard, fleets,
+    lastBattles: await battlesWaitedFor(tx, fleets),
+    land: await landForReading(tx, pilotId, yard.capacityAt, now),
     scouting: await scout(tx, pilotId),
     hangar: toCounts(await tx.hangarStack.findMany({ where: { pilotId } })),
     isFirstOrder: await hasNeverOrdered(tx, pilotId),
     orders: await tx.shipOrder.findMany({ where: { pilotId, deliveredAt: null }, orderBy: { completesAt: "asc" } }),
-    fleets: await tx.fleet.findMany({ where: { pilotId }, include: { stacks: true }, orderBy: { departedAt: "asc" } }),
     battles: await tx.fleetBattle.findMany({
       where: { OR: [{ attackerId: pilotId }, { defenderId: pilotId }] },
       orderBy: { happenedAt: "desc" }, take: LIMITS.REPORTS,
@@ -93,7 +108,7 @@ export function toFleetState(rows: Rows, pilotId: string, now: Date): FleetState
     landConditions: landConditions(applicant, now),
     holdingLimit: LAND.MAX_HOLDINGS,
     holdings: holdings.map((holding) => toHoldingView(holding, { pilotId, travelMs: perks.travelMs, fleets, scouting, now })),
-    fleets: fleets.map((fleet) => toFleetView(fleet, { besieged, now })),
+    fleets: fleets.map((fleet) => toFleetView(fleet, { besieged, now, lastBattles: rows.lastBattles })),
     incoming: [...incoming.map((fleet) => toIncomingView(fleet, holdingRow.get(fleet.holdingKey)!)), ...pirates],
     reports: rows.battles.map((battle) => toReportView(battle, pilotId)),
   };
@@ -105,7 +120,7 @@ export function toFleetState(rows: Rows, pilotId: string, now: Date): FleetState
  */
 export async function readFleetState(who: Commander): Promise<FleetState> {
   const now = new Date();
-  const rows = await prisma.$transaction((tx) => readRows(tx, who), {
+  const rows = await prisma.$transaction((tx) => readRows(tx, who, now), {
     isolationLevel: "RepeatableRead", maxWait: 5_000, timeout: 10_000,
   });
   return toFleetState(rows, who.pilotId, now);

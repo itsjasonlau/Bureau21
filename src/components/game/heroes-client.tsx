@@ -1,29 +1,25 @@
 "use client";
 
 import {
-  BONUS_LABELS,
   HERO_MAX_ACTIVE,
   HERO_MAX_LEVEL,
   HERO_MAX_ROSTER,
   HERO_TEMPLATES,
-  PACK_FREE_COOLDOWN_HOURS,
   RARITY_DISPLAY,
-  heroEffectiveBonus,
+  heroBonusDisplay,
   heroXpForLevel,
   type HeroTemplate,
 } from "@/lib/hero-data";
-import { springs } from "@/lib/motion-tokens";
-import { motion } from "motion/react";
-import { useCallback, useEffect, useState } from "react";
-import { useMotionPreference } from "@/components/auth/use-motion-preference";
+import type { MechaOffer } from "@/lib/mecha-offer";
+import { useCallback, useState } from "react";
 import { ActionButton } from "@/components/ui/action-button";
-import { Panel } from "@/components/ui/panel";
 import { SectionHeader } from "@/components/ui/section-header";
 import { MechaPortrait } from "./mecha-portrait";
+import { TodaysMechas } from "./todays-mechas";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
-interface HeroRecord {
+export interface HeroRecord {
   id: string;
   heroSlug: string;
   level: number;
@@ -33,52 +29,12 @@ interface HeroRecord {
   template: HeroTemplate | null;
 }
 
-interface PackResult {
-  hero: HeroRecord;
-  template: HeroTemplate;
-  isNew: boolean;
-  xpGain: number;
-}
-
 interface Props {
   initialHeroes: HeroRecord[];
-  freePackCooldownMs: number;
+  offer: MechaOffer;
+  pickedToday: boolean;
+  msUntilNextOffer: number;
 }
-
-// ─── Countdown helper ────────────────────────────────────────────────────────
-
-/** Counts down to 0, and restarts from any value passed to `restart`. */
-function useCooldownTimer(initialMs: number) {
-  const [remaining, setRemaining] = useState(initialMs);
-  const isRunning = remaining > 0;
-
-  useEffect(() => {
-    if (!isRunning) return;
-    const id = setInterval(() => setRemaining((ms) => Math.max(0, ms - 1000)), 1000);
-    return () => clearInterval(id);
-  }, [isRunning]);
-
-  return { remaining, restart: setRemaining };
-}
-
-function formatMs(ms: number) {
-  const h = Math.floor(ms / 3600000);
-  const m = Math.floor((ms % 3600000) / 60000);
-  const s = Math.floor((ms % 60000) / 1000);
-  if (h > 0) return `${h}h ${m}m`;
-  if (m > 0) return `${m}m ${s}s`;
-  return `${s}s`;
-}
-
-function formatBonus(template: HeroTemplate, level: number): string {
-  const bonusVal = heroEffectiveBonus(template, level);
-  const bonusLabel = BONUS_LABELS[template.bonusType];
-  if (template.bonusType === "speed_flat") return `+${bonusVal.toFixed(1)} ${bonusLabel}`;
-  if (template.bonusType === "confidence_flat") return `+${bonusVal.toFixed(0)} ${bonusLabel}`;
-  return `+${bonusVal.toFixed(1)}% ${bonusLabel}`;
-}
-
-const RARITY_ODDS = { common: "60%", rare: "28%", epic: "10%", legendary: "2%" } as const;
 
 // ─── Single hero card ─────────────────────────────────────────────────────────
 
@@ -102,7 +58,7 @@ function HeroCard({
   const rd = RARITY_DISPLAY[template.rarity];
   const xpNeeded = heroXpForLevel(record.level);
   const xpPct = record.level >= HERO_MAX_LEVEL ? 100 : Math.min(100, Math.round((record.xp / xpNeeded) * 100));
-  const bonusStr = formatBonus(template, record.level);
+  const bonusStr = heroBonusDisplay(template, record.level);
 
   const canActivate = !record.active && activeCount < HERO_MAX_ACTIVE;
   const isToggling = toggling === record.id;
@@ -165,115 +121,25 @@ function HeroCard({
   );
 }
 
-// ─── Pack reveal card ─────────────────────────────────────────────────────────
-
-function PackReveal({ result, onDismiss }: { result: PackResult; onDismiss: () => void }) {
-  const reduceMotion = useMotionPreference();
-  const rd = RARITY_DISPLAY[result.template.rarity];
-  const bonusStr = formatBonus(result.template, 1);
-
-  // Escape closes; Confirm is the only control, so Tab stays on it.
-  function handleKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
-    if (event.key === "Escape") {
-      event.preventDefault();
-      onDismiss();
-    } else if (event.key === "Tab") {
-      event.preventDefault();
-    }
-  }
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
-      <motion.div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="pack-reveal-title"
-        onKeyDown={handleKeyDown}
-        initial={reduceMotion ? false : { opacity: 0, scale: 0.92, y: 16 }}
-        animate={{ opacity: 1, scale: 1, y: 0 }}
-        transition={reduceMotion ? { duration: 0 } : springs.gentle}
-        className={`ui-panel ui-panel--raised ui-panel--glow rarity-${result.template.rarity} rarity-border w-full max-w-xs p-6 text-center`}
-        style={{ "--panel-tone": "var(--rarity)" } as React.CSSProperties}
-      >
-        <p className="mb-4 text-[11px] uppercase tracking-widest text-ink-faint">
-          {result.isNew ? "New Mecha Acquired!" : "Duplicate — Bonus XP Awarded"}
-        </p>
-        <MechaPortrait
-          slug={result.template.slug}
-          rarity={result.template.rarity}
-          alt=""
-          size="lg"
-          className="mx-auto mb-4"
-        />
-        <h2 id="pack-reveal-title" className="mb-1 text-xl font-bold rarity-text">{result.template.name}</h2>
-        <p className="mb-2 text-sm text-ink-muted">{result.template.soul} · {result.template.hull}</p>
-        <span className="rarity-chip mb-3 inline-block px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider">{rd.label}</span>
-        <p className="mb-3 text-sm italic text-ink-muted">&ldquo;{result.template.description}&rdquo;</p>
-        <p className="mb-4 font-mono text-sm text-success">
-          {bonusStr} per level
-        </p>
-        {!result.isNew && (
-          <p className="mb-4 text-[12px] text-warning">+{result.xpGain} XP added to existing mecha</p>
-        )}
-        <ActionButton variant="primary" block onClick={onDismiss} autoFocus>
-          Confirm
-        </ActionButton>
-      </motion.div>
-    </div>
-  );
-}
-
 // ─── Main component ───────────────────────────────────────────────────────────
 
 export default function HeroesClient({
   initialHeroes,
-  freePackCooldownMs,
+  offer,
+  pickedToday,
+  msUntilNextOffer,
 }: Props) {
   const [heroes, setHeroes] = useState<HeroRecord[]>(initialHeroes);
-  const [ripLoading, setRipLoading] = useState(false);
-  const [ripResult, setRipResult] = useState<PackResult | null>(null);
-  const [ripError, setRipError] = useState<string | null>(null);
   const [toggling, setToggling] = useState<string | null>(null);
   const [toggleError, setToggleError] = useState<string | null>(null);
   const [releaseError, setReleaseError] = useState<string | null>(null);
-  const { remaining: cooldownMs, restart: restartCooldown } = useCooldownTimer(freePackCooldownMs);
 
   const activeHeroes = heroes.filter((h) => h.active);
   const inactiveHeroes = heroes.filter((h) => !h.active);
 
-  const ripPack = useCallback(async () => {
-    setRipLoading(true);
-    setRipError(null);
-    try {
-      const res = await fetch("/api/game/heroes/pack", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ type: "free" }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setRipError(data.error ?? "Pack rip failed");
-        return;
-      }
-      restartCooldown(PACK_FREE_COOLDOWN_HOURS * 60 * 60 * 1000);
-
-      const heroWithTpl: HeroRecord = { ...data.hero, template: data.template };
-      setHeroes((prev) => {
-        const idx = prev.findIndex((h) => h.id === data.hero.id);
-        if (idx >= 0) {
-          const next = [...prev];
-          next[idx] = heroWithTpl;
-          return next;
-        }
-        return [...prev, heroWithTpl];
-      });
-      setRipResult(data as PackResult);
-    } catch {
-      setRipError("Connection error. Try again.");
-    } finally {
-      setRipLoading(false);
-    }
-  }, [restartCooldown]);
+  const addPicked = useCallback((picked: HeroRecord) => {
+    setHeroes((prev) => (prev.some((h) => h.id === picked.id) ? prev.map((h) => (h.id === picked.id ? picked : h)) : [...prev, picked]));
+  }, []);
 
   const toggleActive = useCallback(async (heroId: string, active: boolean) => {
     setToggling(heroId);
@@ -321,51 +187,16 @@ export default function HeroesClient({
     }
   }, []);
 
-  const freeOnCooldown = cooldownMs > 0;
-
   return (
     <div className="space-y-6">
-      {/* ── Pack Depot ─────────────────────────────────────────────── */}
-      <section aria-labelledby="pack-depot-title" className="space-y-3">
-        <SectionHeader id="pack-depot-title" level={2} eyebrow="Recruitment" title="Pack Depot" />
-        {/* Free Pack */}
-        <Panel variant="accent" glow className="flex flex-col gap-3">
-          <div>
-            <h3 className="text-sm font-semibold text-ink">Daily Free Pack</h3>
-            <p className="mt-0.5 text-[12px] text-ink-faint">1 free pack every {PACK_FREE_COOLDOWN_HOURS}h</p>
-          </div>
-          {freeOnCooldown ? (
-            <p className="font-mono text-[12px] text-warning">Ready in {formatMs(cooldownMs)}</p>
-          ) : (
-            <p className="text-[12px] text-success">Ready!</p>
-          )}
-          <ActionButton
-            variant="primary"
-            onClick={ripPack}
-            disabled={freeOnCooldown || ripLoading || heroes.length >= 15}
-            loading={ripLoading}
-            loadingLabel="Opening…"
-          >
-            Rip Free Pack
-          </ActionButton>
-        </Panel>
-
-        {/* Odds table */}
-        <Panel variant="inset" padding="sm">
-          <dl className="grid grid-cols-4 gap-2 text-center text-[12px]">
-            {(["common", "rare", "epic", "legendary"] as const).map((r) => (
-              <div key={r} className={`rarity-${r}`}>
-                <dt className="font-semibold rarity-text">{RARITY_DISPLAY[r].label}</dt>
-                <dd className="tabular-nums text-ink-muted">{RARITY_ODDS[r]}</dd>
-              </div>
-            ))}
-          </dl>
-        </Panel>
-
-        {ripError && (
-          <p role="alert" className="text-[12px] text-danger">{ripError}</p>
-        )}
-      </section>
+      <TodaysMechas
+        key={offer.day}
+        offer={offer}
+        pickedToday={pickedToday}
+        msUntilNextOffer={msUntilNextOffer}
+        ownedSlugs={heroes.map((h) => h.heroSlug)}
+        onPicked={addPicked}
+      />
 
       {/* ── Active Battle Corps ─────────────────────────────────────── */}
       <section aria-labelledby="active-corps-title" className="space-y-3">
@@ -434,13 +265,8 @@ export default function HeroesClient({
 
       {heroes.length === 0 && (
         <p className="py-8 text-center text-sm text-ink-muted">
-          No mechas yet. Rip your first pack to recruit support!
+          No mechas yet. Pick your first one above.
         </p>
-      )}
-
-      {/* Pack reveal modal */}
-      {ripResult && (
-        <PackReveal result={ripResult} onDismiss={() => setRipResult(null)} />
       )}
     </div>
   );

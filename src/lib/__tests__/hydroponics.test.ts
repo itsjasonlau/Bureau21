@@ -1,12 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CROPS, PROPERTIES, RP_BONUS_LEGENDARY, RP_BONUS_PREMIUM, RP_PER_HARVEST } from "@/lib/hydroponics/config";
-import { createInitialState, harvestPlot, inventoryKey, processOfflineProgress } from "@/lib/hydroponics/engine";
+import { createInitialState, harvestPlot, inventoryKey, processOfflineProgress, staffOnShift } from "@/lib/hydroponics/engine";
+import { applyHydroponicsAction } from "@/lib/hydroponics/server-actions";
 import { MAX_INVENTORY_PER_KEY, MAX_RESEARCH_POINTS, maxPlotYield, sanitizeState } from "@/lib/hydroponics/server-sanitize";
 import type { HydroponicsGameState, PlotState, StaffMember } from "@/lib/hydroponics/types";
 
 const NOW = new Date("2026-06-01T00:00:00Z").getTime();
 const HOUR = 60 * 60 * 1000;
 const MARIJUANA = CROPS.find((c) => c.id === "marijuana")!;
+
+/** A roll that lands just past the common tier once a skill 10 botanist helps, and inside it otherwise. */
+const BOTANIST_ONLY_ROLL = 0.45;
 
 beforeEach(() => {
   vi.useFakeTimers({ now: NOW });
@@ -135,17 +139,41 @@ describe("processOfflineProgress", () => {
     expect(result.report.wagesDeducted).toBe(240);
   });
 
-  it("never charges more than the pilot can pay: fires highest earners first", () => {
+  it("never charges more than the pilot can pay: unpaid staff rest and stay", () => {
     const crew = [
       staff({ id: "a", name: "Cheap", wagePerHour: 5 }),
       staff({ id: "b", name: "Pricey", wagePerHour: 20, role: "botanist" }),
     ];
     const state = stateWith([], { lastOnline: NOW - 2 * HOUR, staff: crew });
     const result = processOfflineProgress(state, 15, NOW);
-    expect(result.report.firedStaff).toEqual(["Pricey"]);
+    expect(result.report.restingStaff).toEqual(["Pricey"]);
     expect(result.report.wagesDeducted).toBe(10);
-    expect(-result.creditsDelta).toBeLessThanOrEqual(15);
-    expect(result.state.staff.map((s) => s.id)).toEqual(["a"]);
+    expect(result.creditsDelta).toBe(-10);
+    expect(result.state.staff).toEqual(crew);
+  });
+
+  it("gives no work for no pay: an unpaid gardener does not replant", () => {
+    const state = stateWith([grownPlot()], { lastOnline: NOW - 2 * HOUR, staff: [staff({})] });
+    const { state: next, report } = processOfflineProgress(state, 0, NOW);
+    expect(report).toMatchObject({ autoHarvests: 1, autoReplants: 0, wagesDeducted: 0, restingStaff: ["Ana"] });
+    expect(next.staff).toHaveLength(1);
+  });
+
+  it("gives no quality bonus from an unpaid botanist when a paid gardener replants", () => {
+    const crew = [staff({}), staff({ id: "b", name: "Bo", role: "botanist", skillLevel: 10, wagePerHour: 20 })];
+    const state = stateWith([grownPlot()], { lastOnline: NOW - 2 * HOUR, staff: crew });
+    const roll = vi.spyOn(Math, "random").mockReturnValue(BOTANIST_ONLY_ROLL);
+    const tier = (credits: number) => processOfflineProgress(state, credits, NOW).state.properties[0].plots[0].qualityTier;
+    expect([tier(10), tier(1_000)]).toEqual([1, 2]);
+    roll.mockRestore();
+  });
+
+  it("starts staff again by themselves, with no debt from a long unpaid absence", () => {
+    const away = stateWith([], { lastOnline: NOW - 1_000 * HOUR, staff: [staff({ wagePerHour: 10 })] });
+    const broke = processOfflineProgress(away, 0, NOW);
+    expect(broke.creditsDelta).toBe(0);
+    const later = processOfflineProgress(broke.state, 1_000, NOW + 2 * HOUR);
+    expect(later.report).toMatchObject({ wagesDeducted: 20, restingStaff: [] });
   });
 
   it("drops expired events and advances all clocks to now", () => {
@@ -154,6 +182,27 @@ describe("processOfflineProgress", () => {
     const { state: next } = processOfflineProgress(state, 0, NOW);
     expect(next.activeEvents).toEqual([]);
     expect(next).toMatchObject({ lastOnline: NOW, lastSave: NOW, lastWageDeduction: NOW });
+  });
+});
+
+describe("staff while the pilot is playing", () => {
+  const crew = [staff({ id: "b", name: "Bo", role: "botanist", skillLevel: 10, wagePerHour: 20 })];
+
+  it("are working only when the balance covers an hour of wages", () => {
+    expect(staffOnShift(crew, 19, 0)).toEqual([]);
+    expect(staffOnShift(crew, 20, 0)).toEqual(crew);
+  });
+
+  it("add their bonus to planting only while working, and are never lost", () => {
+    const empty = grownPlot({ cropId: null, plantedAt: null, qualityTier: null });
+    const state = stateWith([empty], { staff: [{ ...crew[0], wagePerHour: 2_000 }] });
+    const roll = vi.spyOn(Math, "random").mockReturnValue(BOTANIST_ONLY_ROLL);
+    const plant = (credits: number) => applyHydroponicsAction(state, credits, { action: "plant", plotId: empty.id, cropId: "marijuana" }, NOW);
+    const [poor, paid] = [plant(1_999), plant(2_000)];
+    roll.mockRestore();
+    if (!poor.ok || !paid.ok) throw new Error("planting failed");
+    expect([poor, paid].map((r) => r.state.properties[0].plots[0].qualityTier)).toEqual([1, 2]);
+    expect(poor.state.staff).toEqual(state.staff);
   });
 });
 

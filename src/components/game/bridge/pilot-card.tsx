@@ -1,27 +1,22 @@
 import Link from "next/link";
-import { StarterCharacterPortrait } from "@/components/game/starter-character-portrait";
+import { PilotFigure, pilotColour } from "@/components/game/pilot/pilot-art";
+import styles from "@/components/game/pilot/pilot.module.css";
+import { cx } from "@/components/ui/cx";
 import { getStarterCharacter } from "@/lib/starter-characters";
 
 /** Who you are, and the way to your character sheet. */
 export function PilotCard({ callsign, characterSlug, level }: { callsign: string; characterSlug: string; level: number }) {
   return (
-    <Link
-      href="/house"
-      className="ui-panel group flex items-center gap-4 p-3 transition-colors hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-    >
-      <span
-        aria-hidden="true"
-        className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-control border border-edge bg-surface-sunken p-1"
-      >
-        <StarterCharacterPortrait slug={characterSlug} size="sm" />
-      </span>
-      <span className="min-w-0">
-        <span className="block truncate text-base font-semibold text-ink">{callsign}</span>
-        <span className="block truncate text-[13px] text-ink-muted">
+    <Link href="/house" className={styles.card} style={pilotColour(characterSlug)}>
+      <span aria-hidden="true" className={cx(styles.ground, styles.cardGround)} />
+      <span className={styles.cardText}>
+        <span className="block text-lg font-semibold leading-tight [overflow-wrap:anywhere]">{callsign}</span>
+        <span className="mt-1 block text-[13px] text-[#c3d1d2]">
           Level {level} {getStarterCharacter(characterSlug).title}
         </span>
-        <span className="mt-1 block text-[13px] font-semibold text-accent underline underline-offset-4">Character sheet</span>
+        <span className="mt-3 block text-[13px] font-semibold underline underline-offset-4">Character sheet</span>
       </span>
+      <PilotFigure slug={characterSlug} sizes="130px" decorative />
     </Link>
   );
 }

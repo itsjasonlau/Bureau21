@@ -13,7 +13,7 @@ import {
 } from "./config";
 import { cropDisplayName } from "./display";
 import {
-  buyProperty, canUnlockTech, generateStaffName, getEquipmentCost, getHireCost,
+  buyProperty, canUnlockTech, generateStaffName, getEquipmentCost, getHireCost, staffOnShift,
   getInventoryCap, getMaxStaff, getSellPrice, getTechEffect, harvestPlot,
   inventoryKey, inventoryTotal, plantCrop, uid,
 } from "./engine";
@@ -286,6 +286,17 @@ function upgradeEquipment(
   return done(withLog(next, now, "🔧", `Upgraded equipment on ${propertyDef.name}`, "purchase"), -cost);
 }
 
+/** Runs a planting action with only the staff the pilot can pay, then puts the full crew back. */
+function withPaidStaff(
+  state: HydroponicsGameState,
+  credits: number,
+  run: (state: HydroponicsGameState) => ActionResult,
+): ActionResult {
+  const paid = staffOnShift(state.staff, credits, getTechEffect(state.techUnlocked, "wageDiscount"));
+  const result = run({ ...state, staff: paid });
+  return result.ok ? { ...result, state: { ...result.state, staff: state.staff } } : result;
+}
+
 /**
  * Applies one validated action to a sanitized state. Pure apart from the
  * engine's own randomness (quality rolls, staff names). `credits` is the
@@ -299,10 +310,12 @@ export function applyHydroponicsAction(
   now: number = Date.now(),
 ): ActionResult {
   switch (action.action) {
-    case "plant": return plant(state, credits, action.plotId, action.cropId, now);
+    case "plant":
+      return withPaidStaff(state, credits, (paid) => plant(paid, credits, action.plotId, action.cropId, now));
     case "harvest": return harvest(state, action.plotId, now);
     case "harvestAll": return harvestAll(state, action.propertyId, now, action.plotIds);
-    case "replantAll": return replantAll(state, credits, action.propertyId, now, action.plotIds, action.cropId);
+    case "replantAll":
+      return withPaidStaff(state, credits, (paid) => replantAll(paid, credits, action.propertyId, now, action.plotIds, action.cropId));
     case "sell": return sell(state, action.cropId, action.tier, action.amount, now);
     case "buyProperty": return purchaseProperty(state, credits, action.propertyId);
     case "hireStaff": return hireStaff(state, credits, action.role, action.skillLevel, now);

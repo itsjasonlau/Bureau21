@@ -9,7 +9,8 @@ export type StarterCharacter = {
   name: string;
   title: string;
   summary: string;
-  image: string;
+  /** What the pictures show, for alt text. Looks only, never abilities. */
+  look: string;
   glow: string;
   /** Only for a rule the code really applies to this character. The others differ in looks alone. */
   difference?: CharacterDifference;
@@ -23,7 +24,7 @@ export const starterCharacters: StarterCharacter[] = [
     name: "Unit 754",
     title: "Faultborn OOPZ Labs",
     summary: "Obsidian shell threaded with molten fractures and a live reactor core.",
-    image: "/characters/Bureau21BaseRed.webp",
+    look: "a red, cracked head with two short horns, a red collar and a grey work suit, hands relaxed",
     glow: "#ff4937",
   },
   {
@@ -31,7 +32,7 @@ export const starterCharacters: StarterCharacter[] = [
     name: "Unit 872",
     title: "Lower Deck Trickster",
     summary: "Neon poison circuits and corrosive humor from the worst decks in the station.",
-    image: "/characters/Bureau21BaseGreen.webp",
+    look: "a green head with pointed ears and goggles pushed up, a yellow collar and a green work suit, one hand raised in a wave",
     glow: "#39ff14",
   },
   {
@@ -39,7 +40,7 @@ export const starterCharacters: StarterCharacter[] = [
     name: "Unit 617",
     title: "Silent Navigator",
     summary: "Polished onyx chassis laced with cyan signal lines and deep-space optics.",
-    image: "/characters/Bureau21BaseOnyx.webp",
+    look: "a black head with glowing cyan lines and a ring over one eye, a white collar and a long blue coat",
     glow: "#00e5ff",
   },
   {
@@ -47,7 +48,7 @@ export const starterCharacters: StarterCharacter[] = [
     name: "Unit 374",
     title: "Refinery Pilgrim",
     summary: "Brass-plated drifter threaded with refinery heat and old station signal marks.",
-    image: "/characters/Bureau21BaseOrange.webp",
+    look: "a brown stone head under a flat brass hat, an orange poncho and a watering can in one hand",
     glow: "#ff9d4d",
   },
   {
@@ -55,7 +56,7 @@ export const starterCharacters: StarterCharacter[] = [
     name: "Unit 481",
     title: "Recovery Unit",
     summary: "Midnight medical chassis with violet repair seams and surgical patience.",
-    image: "/characters/Bureau21BasePurple.webp",
+    look: "a purple, stitched head with a tall crest, a white collar and a purple work suit with a shoulder strap",
     glow: "#b07dff",
   },
   {
@@ -63,7 +64,7 @@ export const starterCharacters: StarterCharacter[] = [
     name: "Unit 841",
     title: "Cryo Archivist",
     summary: "Marble-white frame with faint cryo filaments and archival precision.",
-    image: "/characters/Bureau21BaseWhite.webp",
+    look: "a white head with a crown of ice spikes, pale blue work clothes and a green pod held up in one hand",
     glow: "#b0e0ff",
   },
   {
@@ -71,7 +72,7 @@ export const starterCharacters: StarterCharacter[] = [
     name: "Unit 627",
     title: "Signal Choir",
     summary: "Cathedral-grade comms construct laced with gold static and halo interference.",
-    image: "/characters/Bureau21BaseYellow.webp",
+    look: "a gold head with a ring behind it, a yellow collar and a blue work suit, one fist raised",
     glow: "#ffd866",
     difference: {
       label: "Slower Confidence bonus",
@@ -99,4 +100,16 @@ export function getStarterCharacter(slug?: string | null): StarterCharacter {
   if (!slug) return starterCharacters[0];
   const resolved = LEGACY_SLUG_MAP[slug] ?? slug;
   return starterCharacters.find((c) => c.slug === resolved) ?? starterCharacters[0];
+}
+
+const PILOT_ART = "/game/world/pilots";
+
+/** Head and shoulders, 512 x 512, transparent, cut straight at the bottom edge. */
+export function pilotPortraitSrc(character: StarterCharacter): string {
+  return `${PILOT_ART}/${character.slug}-portrait.webp`;
+}
+
+/** Standing, 800 x 1200, transparent. */
+export function pilotFigureSrc(character: StarterCharacter): string {
+  return `${PILOT_ART}/${character.slug}-full.webp`;
 }

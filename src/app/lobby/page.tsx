@@ -26,7 +26,7 @@ async function recentChat(userId: string) {
     where: visibleAuthors(blocked),
     orderBy: { createdAt: "desc" },
     take: CHAT_LINES,
-    select: { id: true, body: true, author: { select: { id: true, name: true } } },
+    select: { id: true, body: true, author: { select: { id: true, name: true, pilotState: { select: { characterSlug: true } } } } },
   });
   return [...newestFirst].reverse();
 }
@@ -77,6 +77,8 @@ export default async function BridgePage() {
     loadBridgeFleet({ userId, pilotId: pilot.id }, now),
   ]);
 
+  const pilotCard = <PilotCard callsign={pilot.callsign} characterSlug={pilot.characterSlug} level={pilot.level} />;
+
   return (
     <>
       <TopBar session={session} pilot={pilot} />
@@ -89,14 +91,17 @@ export default async function BridgePage() {
             fleet={fleet}
             startMs={now.getTime()}
             header={
-              <div className="flex items-baseline justify-between gap-4">
-                <h1 className="font-display pt-1 text-2xl uppercase tracking-[0.04em] text-ink sm:text-3xl">{lobbyLink.label}</h1>
-                <StationClock />
-              </div>
+              <>
+                <div className="flex items-baseline justify-between gap-4">
+                  <h1 className="font-display pt-1 text-2xl uppercase tracking-[0.04em] text-ink sm:text-3xl">{lobbyLink.label}</h1>
+                  <StationClock />
+                </div>
+                <div className="lg:hidden">{pilotCard}</div>
+              </>
             }
             rail={
               <>
-                <PilotCard callsign={pilot.callsign} characterSlug={pilot.characterSlug} level={pilot.level} />
+                <div className="max-lg:hidden">{pilotCard}</div>
                 <Places accountAgeDays={getAccountAgeDays(pilot.createdAt, now)} isAdmin={session.user.role === "admin"} />
                 <TownHall lines={chat} />
                 <Leaderboard compact />

@@ -25,6 +25,8 @@ import type {
    HELPERS
    ═══════════════════════════════════════════════════════════════════ */
 
+const MS_PER_HOUR = 60 * 60 * 1000;
+
 let _rngSeed = Date.now();
 /** Seeded pseudo-random for deterministic offline calculations */
 function seededRandom(): number {
@@ -275,41 +277,39 @@ export function calcWagePerHour(staff: StaffMember, wageDiscount: number): numbe
   return Math.round(staff.wagePerHour * (1 - wageDiscount));
 }
 
-/** Deduct wages for elapsed hours, return total deducted and any staff who quit */
+/**
+ * Wages for the elapsed hours. Staff the pilot cannot pay for all of them rest:
+ * they are not charged for, do no work and keep their job.
+ */
 export function processWages(
   staff: StaffMember[],
   elapsedMs: number,
   credits: number,
   wageDiscount: number,
-): { totalWages: number; remainingStaff: StaffMember[]; firedNames: string[] } {
-  const hours = elapsedMs / (60 * 60 * 1000);
-  let totalWages = 0;
-  for (const s of staff) {
-    totalWages += Math.round(calcWagePerHour(s, wageDiscount) * hours);
-  }
+): { totalWages: number; workingStaff: StaffMember[]; restingStaff: StaffMember[] } {
+  const costOf = (s: StaffMember) => Math.round(calcWagePerHour(s, wageDiscount) * (elapsedMs / MS_PER_HOUR));
+  const totalWages = staff.reduce((sum, s) => sum + costOf(s), 0);
+  if (totalWages <= credits) return { totalWages, workingStaff: staff, restingStaff: [] };
 
-  if (totalWages <= credits) {
-    return { totalWages, remainingStaff: staff, firedNames: [] };
-  }
-
-  // Can't afford all — fire highest wage first until affordable
-  const sorted = [...staff].sort((a, b) => b.wagePerHour - a.wagePerHour);
-  const remaining: StaffMember[] = [];
-  const fired: string[] = [];
+  // Cannot pay everyone: the highest wage that does not fit rests first.
+  const workingStaff: StaffMember[] = [];
+  const restingStaff: StaffMember[] = [];
   let budget = credits;
-
-  for (const s of sorted) {
-    const cost = Math.round(calcWagePerHour(s, wageDiscount) * hours);
+  for (const s of [...staff].sort((a, b) => b.wagePerHour - a.wagePerHour)) {
+    const cost = costOf(s);
     if (cost <= budget) {
-      remaining.push(s);
+      workingStaff.push(s);
       budget -= cost;
     } else {
-      fired.push(s.name);
+      restingStaff.push(s);
     }
   }
+  return { totalWages: credits - budget, workingStaff, restingStaff };
+}
 
-  totalWages = credits - budget;
-  return { totalWages, remainingStaff: remaining, firedNames: fired };
+/** Staff at work while the pilot plays: those whose next hour the balance covers. */
+export function staffOnShift(staff: StaffMember[], credits: number, wageDiscount: number): StaffMember[] {
+  return processWages(staff, MS_PER_HOUR, credits, wageDiscount).workingStaff;
 }
 
 /* ═══════════════════════════════════════════════════════════════════
@@ -545,7 +545,8 @@ export interface OfflineReport {
   autoHarvests: number;
   autoReplants: number;
   wagesDeducted: number;
-  firedStaff: string[];
+  /** Names of staff who could not be paid, so they did no work and were not charged for. */
+  restingStaff: string[];
   eventsOccurred: string[];
   rpEarned: number;
   cropsSummary: Record<string, number>; // cropId -> total harvested
@@ -567,7 +568,7 @@ export function processOfflineProgress(
   const offlineCapMs = (BASE_OFFLINE_CAP_HOURS + getTechEffect(state.techUnlocked, "offlineCapBonus")) * 60 * 60 * 1000;
   const elapsed = Math.min(now - state.lastOnline, offlineCapMs);
   if (elapsed < 60_000) {
-    return { state: { ...state, lastOnline: now }, report: { elapsedHours: 0, autoHarvests: 0, autoReplants: 0, wagesDeducted: 0, firedStaff: [], eventsOccurred: [], rpEarned: 0, cropsSummary: {}, creditsDelta: 0 }, creditsDelta: 0 };
+    return { state: { ...state, lastOnline: now }, report: { elapsedHours: 0, autoHarvests: 0, autoReplants: 0, wagesDeducted: 0, restingStaff: [], eventsOccurred: [], rpEarned: 0, cropsSummary: {}, creditsDelta: 0 }, creditsDelta: 0 };
   }
 
   const s = structuredClone(state);
@@ -576,7 +577,7 @@ export function processOfflineProgress(
     autoHarvests: 0,
     autoReplants: 0,
     wagesDeducted: 0,
-    firedStaff: [],
+    restingStaff: [],
     eventsOccurred: [],
     rpEarned: 0,
     cropsSummary: {},
@@ -591,15 +592,14 @@ export function processOfflineProgress(
 
   // 2. Process wages
   const wageDiscount = getTechEffect(s.techUnlocked, "wageDiscount");
-  const { totalWages, remainingStaff, firedNames } = processWages(s.staff, elapsed, credits, wageDiscount);
+  const { totalWages, workingStaff, restingStaff } = processWages(s.staff, elapsed, credits, wageDiscount);
   report.wagesDeducted = totalWages;
-  report.firedStaff = firedNames;
+  report.restingStaff = restingStaff.map((member) => member.name);
   report.creditsDelta -= totalWages;
-  s.staff = remainingStaff;
 
   // 3. Auto-harvest completed plots, auto-replant if gardener present
   for (const prop of s.properties) {
-    const hasGardener = s.staff.some((st) => st.role === "gardener" && st.assignedPropertyId === prop.id);
+    const hasGardener = workingStaff.some((st) => st.role === "gardener" && st.assignedPropertyId === prop.id);
 
     for (let i = 0; i < prop.plots.length; i++) {
       const plot = prop.plots[i];
@@ -624,7 +624,7 @@ export function processOfflineProgress(
 
           // Auto-replant if gardener assigned (uses same crop, free seed cost offline)
           if (hasGardener && result.cropId) {
-            const replanted = plantCrop(prop.plots[i], result.cropId, s, completionTime + 1000);
+            const replanted = plantCrop(prop.plots[i], result.cropId, { ...s, staff: workingStaff }, completionTime + 1000);
             prop.plots[i] = replanted.plot;
             report.autoReplants++;
           }

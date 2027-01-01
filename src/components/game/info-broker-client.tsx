@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { PilotAvatar } from "@/components/game/pilot/pilot-art";
 import { formatStat } from "@/components/format";
 
 interface Props { credits: number; }
@@ -79,8 +80,13 @@ export function InfoBrokerClient({ credits: initCredits }: Props) {
 
       {intel && (
         <div className="rounded-md border border-slate-800 bg-[#0a0d11] p-4">
-          <p className="text-[13px] font-bold text-cyan-300">{intel.callsign} — Level {intel.level}</p>
-          <p className="text-[10px] text-slate-500">Sector: {intel.sector} {intel.syndicate ? `· [${intel.syndicate.tag}] ${intel.syndicate.name}` : ""}</p>
+          <div className="flex items-center gap-3">
+            <PilotAvatar slug={intel.characterSlug} size={88} />
+            <div className="min-w-0">
+              <p className="text-[15px] font-bold text-cyan-300 [overflow-wrap:anywhere]">{intel.callsign}, Level {intel.level}</p>
+              <p className="text-[10px] text-slate-500">Sector: {intel.sector} {intel.syndicate ? `· [${intel.syndicate.tag}] ${intel.syndicate.name}` : ""}</p>
+            </div>
+          </div>
 
           <div className="mt-3 grid grid-cols-2 gap-x-8 gap-y-1 text-[11px] sm:grid-cols-3">
             <div><span className="text-slate-500">Strength: </span><span className="text-slate-200">{formatStat(intel.strength)}</span></div>

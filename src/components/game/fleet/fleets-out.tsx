@@ -3,7 +3,7 @@
 import { mainShip } from "@/components/game/fleet/chart-fleets";
 import { FormError } from "@/components/game/fleet/fleet-dialog";
 import { CountdownBlock, useServerNow } from "@/components/game/fleet/server-clock";
-import { ShipMark } from "@/components/game/fleet/ship-mark";
+import { ShipBadge } from "@/components/game/fleet/art";
 import { useFleetAction, type FleetLink } from "@/components/game/fleet/use-fleet";
 import { ActionButton } from "@/components/ui/action-button";
 import { toast } from "@/components/ui/toaster";
@@ -23,13 +23,18 @@ const TIMING: Record<FleetStatus, [caption: string, doneCaption: string]> = {
   garrison: ["", ""],
 };
 
+const WAITING: Record<NonNullable<FleetView["waitedFor"]>, string> = {
+  pirates: "Pirates attacked first, so your fleet waits for the next battle. You can call it home.",
+  fleet: "Another fleet fought first, so yours waits for the next battle. You can call it home.",
+};
+
 function FleetTiming({ fleet }: { fleet: FleetView }) {
   const nowMs = useServerNow();
   const due = fleet.status === "returning" ? fleet.returnsAt : fleet.status === "sieging" ? fleet.battleAt : fleet.arrivesAt;
   const [caption, doneCaption] = TIMING[fleet.status];
   if (!due) return null;
   return (
-    <p className="text-[12px] text-ink-muted sm:text-right">
+    <p className="text-[12px] text-ink-muted">
       <CountdownBlock to={due} caption={caption} doneCaption={doneCaption} className="text-lg text-ink" />
       {fleet.status === "travelling" && fleet.battleAt && fleet.battleAt !== fleet.arrivesAt ? (
         <span className="block">Battle {formatMoment(Date.parse(fleet.battleAt), nowMs)}</span>
@@ -44,10 +49,10 @@ function FleetRow({ fleet, place, send }: { fleet: FleetView; place: string; sen
   const recall = () => run("recall", { fleetId: fleet.id }, () => toast("Fleet called back", "info"));
 
   return (
-    <li className="py-3 first:pt-0 last:pb-0">
-      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-        <div className="flex min-w-0 flex-1 basis-56 items-start gap-3">
-          <ShipMark ship={mainShip(fleet)} className={`h-8 w-8 shrink-0 ${fleet.status === "returning" ? "text-ink-muted" : "text-accent"}`} />
+    <li className="py-3">
+      <div className="space-y-2">
+        <div className="flex items-start gap-3">
+          <ShipBadge ship={mainShip(fleet)} className="h-11 w-11" />
           <div className="min-w-0">
             <p className="text-sm font-semibold text-ink">{headline(fleet, place)}</p>
             <p className="text-[13px] text-ink-muted">
@@ -55,7 +60,10 @@ function FleetRow({ fleet, place, send }: { fleet: FleetView; place: string; sen
             </p>
           </div>
         </div>
-        <div className="flex items-center gap-4">
+        {fleet.waitedFor && fleet.canRecall ? (
+          <p className="pl-14 text-[13px] leading-relaxed text-ink-muted">{WAITING[fleet.waitedFor]}</p>
+        ) : null}
+        <div className="flex items-center justify-between gap-4 pl-14">
           <FleetTiming fleet={fleet} />
           {fleet.canRecall ? (
             <ActionButton size="sm" loading={busy} onClick={() => void recall()} aria-label={`Call back the fleet for ${place}`}>
@@ -74,8 +82,8 @@ export function FleetsOut({ state, send }: { state: FleetState; send: FleetLink[
   const moving = state.fleets.filter((fleet) => fleet.status !== "garrison");
   const nameOf = (key: string) => state.holdings.find((holding) => holding.key === key)?.name ?? "unknown land";
   return (
-    <section aria-labelledby="fleets-title" className="ui-panel p-4 sm:p-5">
-      <h2 id="fleets-title" className="mb-3 font-display text-sm uppercase tracking-[0.06em]">
+    <section aria-labelledby="fleets-title" className="px-1 pt-1">
+      <h2 id="fleets-title" className="mb-2 border-b border-edge pb-2 font-display text-sm uppercase tracking-[0.06em]">
         Fleets out
       </h2>
       {moving.length === 0 ? (
