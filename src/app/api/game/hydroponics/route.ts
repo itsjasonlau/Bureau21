@@ -107,7 +107,7 @@ async function applyOfflineProgress(tx: Tx, pilotId: string, stored: Hydroponics
       return { state, report: { ...report, wagesDeducted: wages, creditsDelta: -wages } };
     }
   }
-  // Could not pin the balance down: treat the pilot as broke (unpaid staff quit, nothing is charged).
+  // Could not pin the balance down: treat the pilot as broke (staff rest, nothing is charged).
   const { state, report } = processOfflineProgress(stored, 0, now);
   return { state, report: { ...report, wagesDeducted: 0, creditsDelta: 0 } };
 }

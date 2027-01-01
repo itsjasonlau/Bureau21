@@ -4,6 +4,7 @@ import { useState, useEffect, useMemo } from "react";
 import { formatStat } from "@/components/format";
 import { GYM_TRAINING } from "@/lib/balance";
 import { GAME_CONSTANTS } from "@/lib/constants";
+import { missedGymDays, nextGymStreak } from "@/lib/gym";
 import { formatGameShortDate } from "@/components/format";
 import { useNow } from "@/components/use-now";
 
@@ -161,7 +162,10 @@ export function GymConsole({ initial, serverNow }: Props) {
 
   const { energyBreakdown: eb } = state;
   const energyPct = eb.max > 0 ? Math.min(100, (state.gymEnergy / eb.max) * 100) : 0;
-  const streakBonus = 1 + state.gymStreak * GAME_CONSTANTS.GYM_STREAK_BONUS_PER_DAY;
+  const lastGymAt = state.lastGymAt ? new Date(state.lastGymAt) : null;
+  const missedDays = missedGymDays(lastGymAt, new Date(now));
+  const nextStreak = nextGymStreak(state.gymStreak, lastGymAt, new Date(now));
+  const streakBonus = 1 + nextStreak * GAME_CONSTANTS.GYM_STREAK_BONUS_PER_DAY;
 
   const gains = useMemo(
     () => aggregateLogs(state.gymLogs, gainView === "week" ? 7 : 30, now),
@@ -264,7 +268,7 @@ export function GymConsole({ initial, serverNow }: Props) {
                   <p className="text-sm font-bold text-accent font-mono">{formatHours(state.hoursUntilReset)}</p>
                 </>
               ) : (
-                <p className="text-[11px] text-success font-semibold">✓ Energy reset — Full tank!</p>
+                <p className="text-[11px] text-success font-semibold">✓ Energy is full again</p>
               )}
             </div>
           </div>
@@ -286,6 +290,13 @@ export function GymConsole({ initial, serverNow }: Props) {
               <span>0</span>
               <span>Max: 30d</span>
             </div>
+            {missedDays > 0 && state.gymStreak > 0 ? (
+              <p className="mt-2 text-[12px] text-ink-muted">
+                Welcome back. You were away for {missedDays} {missedDays === 1 ? "day" : "days"}, so your next session counts as streak {nextStreak}.
+              </p>
+            ) : (
+              <p className="mt-2 text-[12px] text-ink-muted">A day off lowers it by 1. It never resets.</p>
+            )}
             {state.gymStreak > 0 && (
               <p className="mt-2 text-[10px] text-success">
                 ×{streakBonus.toFixed(2)} training multiplier · +{eb.streakBonus} energy
@@ -483,8 +494,8 @@ export function GymConsole({ initial, serverNow }: Props) {
                 <p className="text-ink-muted font-semibold">{GAME_CONSTANTS.GYM_ENERGY_PER_ENDURANCE} energy per END</p>
               </div>
               <div className="ui-tile p-2">
-                <span className="text-ink-faint">Streak break</span>
-                <p className="text-ink-muted font-semibold">{'>'} 48h gap</p>
+                <span className="text-ink-faint">Missed a day?</span>
+                <p className="text-ink-muted font-semibold">Streak goes down by 1</p>
               </div>
             </div>
           </div>

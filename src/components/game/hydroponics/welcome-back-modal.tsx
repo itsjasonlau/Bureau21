@@ -6,7 +6,7 @@ interface Props {
     autoHarvests: number;
     autoReplants: number;
     wagesDeducted: number;
-    firedStaff: string[];
+    restingStaff: string[];
     eventsOccurred: string[];
     rpEarned: number;
     cropsSummary: Record<string, number>;
@@ -23,7 +23,7 @@ export function WelcomeBackModal({ report, onClose }: Props) {
           Welcome Back, Pilot
         </h2>
         <p className="mt-1 text-center text-[10px] text-slate-500">
-          You were away for {report.elapsedHours.toFixed(1)} hours.
+          Your farm kept running for {report.elapsedHours.toFixed(1)} hours while you were away.
         </p>
 
         <div className="mt-4 space-y-2">
@@ -42,8 +42,16 @@ export function WelcomeBackModal({ report, onClose }: Props) {
           {report.eventsOccurred.length > 0 && (
             <Row icon="⚡" label="Events occurred" value={`${report.eventsOccurred.length}`} color="text-amber-400" />
           )}
-          {report.firedStaff.length > 0 && (
-            <Row icon="👤" label="Staff auto-fired" value={report.firedStaff.join(", ")} color="text-red-400" />
+          {report.restingStaff.length > 0 && (
+            <div className="rounded border border-slate-800 bg-[#0a0d11] px-3 py-2 text-[12px] text-slate-300">
+              <p>
+                <span className="mr-1.5" aria-hidden="true">☕</span>
+                Took a rest: {report.restingStaff.join(", ")}
+              </p>
+              <p className="mt-1 text-slate-400">
+                There were not enough credits for their wages, so they stopped work. You owe nothing, and they start again when you can pay them.
+              </p>
+            </div>
           )}
         </div>
 
