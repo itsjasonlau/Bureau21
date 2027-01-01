@@ -468,12 +468,16 @@ model Fleet {
   arrivesAt  DateTime
   battleAt   DateTime?
   returnsAt  DateTime?
+  /// Defence hours this siege sat out. Above 0 the fleet may leave.
+  passedOver Int       @default(0)
 
   pilot  PilotState   @relation(fields: [pilotId], references: [id], onDelete: Cascade)
   stacks FleetStack[]
 
   @@index([pilotId, status])
   @@index([holdingKey, status])
+  @@index([status, arrivesAt])
+  @@index([status, battleAt])
 }
 
 model FleetStack {

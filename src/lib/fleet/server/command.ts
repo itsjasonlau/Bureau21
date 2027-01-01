@@ -3,7 +3,7 @@ import { EconomyError, type Db } from "@/lib/economy";
 import { ensureYard, fleetTx, lockHolding, lockYards } from "@/lib/fleet/server/db";
 import { holdingSpec } from "@/lib/fleet/server/holdings";
 import { LIMITS } from "@/lib/fleet/server/limits";
-import { hasUnsettled, settleFor, settleYard } from "@/lib/fleet/server/settle";
+import { hasUnsettled, settleForCommand, settleYard } from "@/lib/fleet/server/settle";
 
 export interface Commander {
   userId: string;
@@ -25,13 +25,13 @@ async function run<T>(
 ): Promise<T> {
   await ensureYard(who.pilotId);
   for (let attempt = 0; attempt < LIMITS.COMMAND_ATTEMPTS; attempt += 1) {
-    await settleFor(who.pilotId);
+    const aside = await settleForCommand(who.pilotId, holdingKey);
     try {
       return await fleetTx(async (tx) => {
         const holding = holdingKey ? await lockHolding(tx, holdingKey) : null;
         await lockYards(tx, [who.pilotId]);
         const now = new Date();
-        if (await hasUnsettled(tx, who.pilotId, holdingKey, now)) throw new UnsettledError();
+        if (await hasUnsettled(tx, { pilotId: who.pilotId, target: holdingKey, aside, now })) throw new UnsettledError();
         await settleYard(tx, who.pilotId, now);
         return act({ ...who, tx, now }, holding);
       });
@@ -47,12 +47,20 @@ export function yardCommand<T>(who: Commander, act: (context: CommandContext) =>
   return run(who, null, act);
 }
 
-/** Same, with the holding locked first. */
+/** Same, with the holding locked first. The key must come from a stored row or be checked. */
+export function storedHoldingCommand<T>(
+  who: Commander,
+  key: string,
+  act: (context: CommandContext, holding: Holding) => Promise<T>,
+): Promise<T> {
+  return run(who, key, (context, holding) => act(context, holding!));
+}
+
+/** Same, for a key the player sent. */
 export async function holdingCommand<T>(
   who: Commander,
   holdingKey: string,
   act: (context: CommandContext, holding: Holding) => Promise<T>,
 ): Promise<T> {
-  const { key } = holdingSpec(holdingKey);
-  return run(who, key, (context, holding) => act(context, holding!));
+  return storedHoldingCommand(who, holdingSpec(holdingKey).key, act);
 }

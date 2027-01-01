@@ -18,6 +18,7 @@ export interface FleetRow {
   arrivesAt: Date;
   battleAt: Date | null;
   returnsAt: Date | null;
+  passedOver: number;
   stacks: { shipKey: string; quantity: number }[];
 }
 
@@ -62,7 +63,16 @@ export function toHoldingView(
   };
 }
 
-export function toFleetView(row: FleetRow, besieged: ReadonlySet<string>): FleetView {
+interface RecallFacts { besieged: ReadonlySet<string>; now: Date }
+
+/** The same rules as the recall command. */
+function canRecall(row: FleetRow, { besieged, now }: RecallFacts): boolean {
+  if (row.status === "travelling") return row.arrivesAt > now;
+  if (row.status === "sieging") return row.passedOver > 0 && row.battleAt !== null && row.battleAt > now;
+  return row.status === "garrison" && !besieged.has(row.holdingKey);
+}
+
+export function toFleetView(row: FleetRow, facts: RecallFacts): FleetView {
   const ships = toCounts(row.stacks);
   const isOutbound = row.status === "travelling" || row.status === "sieging";
   return {
@@ -70,8 +80,18 @@ export function toFleetView(row: FleetRow, besieged: ReadonlySet<string>): Fleet
     holdingKey: row.holdingKey, ships, tons: tonsOf(ships), departedAt: row.departedAt.toISOString(),
     arrivesAt: isOutbound ? row.arrivesAt.toISOString() : null,
     battleAt: iso(row.battleAt), returnsAt: iso(row.returnsAt),
-    canRecall: row.status === "travelling" || (row.status === "garrison" && !besieged.has(row.holdingKey)),
+    canRecall: canRecall(row, facts),
   };
+}
+
+/** A broken defence hour must not hide the attack, so the arrival stands in for the battle. */
+function expectedBattle(fleet: IncomingRow, holding: HoldingRow): Date {
+  try {
+    return fleet.battleAt ?? battleTimeFor(holding, fleet.arrivesAt);
+  } catch (error) {
+    console.error("[fleet] no battle time for holding", { key: holding.key, error });
+    return fleet.arrivesAt;
+  }
 }
 
 /** What a defender may know: who, when and a rough size. Never the fleet id or the ships. */
@@ -80,7 +100,7 @@ export function toIncomingView(fleet: IncomingRow, holding: HoldingRow): Incomin
     holdingKey: fleet.holdingKey, attackerName: fleet.pilot.callsign,
     status: fleet.status === "sieging" ? "sieging" : "travelling",
     arrivesAt: fleet.arrivesAt.toISOString(),
-    battleAt: (fleet.battleAt ?? battleTimeFor(holding, fleet.arrivesAt)).toISOString(),
+    battleAt: expectedBattle(fleet, holding).toISOString(),
     size: sizeBand(tonsOf(toCounts(fleet.stacks))),
   };
 }

@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { economyErrorResponse } from "@/lib/economy";
 import type { Commander } from "@/lib/fleet/server/command";
-import { isLockTimeout, isMissingTable, isRetryable } from "@/lib/fleet/server/db";
+import { isBusy, isMissingTable } from "@/lib/fleet/server/db";
 import { LIMITS } from "@/lib/fleet/server/limits";
 import { openFleetState, readFleetState } from "@/lib/fleet/server/state";
 import { SHIP_KEYS, type BattleReportView, type FleetCommandResponse } from "@/lib/fleet/types";
@@ -25,7 +25,7 @@ export function fleetErrorResponse(error: unknown): Response {
   if (isMissingSchema(error) || isMissingTable(error)) {
     return NextResponse.json({ error: "The shipyard is not open yet. Check back soon." }, { status: 503 });
   }
-  if (isLockTimeout(error) || isRetryable(error)) {
+  if (isBusy(error)) {
     return NextResponse.json({ error: "Server busy. Try again." }, { status: 503 });
   }
   return economyErrorResponse(error);

@@ -1,6 +1,9 @@
 import type { Db } from "@/lib/economy";
+import { LAND } from "@/lib/fleet/config";
 import { RaceLostError } from "@/lib/fleet/server/db";
 import type { SiteFleet } from "@/lib/fleet/server/site";
+import { addToFleet } from "@/lib/fleet/server/store";
+import { addShips } from "@/lib/fleet/rules";
 
 const after = (at: Date, ms: number) => new Date(at.getTime() + Math.max(0, ms));
 
@@ -21,4 +24,27 @@ export function flyBack(tx: Db, fleet: SiteFleet, at: Date): Promise<void> {
 /** A fleet still on its way flies back the distance it has covered. */
 export function turnAround(tx: Db, fleet: Pick<SiteFleet, "id" | "status" | "departedAt">, now: Date): Promise<void> {
   return turnHome(tx, fleet, now, now.getTime() - fleet.departedAt.getTime());
+}
+
+/** Ships join their pilot's garrison, or fly back when it has no room. Returns the garrison as it is now. */
+export async function joinGarrison(
+  tx: Db,
+  garrison: SiteFleet | null,
+  fleet: SiteFleet,
+  at: Date,
+): Promise<SiteFleet | null> {
+  const tons = (garrison?.tons ?? 0) + fleet.tons;
+  if (tons > LAND.BATTLE_LIMIT_TONS) {
+    await flyBack(tx, fleet, at);
+    return garrison;
+  }
+  if (garrison) {
+    await addToFleet(tx, garrison.id, fleet.ships);
+    await tx.fleet.delete({ where: { id: fleet.id } });
+    return { ...garrison, tons, ships: addShips(garrison.ships, fleet.ships) };
+  }
+  const stationed = { status: "garrison", purpose: "garrison", battleAt: null };
+  const joined = await tx.fleet.updateMany({ where: { id: fleet.id, status: fleet.status }, data: stationed });
+  if (joined.count !== 1) throw new RaceLostError("fleet joining a garrison");
+  return { ...fleet, ...stationed };
 }

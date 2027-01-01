@@ -3,12 +3,11 @@ import type { Prisma } from "@prisma/client";
 import type { Db } from "@/lib/economy";
 import { resolveBattle, salvage } from "@/lib/fleet/battle";
 import { BATTLE, LAND, NO_SHIPS } from "@/lib/fleet/config";
-import { RaceLostError } from "@/lib/fleet/server/db";
 import { PIRATES, holdingSpec } from "@/lib/fleet/server/holdings";
-import { flyBack } from "@/lib/fleet/server/moves";
+import { flyBack, joinGarrison } from "@/lib/fleet/server/moves";
 import { besiegersOf, garrisonOf, type Site, type SiteFleet } from "@/lib/fleet/server/site";
 import { grantSalvage, recordShips, removeFromFleet } from "@/lib/fleet/server/store";
-import { isEmpty, nextDefenceSlot, pirateFleet, subtractShips } from "@/lib/fleet/rules";
+import { battleTimeFor, isEmpty, nextDefenceSlot, pirateFleet, subtractShips, tonsOf } from "@/lib/fleet/rules";
 import type { BattleOutcome, ShipCounts } from "@/lib/fleet/types";
 
 export const newSeed = (): string => randomBytes(32).toString("hex");
@@ -19,7 +18,7 @@ async function applyLosses(tx: Db, battleId: string, fleet: SiteFleet, lost: Shi
   if (!left) throw new Error(`Battle ${battleId} lost more ships than fleet ${fleet.id} had`);
   await removeFromFleet(tx, fleet.id, lost);
   await recordShips(tx, { pilotId: fleet.pilotId, kind: "loss", refId: battleId, ships: lost, sign: -1 });
-  if (!isEmpty(left)) return { ...fleet, ships: left };
+  if (!isEmpty(left)) return { ...fleet, ships: left, tons: tonsOf(left) };
   await tx.fleet.delete({ where: { id: fleet.id } });
   return null;
 }
@@ -49,20 +48,33 @@ async function recordBattle(
   });
 }
 
-async function capture(tx: Db, site: Site, fleet: SiteFleet, at: Date, wasDefended: boolean): Promise<void> {
-  const protectionMs = wasDefended ? LAND.PROTECTION_MS : LAND.PROTECTION_UNDEFENDED_MS;
-  await tx.holding.update({
+/** The fleets sat out a defence hour. Their arrival order stays, and from now on they may leave. */
+async function passOver(tx: Db, fleets: readonly SiteFleet[], battleAt: Date): Promise<void> {
+  if (fleets.length === 0) return;
+  await tx.fleet.updateMany({
+    where: { id: { in: fleets.map((fleet) => fleet.id) } }, data: { battleAt, passedOver: { increment: 1 } },
+  });
+}
+
+/** The fleet becomes the garrison. Other besiegers wait for the new protection to end. */
+async function capture(
+  tx: Db,
+  input: { site: Site; fleet: SiteFleet; others: readonly SiteFleet[]; at: Date; beatenTons: number },
+): Promise<void> {
+  const { site, fleet, others, at, beatenTons } = input;
+  const protectionMs = beatenTons >= LAND.MIN_ATTACK_TONS ? LAND.PROTECTION_MS : LAND.PROTECTION_UNDEFENDED_MS;
+  const holding = await tx.holding.update({
     where: { key: site.holding.key },
     data: {
       ownerId: fleet.pilotId, capturedAt: at, protectedUntil: new Date(at.getTime() + protectionMs), oreClaimedAt: at,
       defenceHour: LAND.DEFAULT_DEFENCE_HOUR, pendingDefenceHour: null, pendingDefenceHourAt: null,
     },
   });
-  const stationed = await tx.fleet.updateMany({
-    where: { id: fleet.id, status: fleet.status },
-    data: { status: "garrison", purpose: "garrison", battleAt: null },
-  });
-  if (stationed.count !== 1) throw new RaceLostError("garrison after capture");
+  let garrison = await joinGarrison(tx, null, fleet, at);
+  for (const own of others.filter((other) => other.pilotId === fleet.pilotId)) {
+    garrison = await joinGarrison(tx, garrison, own, at);
+  }
+  await passOver(tx, others.filter((other) => other.pilotId !== fleet.pilotId), battleTimeFor(holding, at));
 }
 
 /** One fight for the holding as of `at`, against its garrison or the pirates who hold it. */
@@ -85,12 +97,10 @@ export async function fightForHolding(tx: Db, site: Site, fleet: SiteFleet, at: 
   const others = besiegersOf(site).filter((other) => other.id !== fleet.id);
   if (landTaken) {
     if (guards) await flyBack(tx, guards, at);
-    for (const other of others) await flyBack(tx, other, at);
-    await capture(tx, site, survivors, at, !isEmpty(defender));
+    await capture(tx, { site, fleet: survivors, others, at, beatenTons: tonsOf(defender) });
     return;
   }
   if (survivors) await flyBack(tx, survivors, at);
-  const waiting = others.filter((other) => other.battleAt && other.battleAt <= at).map((other) => other.id);
-  if (waiting.length === 0) return;
-  await tx.fleet.updateMany({ where: { id: { in: waiting } }, data: { battleAt: nextDefenceSlot(site.holding, at) } });
+  const waiting = others.filter((other) => other.battleAt && other.battleAt <= at);
+  if (waiting.length > 0) await passOver(tx, waiting, nextDefenceSlot(site.holding, at));
 }

@@ -96,6 +96,7 @@ describe("fleet routes", () => {
     ["missing tables in raw SQL", known("P2010", { code: "42P01" }), 503, "not open yet"],
     ["a lock timeout", known("P2010", { code: "55P03" }), 503, "busy"],
     ["a deadlock that outlived its retries", known("P2034"), 503, "busy"],
+    ["a full connection pool", known("P2024"), 503, "busy"],
     ["a refusal", new EconomyError("No room.", 409), 409, "No room"],
   ])("answers %s in plain words", async (_name, error, status, text) => {
     mocks.openFleetState.mockRejectedValue(error);
@@ -104,6 +105,14 @@ describe("fleet routes", () => {
       expect(response.status).toBe(status);
       expect((await response.json()).error).toContain(text);
     }
+  });
+
+  it.each(["P2025", "P2003", "P2002"])("lets %s that outlived its retries surface as a logged 500", async (code) => {
+    mocks.openFleetState.mockRejectedValue(known(code));
+    mocks.smelt.mockRejectedValue(known(code));
+    // A route that throws is answered with a 500 and logged by src/instrumentation.ts.
+    await expect(GET()).rejects.toMatchObject({ code });
+    await expect(smelt(post({ ore: 1, requestKey }))).rejects.toMatchObject({ code });
   });
 
   it("limits how fast one pilot can send orders", async () => {

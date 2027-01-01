@@ -18,6 +18,7 @@ export interface SiteFleet {
   departedAt: Date;
   arrivesAt: Date;
   battleAt: Date | null;
+  passedOver: number;
   ships: ShipCounts;
   tons: number;
 }

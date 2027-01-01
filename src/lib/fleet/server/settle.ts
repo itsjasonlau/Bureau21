@@ -1,7 +1,7 @@
 import type { Prisma } from "@prisma/client";
-import { EconomyError, type Db } from "@/lib/economy";
+import type { Db } from "@/lib/economy";
 import { NO_SHIPS } from "@/lib/fleet/config";
-import { RaceLostError, fleetTx, isLockTimeout, isMissingTable, lockYards } from "@/lib/fleet/server/db";
+import { RaceLostError, fleetTx, isBusy, isMissingTable, tryLockYard } from "@/lib/fleet/server/db";
 import { LIMITS } from "@/lib/fleet/server/limits";
 import { settleHolding } from "@/lib/fleet/server/settle-holding";
 import { addToHangar, recordShips, toCounts } from "@/lib/fleet/server/store";
@@ -15,37 +15,71 @@ const dueAtHoldings = (now: Date): Prisma.FleetWhereInput => ({
   ],
 });
 
-const shouldStop = (error: unknown): boolean =>
-  error instanceof EconomyError || isMissingSchema(error) || isMissingTable(error) || isLockTimeout(error);
+const isMissing = (error: unknown): boolean => isMissingSchema(error) || isMissingTable(error);
 
-/** Settle due holdings within the request's budget. One broken holding does not stop the others. */
-async function settleDueHoldings(): Promise<void> {
+/** Holdings this server failed to settle, and when it may try them again. */
+const brokenUntil = new Map<string, number>();
+
+function brokenKeys(): string[] {
+  const now = Date.now();
+  for (const [key, until] of brokenUntil) if (until <= now) brokenUntil.delete(key);
+  return [...brokenUntil.keys()];
+}
+
+/** A busy holding is only skipped for now. A broken one is left alone for a while. */
+function setAside(key: string, error: unknown): void {
+  if (!isBusy(error)) brokenUntil.set(key, Date.now() + LIMITS.BROKEN_HOLDING_MS);
+  console.error("[fleet] could not settle holding", { key, error });
+}
+
+/** Holdings the pilot owns or has a fleet at. */
+async function touchedKeys(db: Db, pilotId: string): Promise<string[]> {
+  const owned = await db.holding.findMany({ where: { ownerId: pilotId }, select: { key: true } });
+  const fleets = await db.fleet.findMany({
+    where: { pilotId, status: { not: "returning" } }, distinct: ["holdingKey"], select: { holdingKey: true },
+  });
+  return [...new Set([...owned.map((holding) => holding.key), ...fleets.map((fleet) => fleet.holdingKey)])];
+}
+
+/**
+ * Settle due holdings within the request's budget, waiting only for the keys in
+ * `waitFor`, which go first. Returns the keys that were set aside.
+ */
+async function settleDueHoldings(waitFor: readonly string[], target: string | null): Promise<string[]> {
+  const broken = brokenKeys();
   const due = await prisma.fleet.findMany({
-    where: dueAtHoldings(new Date()),
+    where: { AND: [dueAtHoldings(new Date()), { holdingKey: { notIn: broken } }] },
     distinct: ["holdingKey"],
     orderBy: { arrivesAt: "asc" },
     select: { holdingKey: true },
   });
-  let queue = due.map((fleet) => fleet.holdingKey);
+  const keys = due.map((fleet) => fleet.holdingKey);
+  let queue = [...keys.filter((key) => waitFor.includes(key)), ...keys.filter((key) => !waitFor.includes(key))];
+  let asideKeys = broken;
   for (let used = 0; used < LIMITS.SETTLE_TX_PER_REQUEST && queue.length > 0; used += 1) {
     const [key, ...rest] = queue;
     try {
-      queue = (await settleHolding(key)) ? rest : [...rest, key];
+      queue = (await settleHolding(key, waitFor.includes(key))) ? rest : [...rest, key];
     } catch (error) {
-      if (shouldStop(error)) throw error;
-      console.error("[fleet] could not settle holding", { key, error });
+      if (isMissing(error) || (key === target && isBusy(error))) throw error;
+      setAside(key, error);
+      asideKeys = [...asideKeys, key];
       queue = rest;
     }
   }
+  return asideKeys;
 }
 
-/** Is anything overdue at the target, on the pilot's land, or for the pilot's fleets? */
-export async function hasUnsettled(tx: Db, pilotId: string, holdingKey: string | null, now: Date): Promise<boolean> {
-  const owned = await tx.holding.findMany({ where: { ownerId: pilotId }, select: { key: true } });
-  const keys = [...owned.map((holding) => holding.key), ...(holdingKey ? [holdingKey] : [])];
+/** Is anything overdue at the target, or anywhere else the pilot is that was not set aside? */
+export async function hasUnsettled(
+  tx: Db,
+  input: { pilotId: string; target: string | null; aside: readonly string[]; now: Date },
+): Promise<boolean> {
+  const { pilotId, target, aside, now } = input;
+  const elsewhere = (await touchedKeys(tx, pilotId)).filter((key) => !aside.includes(key));
+  const keys = [...elsewhere, ...(target ? [target] : [])];
   const fleet = await tx.fleet.findFirst({
-    where: { AND: [dueAtHoldings(now), { OR: [{ pilotId }, { holdingKey: { in: keys } }] }] },
-    select: { id: true },
+    where: { AND: [dueAtHoldings(now), { holdingKey: { in: keys } }] }, select: { id: true },
   });
   return fleet !== null;
 }
@@ -86,13 +120,18 @@ async function settleDueYard(pilotId: string): Promise<void> {
   ]);
   if (!fleet && !order) return;
   await fleetTx(async (tx) => {
-    await lockYards(tx, [pilotId]);
-    await settleYard(tx, pilotId, new Date());
+    if (await tryLockYard(tx, pilotId)) await settleYard(tx, pilotId, new Date());
   });
 }
 
-/** All holdings first, then this pilot's builds and returning fleets. */
-export async function settleFor(pilotId: string): Promise<void> {
-  await settleDueHoldings();
+/** For a read: settle a bounded amount and never wait for a holding or yard someone else is working on. */
+export async function settleForRead(pilotId: string): Promise<void> {
+  await settleDueHoldings([], null);
   await settleDueYard(pilotId);
+}
+
+/** Before a command: wait for every holding the pilot is at. The command settles its own yard. */
+export async function settleForCommand(pilotId: string, target: string | null): Promise<string[]> {
+  const waitFor = [...(await touchedKeys(prisma, pilotId)), ...(target ? [target] : [])];
+  return settleDueHoldings(waitFor, target);
 }

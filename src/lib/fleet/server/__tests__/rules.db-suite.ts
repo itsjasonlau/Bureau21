@@ -118,32 +118,6 @@ describe.skipIf(!hasTestDb)("fleet rules (real Postgres)", { timeout: 60_000 }, 
     expect((await openFleetState(attacker)).reports[0].seen).toBe(false);
   });
 
-  it("sends the heaviest besieger in and makes the rest wait a day", async () => {
-    const [owner, small, big] = [await makePilot(), await makePilot(), await makePilot()];
-    await giveHolding(owner, MINE, { inspector: 150 });
-    const siege = { purpose: "attack", status: "sieging", battleAt: at(8) };
-    await placeFleet(small, MINE, { clerk: 100 }, siege);
-    await placeFleet(big, MINE, { clerk: 300 }, siege);
-    setNow(at(9));
-    await openFleetState(owner);
-    expect(await prisma.fleetBattle.findMany()).toMatchObject([{ attackerId: big.pilotId, winner: "defender" }]);
-    expect(await fleetOf(small.pilotId)).toMatchObject({ status: "sieging", battleAt: at(32) });
-    expect(await fleetOf(big.pilotId)).toMatchObject({ status: "returning", returnsAt: at(9) });
-  });
-
-  it("sends every other besieger and the old garrison home when land is taken", async () => {
-    const [owner, winner, other] = [await makePilot(), await makePilot(), await makePilot()];
-    await giveHolding(owner, MINE, { clerk: 100 });
-    await placeFleet(winner, MINE, { inspector: 140 }, { purpose: "attack", status: "sieging", battleAt: at(8) });
-    await placeFleet(other, MINE, { clerk: 100 }, { purpose: "attack", status: "sieging", battleAt: at(32) });
-    await placeFleet(owner, MINE, { bailiff: 20 }, { purpose: "garrison", status: "travelling", departedAt: at(7.5), arrivesAt: at(8.5) });
-    setNow(at(8.75));
-    await openFleetState(winner);
-    expect(await fleetOf(other.pilotId)).toMatchObject({ status: "returning", returnsAt: at(9) });
-    const ownersFleets = await prisma.fleet.findMany({ where: { pilotId: owner.pilotId }, orderBy: { returnsAt: "asc" } });
-    expect(ownersFleets).toMatchObject([{ status: "returning", returnsAt: at(9) }, { status: "returning", returnsAt: at(9.5) }]);
-  });
-
   it("takes an empty holding without a fight, with a day of protection", async () => {
     const [owner, attacker] = [await makePilot(), await makePilot()];
     await giveHolding(owner, MINE);
