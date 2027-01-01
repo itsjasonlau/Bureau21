@@ -98,15 +98,37 @@ and armor for the level, 50/50 split.
 
 | Activity (motivation) | Before (cr/motivation) | After (cr/motivation) | Change |
 |---|---|---|---|
-| Smuggler (25) | 12.4-13.6 | 6.2-6.8 | payouts halved (50/125/200/300/600), fine cap 300 -> 150 |
+| Smuggler (10, 25 or 50) | 12.4-13.6 | 6.0-7.1 | see "Chosen, not drawn" below |
 | Fishing (10) | 2.6 | 6.7 | catches 1200/400/200/100/40/15 (were 500/150/80/40/15/5) |
 | Mining (15) | 0.96 (ore only) | 6.6 | same ore, plus a 60-90 credit assay contract (+250 rare vein, +60 rich deposit) |
 | Exploration (20, 5 fuel) | 2.3 | 6.4 | credit events x3 (1500/600/225) |
 
 Ore is valued at the refinery's 3 credits. Mining pays its raise in credits
 rather than ore so Fabrication (10/25/50 ore per tier) is not flooded. The
-spread is now 6.2-6.8 (1.1x); `activity-parity.test.ts` holds it within
+spread is now 6.0-7.1 (1.2x); `activity-parity.test.ts` holds it within
 1.5x and inside [5, 8].
+
+### Chosen, not drawn
+
+Nobody pays for a hidden random result. Each change keeps the old average.
+
+| Smuggling run | Motivation | Pays | Caught | Average per motivation (rich pilot, broke pilot) |
+|---|---|---|---|---|
+| Old random run | 25 | 50 to 600 | 10% | 6.2, 6.8 |
+| Quiet drop | 10 | 60 | never | 6.0, 6.0 |
+| Cargo haul | 25 | 190 | 10% | 6.24, 6.84 |
+| Restricted freight | 50 | 470 | 25% | 6.3, 7.05 |
+
+The fine is a tenth of the balance, at most 150, and is shown before the run.
+
+| Salvage Yard | Price | Gear value (Armory price) per 100 credits | Per motivation |
+|---|---|---|---|
+| Old random draw | 200 cr + 10 | 44 | 8.8 |
+| Common | 250 cr + 13 | 48 | 9.2 |
+| Rare | 660 cr + 33 | 45 | 9.1 |
+| Legendary | 1,640 cr + 82 | 46 | 9.1 |
+
+Fabrication makes the item the player picks. Ore prices are unchanged.
 
 ## 2. Target economy: level-10 pilot, active 1 hour a day
 

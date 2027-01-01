@@ -43,9 +43,9 @@ export const DAILY_CONTRACTS_PER_DAY = 3;
 
 /**
  * OWNER REVIEW: daily contract rewards.
- * Benchmark: one smuggling run (25 motivation) pays roughly 320 credits on
+ * Benchmark: a 25 motivation smuggling run pays roughly 156 to 171 credits on
  * average. Each contract pays 150-275 credits and 50-100 XP, so a full day of
- * three is worth about two smuggling runs.
+ * three is worth about four of those runs.
  */
 export const DAILY_CONTRACT_POOL: readonly ContractTemplate[] = [
   { key: "scan", action: "scan", name: "Sensor Sweep", description: "Run 10 deep scans.", target: 10, rewardXp: 50, rewardCredits: 150 },
@@ -54,9 +54,9 @@ export const DAILY_CONTRACT_POOL: readonly ContractTemplate[] = [
   { key: "belt", action: "mine_belt", name: "Belt Harvest", description: "Mine the belt 5 times from the console.", target: 5, rewardXp: 60, rewardCredits: 175 },
   { key: "dig", action: "dig", name: "Ore Quota", description: "Run 3 asteroid mining shifts.", target: 3, rewardXp: 60, rewardCredits: 200 },
   { key: "fish", action: "fish", name: "Void Angler", description: "Cast 4 lines at the Fishing Hut.", target: 4, rewardXp: 60, rewardCredits: 200 },
-  { key: "smuggle", action: "smuggle", name: "Quiet Delivery", description: "Deliver 1 smuggling run without getting caught.", target: 1, rewardXp: 80, rewardCredits: 250 },
+  { key: "smuggle", action: "smuggle", name: "Quiet Delivery", description: "Deliver 1 smuggling run of any size.", target: 1, rewardXp: 80, rewardCredits: 250 },
   { key: "explore", action: "explore", name: "Charting Run", description: "Launch 1 deep-space expedition.", target: 1, rewardXp: 80, rewardCredits: 200 },
-  { key: "salvage", action: "salvage", name: "Scrap Sifter", description: "Salvage 1 wreck.", target: 1, rewardXp: 60, rewardCredits: 250 },
+  { key: "salvage", action: "salvage", name: "Scrap Sifter", description: "Take 1 item from the Salvage Yard.", target: 1, rewardXp: 60, rewardCredits: 250 },
   { key: "pit", action: "pit_win", name: "Pit Champion", description: "Win 1 bout in the Fight Pit.", target: 1, rewardXp: 100, rewardCredits: 275 },
   { key: "study", action: "study", name: "Night Classes", description: "Attend 3 study sessions at the University.", target: 3, rewardXp: 50, rewardCredits: 150 },
   { key: "refine", action: "refine", name: "Refinery Run", description: "Sell ore at the refinery once.", target: 1, rewardXp: 50, rewardCredits: 150 },

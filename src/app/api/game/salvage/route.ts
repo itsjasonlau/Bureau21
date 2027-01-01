@@ -2,115 +2,82 @@ import { EconomyError, economyErrorResponse, economyTx, guardedPilotUpdate } fro
 import { recordContractProgress } from "@/lib/daily-contracts-store";
 import { getOrCreatePilotState } from "@/lib/game-state";
 import { planMotivationSpend } from "@/lib/vitals";
-import { prisma } from "@/lib/prisma";
-import type { Prisma } from "@prisma/client";
 import { throttleUser } from "@/lib/rate-limit";
 import { requireUser } from "@/lib/require-user";
+import { salvageOffer } from "@/lib/salvage-offer";
 import { NextResponse } from "next/server";
-import { ITEM_TEMPLATES } from "@/lib/item-data";
-import { securePick, secureRandom } from "@/lib/secure-random";
+import { z } from "zod";
 
-const SALVAGE_MOTIVATION_COST = 10;
 const BUSY_ERROR = "Another action is still resolving. Try again.";
 
-export async function POST() {
+/** `day` is the HKT day of the items the player was looking at. */
+const schema = z.object({
+  itemName: z.string().min(1).max(60),
+  day: z.iso.date(),
+});
+
+export async function POST(request: Request) {
   const auth = await requireUser();
   if (!auth.ok) return auth.response;
   const limited = throttleUser("salvage", auth.userId);
   if (limited) return limited;
 
+  const parsed = schema.safeParse(await request.json().catch(() => null));
+  if (!parsed.success) {
+    return NextResponse.json({ error: "Reload the page to see today's items." }, { status: 400 });
+  }
+
+  const offer = salvageOffer(new Date());
+  if (parsed.data.day !== offer.day) {
+    return NextResponse.json({ error: "A new day has started, so here are the new items." }, { status: 409 });
+  }
+  const item = offer.items.find((candidate) => candidate.name === parsed.data.itemName);
+  if (!item) {
+    return NextResponse.json({ error: "That item is not in the yard today." }, { status: 400 });
+  }
+
   const pilot = await getOrCreatePilotState(auth.userId, auth.name);
-
-  const cost = 200;
-  if (pilot.credits < cost) {
-    return NextResponse.json({ error: `Need ${cost} credits to salvage.` }, { status: 400 });
+  const { price } = item;
+  if (pilot.credits < price.credits) {
+    return NextResponse.json({ error: `You need ${price.credits} credits for this item.` }, { status: 400 });
+  }
+  const spend = planMotivationSpend(pilot, price.motivation);
+  if (spend.available < price.motivation) {
+    return NextResponse.json({ error: `You need ${price.motivation} motivation for this item.` }, { status: 400 });
   }
 
-  const spend = planMotivationSpend(pilot, SALVAGE_MOTIVATION_COST);
-
-  if (spend.available < SALVAGE_MOTIVATION_COST) {
-    return NextResponse.json({ error: "Need 10 motivation to salvage." }, { status: 400 });
-  }
-
-  // Random item from templates, weighted toward lower tiers
-  const roll = secureRandom();
-  let foundItem = false;
-  let itemName = "";
-  let itemType = "";
-  let itemTier = 1;
-  let itemBonusType = "";
-  let itemBonusAmt = 0;
-
-  if (roll < 0.45) {
-    // Found something
-    const tierRoll = secureRandom();
-    const tier = tierRoll < 0.7 ? 1 : tierRoll < 0.95 ? 2 : 3;
-    const eligible = ITEM_TEMPLATES.filter((t) => t.tier === tier);
-    const item = eligible.length > 0 ? securePick(eligible) : undefined;
-    if (item) {
-      foundItem = true;
-      itemName = item.name;
-      itemType = item.type;
-      itemTier = item.tier;
-      itemBonusType = item.bonusType;
-      itemBonusAmt = item.bonusAmt;
-    }
-  }
-
-  // The charge is guarded twice: credits must still cover the cost, and the
-  // motivation snapshot the regen was computed from must be unchanged
-  // (compare-and-swap). N parallel salvages from one snapshot => one charge,
-  // one roll; the rest are rejected.
-  const chargeGuard: Prisma.PilotStateWhereInput = {
-    credits: { gte: cost },
-    ...spend.guard,
-  };
-  const charge: Prisma.PilotStateUpdateManyMutationInput = {
-    credits: { decrement: cost },
-    ...spend.data,
-  };
-
-  if (foundItem) {
-    try {
-      const charged = await economyTx(async (tx) => {
-        const row = await guardedPilotUpdate(tx, auth.userId, chargeGuard, charge);
-        if (!row) throw new EconomyError(BUSY_ERROR, 409);
-        await tx.inventoryItem.create({
-          data: {
-            pilotId: pilot.id,
-            name: itemName,
-            type: itemType,
-            tier: itemTier,
-            bonusType: itemBonusType,
-            bonusAmt: itemBonusAmt,
-          },
-        });
-        return row;
+  try {
+    // The charge is guarded twice: credits must still cover the price, and the
+    // motivation snapshot must be unchanged, so parallel requests pay once each
+    // or are refused.
+    const charged = await economyTx(async (tx) => {
+      const row = await guardedPilotUpdate(
+        tx,
+        auth.userId,
+        { credits: { gte: price.credits }, ...spend.guard },
+        { credits: { decrement: price.credits }, ...spend.data }
+      );
+      if (!row) throw new EconomyError(BUSY_ERROR, 409);
+      await tx.inventoryItem.create({
+        data: {
+          pilotId: pilot.id,
+          name: item.name,
+          type: item.type,
+          tier: item.tier,
+          bonusType: item.bonusType,
+          bonusAmt: item.bonusAmt,
+        },
       });
-      await recordContractProgress(pilot.id, "salvage");
+      return row;
+    });
+    await recordContractProgress(pilot.id, "salvage");
 
-      return NextResponse.json({
-        found: true,
-        item: { name: itemName, type: itemType, tier: itemTier, bonusType: itemBonusType, bonusAmt: itemBonusAmt },
-        credits: charged.credits,
-        motivationLeft: charged.motivation,
-      });
-    } catch (error) {
-      return economyErrorResponse(error);
-    }
+    return NextResponse.json({
+      message: `${item.name} is in your inventory.`,
+      credits: charged.credits,
+      motivationLeft: charged.motivation,
+    });
+  } catch (error) {
+    return economyErrorResponse(error);
   }
-
-  const charged = await guardedPilotUpdate(prisma, auth.userId, chargeGuard, charge);
-  if (!charged) {
-    return NextResponse.json({ error: BUSY_ERROR }, { status: 409 });
-  }
-  await recordContractProgress(pilot.id, "salvage");
-
-  return NextResponse.json({
-    found: false,
-    item: null,
-    message: "Sifted through wreckage but found nothing useful.",
-    credits: charged.credits,
-    motivationLeft: charged.motivation,
-  });
 }

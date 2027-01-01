@@ -28,7 +28,7 @@ export default async function SmugglersPage() {
             <span className="text-slate-700">/</span>
             <span className="text-[11px] text-purple-400">Smuggler&apos;s Den</span>
           </div>
-          <PixelBanner scene="smugglers-den" title="Smuggler's Den" subtitle="Move illicit cargo for massive payouts." />
+          <PixelBanner scene="smugglers-den" title="Smuggler's Den" subtitle="Pick a delivery. See the pay and the risk first." />
           <SmugglerClient motivation={currentMotivation} credits={pilot.credits} />
         </div>
       </main>

@@ -5,7 +5,9 @@ import {
   FISHING_BALANCE,
   MINING_BALANCE,
   pickWeighted,
-  SMUGGLER_BALANCE,
+  SMUGGLER_RUNS,
+  smugglerAverage,
+  smugglerFine,
 } from "@/lib/balance";
 
 /**
@@ -16,15 +18,8 @@ import {
 const sumChance = (table: readonly { chance: number }[]) => table.reduce((sum, e) => sum + e.chance, 0);
 const mean = (min: number, max: number) => (min + max) / 2;
 
-/** Smuggler EV for a pilot holding `credits` (the bust fine is a share of the balance). */
-function smugglerPerMotivation(credits: number): number {
-  const fine = Math.min(SMUGGLER_BALANCE.FINE_MAX, Math.floor(credits * SMUGGLER_BALANCE.FINE_RATIO));
-  const ev = SMUGGLER_BALANCE.OUTCOMES.reduce(
-    (sum, o) => sum + o.chance * (o.key === "busted" ? -fine : o.credits),
-    0
-  );
-  return ev / SMUGGLER_BALANCE.MOTIVATION_COST;
-}
+/** What each run pays on average to a pilot holding `credits` (the fine is a share of the balance). */
+const smugglerRates = (credits: number) => SMUGGLER_RUNS.map((run) => smugglerAverage(run, smugglerFine(run, credits)) / run.motivation);
 
 const fishingPerMotivation =
   FISHING_BALANCE.CATCHES.reduce((sum, c) => sum + c.chance * c.credits, 0) / FISHING_BALANCE.MOTIVATION_COST;
@@ -41,23 +36,34 @@ const explorationPerMotivation =
 
 describe("motivation activity parity", () => {
   it("every outcome table's chances sum to 1", () => {
-    for (const table of [SMUGGLER_BALANCE.OUTCOMES, FISHING_BALANCE.CATCHES, MINING_BALANCE.FINDS, EXPLORATION_BALANCE.EVENTS]) {
+    for (const table of [FISHING_BALANCE.CATCHES, MINING_BALANCE.FINDS, EXPLORATION_BALANCE.EVENTS]) {
       expect(sumChance(table)).toBeCloseTo(1, 12);
     }
   });
 
   it("pays the expected credits per motivation", () => {
-    expect(smugglerPerMotivation(0)).toBeCloseTo(6.8, 10);
-    expect(smugglerPerMotivation(10_000)).toBeCloseTo(6.2, 10);
     expect(fishingPerMotivation).toBeCloseTo(6.675, 10);
     expect(miningPerMotivation).toBeCloseTo(6.6133, 4);
     expect(explorationPerMotivation).toBeCloseTo(6.3525, 10);
   });
 
+  it("keeps smuggling income within 3 percent of the old random run", () => {
+    const average = (rates: number[]) => rates.reduce((sum, rate) => sum + rate, 0) / rates.length;
+    expect(Math.abs(average(smugglerRates(10_000)) / 6.2 - 1)).toBeLessThan(0.03);
+    expect(Math.abs(average(smugglerRates(0)) / 6.8 - 1)).toBeLessThan(0.03);
+  });
+
+  it("pays more on average for a riskier smuggling run", () => {
+    for (const credits of [0, 1_000, 10_000]) {
+      const rates = smugglerRates(credits);
+      expect(rates).toEqual([...rates].sort((a, b) => a - b));
+    }
+  });
+
   it("keeps every activity within 1.5x of every other", () => {
     const rates = [
-      smugglerPerMotivation(0),
-      smugglerPerMotivation(10_000),
+      ...smugglerRates(0),
+      ...smugglerRates(10_000),
       fishingPerMotivation,
       miningPerMotivation,
       explorationPerMotivation,

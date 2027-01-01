@@ -1,11 +1,13 @@
 "use client";
 
+import { itemBonusText } from "@/lib/item-bonus";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 interface Recipe {
   tier: number;
   oreCost: number;
   label: string;
+  items: { name: string; type: string; bonusType: string; bonusAmt: number }[];
 }
 
 interface FabState {
@@ -33,13 +35,15 @@ const TIER_COLORS: Record<number, string> = {
   3: "text-amber-300 border-amber-800",
 };
 
+const TYPE_LABELS: Record<string, string> = { weapon: "Weapon", shield: "Shield", engine: "Engine" };
+
 const TIER_LABELS: Record<number, string> = { 1: "Common", 2: "Rare", 3: "Legendary" };
 
 export function FabricationClient() {
   const [state, setState] = useState<FabState | null>(null);
   const [loading, setLoading] = useState(true);
   const [mining, setMining] = useState(false);
-  const [crafting, setCrafting] = useState(false);
+  const [crafting, setCrafting] = useState<string | null>(null);
   const [result, setResult] = useState<FabResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [countdown, setCountdown] = useState(0);
@@ -99,15 +103,15 @@ export function FabricationClient() {
     }
   };
 
-  const craft = async (tier: number) => {
+  const craft = async (itemName: string) => {
     setError(null);
     setResult(null);
-    setCrafting(true);
+    setCrafting(itemName);
     try {
       const res = await fetch("/api/game/fabrication", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "craft", tier }),
+        body: JSON.stringify({ action: "craft", itemName }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error);
@@ -116,7 +120,7 @@ export function FabricationClient() {
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : "Crafting failed.");
     } finally {
-      setCrafting(false);
+      setCrafting(null);
     }
   };
 
@@ -184,54 +188,9 @@ export function FabricationClient() {
         )}
       </div>
 
-      {/* Crafting */}
-      <div className="rounded-xl border border-slate-700 bg-[#0b0f14] p-6">
-        <h2 className="mb-1 font-[family-name:var(--font-orbitron)] text-base font-bold text-slate-100">
-          Item Fabrication
-        </h2>
-        <p className="mb-5 text-xs text-slate-500">
-          Spend ore to craft equipment. Higher tiers cost more but yield stronger gear.
-        </p>
-        <div className="space-y-3">
-          {state.recipes.map((r) => {
-            const canAfford = state.ore >= r.oreCost;
-            return (
-              <div
-                key={r.tier}
-                className={`flex items-center justify-between rounded-xl border p-4 ${TIER_COLORS[r.tier]} bg-slate-900/40`}
-              >
-                <div>
-                  <div className="text-sm font-semibold">{r.label}</div>
-                  <div className="text-xs text-slate-500 mt-0.5">
-                    {TIER_LABELS[r.tier]} · Costs {r.oreCost} ore · Random weapon, shield, or engine
-                  </div>
-                </div>
-                <button
-                  onClick={() => craft(r.tier)}
-                  disabled={crafting || !canAfford}
-                  className={`ml-4 shrink-0 rounded-lg px-4 py-2 text-xs font-bold transition-colors
-                    ${canAfford
-                      ? r.tier === 3 ? "bg-amber-700 text-white hover:bg-amber-600" :
-                        r.tier === 2 ? "bg-blue-700 text-white hover:bg-blue-600" :
-                        "bg-slate-700 text-white hover:bg-slate-600"
-                      : "bg-slate-800 text-slate-400 cursor-not-allowed"}`}
-                >
-                  {crafting ? "…" : `Craft (${r.oreCost} ore)`}
-                </button>
-              </div>
-            );
-          })}
-        </div>
-        {state.ore === 0 && (
-          <p className="mt-3 text-xs text-slate-500 text-center">
-            Mine ore with the drill to unlock crafting.
-          </p>
-        )}
-      </div>
-
       {/* Result */}
       {result && (
-        <div className={`rounded-xl border p-4 ${result.action === "craft" ? "border-violet-800/50 bg-violet-900/10" : "border-orange-800/50 bg-orange-900/10"}`}>
+        <div role="status" className={`rounded-xl border p-4 ${result.action === "craft" ? "border-violet-800/50 bg-violet-900/10" : "border-orange-800/50 bg-orange-900/10"}`}>
           <p className={`text-sm font-semibold ${result.action === "craft" ? "text-violet-300" : "text-orange-300"}`}>
             {result.message}
           </p>
@@ -245,8 +204,57 @@ export function FabricationClient() {
 
       {/* Error */}
       {error && (
-        <div className="rounded-xl border border-red-900/40 bg-red-900/10 p-3 text-sm text-red-400">{error}</div>
+        <div role="alert" className="rounded-xl border border-red-900/40 bg-red-900/10 p-3 text-sm text-red-400">{error}</div>
       )}
+
+      {/* Crafting */}
+      <div className="rounded-xl border border-slate-700 bg-[#0b0f14] p-6">
+        <h2 className="mb-1 font-[family-name:var(--font-orbitron)] text-base font-bold text-slate-100">
+          Item Fabrication
+        </h2>
+        <p className="mb-5 text-xs text-slate-500">
+          Choose what to make and you get exactly that. Higher tiers cost more ore and make stronger gear.
+        </p>
+        <div className="space-y-3">
+          {state.recipes.map((r) => {
+            const canAfford = state.ore >= r.oreCost;
+            return (
+              <div key={r.tier} className={`rounded-xl border p-4 ${TIER_COLORS[r.tier]} bg-slate-900/40`}>
+                <h3 className="text-sm font-semibold">{r.label}</h3>
+                <p className="mt-0.5 text-xs text-slate-400">{TIER_LABELS[r.tier]} · {r.oreCost} ore each</p>
+                <ul className="mt-3 space-y-2">
+                  {r.items.map((item) => (
+                    <li key={item.name} className="flex items-center justify-between gap-3 border-t border-slate-800 pt-2">
+                      <div className="min-w-0">
+                        <p className="text-xs font-semibold text-slate-200">{TYPE_LABELS[item.type] ?? item.type}: {item.name}</p>
+                        <p className="mt-0.5 text-xs text-slate-400">{itemBonusText(item.bonusType, item.bonusAmt)}</p>
+                      </div>
+                      <button
+                        onClick={() => craft(item.name)}
+                        disabled={crafting !== null || !canAfford}
+                        aria-label={`Craft ${item.name} for ${r.oreCost} ore`}
+                        className={`min-h-[44px] shrink-0 rounded-lg px-4 py-2 text-xs font-bold transition-colors
+                          ${canAfford
+                            ? r.tier === 3 ? "bg-amber-700 text-white hover:bg-amber-600" :
+                              r.tier === 2 ? "bg-blue-700 text-white hover:bg-blue-600" :
+                              "bg-slate-700 text-white hover:bg-slate-600"
+                            : "bg-slate-800 text-slate-400 cursor-not-allowed"}`}
+                      >
+                        {crafting === item.name ? "Crafting" : "Craft"}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            );
+          })}
+        </div>
+        {state.ore === 0 && (
+          <p className="mt-3 text-xs text-slate-500 text-center">
+            Mine ore with the drill to unlock crafting.
+          </p>
+        )}
+      </div>
 
       {/* Info */}
       <div className="rounded-xl border border-slate-800 bg-[#0b0f14] p-4">
@@ -255,7 +263,7 @@ export function FabricationClient() {
           <li className="flex gap-2"><span className="text-orange-400">▸</span> Each mining run yields 3 to 8 ore. The drill has a {state.cooldownMinutes}-minute cooling period.</li>
           <li className="flex gap-2"><span className="text-orange-400">▸</span> Crafted items are added directly to your Inventory and can be equipped from there.</li>
           <li className="flex gap-2"><span className="text-orange-400">▸</span> Tier 3 items are Legendary, the best gear this deck can make.</li>
-          <li className="flex gap-2"><span className="text-orange-400">▸</span> Item type (weapon, shield, engine) is randomised within the chosen tier.</li>
+          <li className="flex gap-2"><span className="text-orange-400">▸</span> Crafting has no luck in it. You always get the item you choose.</li>
         </ul>
       </div>
     </div>
