@@ -32,3 +32,8 @@ export function hktDateKey(date: Date): string {
   const shifted = new Date(date.getTime() + HKT_OFFSET_MS);
   return shifted.toISOString().slice(0, 10);
 }
+
+/** Hour of the HKT day, 0 to 23. */
+export function hktHour(date: Date): number {
+  return new Date(date.getTime() + HKT_OFFSET_MS).getUTCHours();
+}
