@@ -1,8 +1,11 @@
+import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { chooseNextAction } from "@/lib/bridge/next-action";
 import { firstSessionSteps } from "@/lib/first-session";
-import { NO_SHIPS } from "@/lib/fleet/config";
-import { at, attack, contract, fleet, fleetState, holding, input, MEANS, MINUTE, NOW, wonRaid } from "./fixtures";
+import { ALL_FLEET_ART } from "@/lib/bridge/art";
+import { NO_SHIPS, RAIDS } from "@/lib/fleet/config";
+import { RAID_TIERS } from "@/lib/fleet/types";
+import { at, attack, contract, fleet, fleetState, holding, input, MEANS, MINUTE, NOW, pirates, wonRaid } from "./fixtures";
 
 const newPilot = firstSessionSteps({
   level: 1, unspentPoints: 0, lastOutpostClaim: null, lastGymAt: null, lastSimTrainAt: null,
@@ -70,14 +73,15 @@ describe("fleet advice the server would refuse", () => {
   it("does not say smelt or build without capacity or credits", () => {
     const full = chooseNextAction(input({ fleet: fleetState({ ore: 30, capacity: 0 }) }));
     expect(full).toMatchObject({ isWaiting: true, step: "smelt" });
-    expect(full.clock).toBeUndefined();
+    expect(full.detail).toContain("1 more ore every 24 minutes");
+    expect(full.detail).toContain("All 30 of your ore will fit in about 12 hours");
     const broke = chooseNextAction(input({ fleet: fleetState({ alloy: 20, credits: 0 }) }));
     expect(broke.title).toBe("Earn credits to build ships");
   });
 });
 
 describe("chooseNextAction under attack", () => {
-  const attacked = wonRaid({ holdings: [holding()], incoming: [attack({ battleAt: at(200) }), attack()] });
+  const attacked = wonRaid({ hangar: ships, holdings: [holding()], incoming: [attack({ battleAt: at(200) }), attack()] });
 
   it("outranks everything and counts down to the soonest battle", () => {
     const next = chooseNextAction(input({ steps: newPilot, contracts: [contract({ status: "ready" })], fleet: attacked }));
@@ -93,18 +97,134 @@ describe("chooseNextAction under attack", () => {
   });
 });
 
+describe("pirates coming for land", () => {
+  const guards = (clerk: number) => holding({ garrison: { ...NO_SHIPS, clerk }, travelSeconds: 3600, nextPirateAttackAt: at(90) });
+  const state = (clerk: number, over = {}) => wonRaid({ hangar: ships, holdings: [guards(clerk)], incoming: [pirates()], ...over });
+  const told = (fleet: ReturnType<typeof state>) => chooseNextAction(input({ fleet }));
+
+  it("warns when they will bring more than the guards, without calling it a siege", () => {
+    const next = told(state(40));
+    expect(next).toMatchObject({ isUrgent: true, title: "Pirates are coming for Tithe Mine", clock: { to: NOW + 90 * MINUTE } });
+    expect(next.detail).toContain("They will bring 150 tons against the 40 tons on guard");
+    expect(next.detail).toContain("Ships take 1 hour to get there");
+    expect(`${next.title} ${next.detail}`).not.toMatch(/sieg|there now|fleet on the way/i);
+  });
+
+  it("says empty land is lost without a fight", () => {
+    expect(told(state(0)).detail).toContain("lost without a fight");
+  });
+
+  it("leaves a strong garrison alone, and a pilot's attack still comes first", () => {
+    expect(told(state(200)).isUrgent).toBeUndefined();
+    expect(told(state(151)).isUrgent).toBeUndefined();
+    expect(told(state(150)).isUrgent).toBe(true);
+    const both = state(200, { incoming: [pirates(), attack({ battleAt: at(300) })] });
+    expect(told(both)).toMatchObject({ isUrgent: true, title: "Tithe Mine is under attack" });
+  });
+
+  it("counts guards that land in time", () => {
+    const sent = (arrivesAt: string) => fleet({ purpose: "garrison", tons: 300, arrivesAt });
+    expect(told(state(40, { fleets: [sent(at(60))] })).isUrgent).toBeUndefined();
+    expect(told(state(40, { fleets: [sent(at(95))] })).isUrgent).toBe(true);
+  });
+
+  it("does not hold up a pilot who has no ships and cannot order any", () => {
+    expect(told(state(40, { hangar: NO_SHIPS, alloy: 0, ore: 20 })).title).toBe("Smelt your ore into alloy");
+    expect(told(state(40, { hangar: NO_SHIPS, alloy: 20 }))).toMatchObject({ isUrgent: true, action: { href: "/station/shipyard#order" } });
+  });
+
+  it("asks for more guards days ahead, after pay is claimed and only when enough ships are ready", () => {
+    const early = state(40, { incoming: [], holdings: [{ ...guards(40), nextPirateAttackAt: at(6000) }] });
+    expect(told(early)).toMatchObject({ title: "Send more guards to Tithe Mine", clock: { lead: "Pirates attack in" } });
+    expect(told(early).isUrgent).toBeUndefined();
+    expect(chooseNextAction(input({ fleet: early, contracts: [contract({ status: "ready" })] })).step).toBe("contract");
+    expect(told({ ...early, hangar: { ...NO_SHIPS, clerk: 100 } }).title).not.toContain("guards");
+  });
+});
+
+describe("a full dock", () => {
+  const upgrade = { level: 0, alloy: 20, credits: 4000, dockMax: 12_500 };
+  const full = wonRaid({ raidsLeft: 0, dockUsed: 10_000, dockMax: 10_000, alloy: 30, credits: 5000, dockUpgrade: upgrade });
+  const told = (over = {}) => chooseNextAction(input({ fleet: { ...full, ...over } }));
+
+  it("offers the next step when it can be paid for", () => {
+    expect(told()).toMatchObject({ title: "Enlarge your dock", action: { href: "/station/shipyard" } });
+    expect(told().detail).toContain("12,500 tons for 20 alloy and 4,000 credits");
+  });
+
+  it("does not offer it with room left, at the top level, or without the means", () => {
+    expect(told({ dockUsed: 9_000 }).title).toBe("Order more ships");
+    expect(told({ dockUpgrade: null }).title).not.toBe("Enlarge your dock");
+    expect(told({ alloy: 19 }).title).not.toBe("Enlarge your dock");
+    expect(told({ credits: 3999 }).title).not.toBe("Enlarge your dock");
+  });
+
+  it("never asks for credits to build ships that would not fit", () => {
+    expect(told({ credits: 0, dockUpgrade: null }).title).not.toContain("Earn credits");
+  });
+});
+
+describe("raids", () => {
+  const ready = (clerk: number) => chooseNextAction(input({ fleet: wonRaid({ hangar: { ...NO_SHIPS, clerk } }) })).detail;
+
+  it.each(RAID_TIERS.map((tier) => RAIDS[tier]))("names the largest raid the ships can match: $name", (raid) => {
+    expect(ready(raid.tons)).toContain(`${raid.name.toLowerCase()}, with ${raid.tons.toLocaleString("en-US")} tons`);
+    expect(ready(raid.tons)).toContain(`${raid.credits.toLocaleString("en-US")} credits`);
+    expect(ready(raid.tons).includes(`${raid.alloy} alloy`)).toBe(raid.alloy > 0);
+  });
+});
+
+describe("the first order and the ones after a loss", () => {
+  const order = (isFirstOrder: boolean) => chooseNextAction(input({ fleet: fleetState({ alloy: 20, isFirstOrder }) }));
+
+  it("promises a fast build only for a first order", () => {
+    expect(order(true).title).toBe("Build your first ships");
+    expect(order(true).detail).toContain("Your first order takes 3 minutes at most.");
+    expect(order(false).title).toBe("Build new ships");
+    expect(order(false).detail).not.toContain("3 minutes");
+  });
+
+  it("does not talk about first ships to a pilot who lost theirs", () => {
+    expect(chooseNextAction(input({ fleet: fleetState({ isFirstOrder: false }) })).title).toBe("Mine ore for new ships");
+  });
+});
+
+describe("art for fleet moves", () => {
+  it("shows the place or the ship the move is about, and none for the pilot's own steps", () => {
+    const attacked = wonRaid({ hangar: ships, holdings: [holding()], incoming: [attack()] });
+    expect(chooseNextAction(input({ fleet: attacked })).art).toEqual({ src: "/game/fleet/places/mine.webp", fit: "scene" });
+    expect(chooseNextAction(input({ fleet: wonRaid({ hangar: ships }) })).art?.fit).toBe("ship");
+    expect(chooseNextAction(input({ steps: newPilot, fleet: fleetState() })).art).toBeUndefined();
+  });
+
+  it("only points at files that exist", () => {
+    for (const art of ALL_FLEET_ART) expect(existsSync(`public${art.src}`)).toBe(true);
+  });
+});
+
 describe("help for land under attack", () => {
   const near = wonRaid({ hangar: ships, holdings: [holding({ travelSeconds: 3600 })] });
   const told = (minutes: number, state = near) =>
     chooseNextAction(input({ fleet: { ...state, incoming: [attack({ battleAt: at(minutes) })] } }));
 
-  it("says whether ships sent now arrive in time", () => {
+  it("warns only while ships sent now arrive in time", () => {
     expect(told(90).detail).toContain("Ships take 1 hour to get there");
-    expect(told(30).detail).toContain("arrive after this battle");
+    expect(told(30).isUrgent).toBeUndefined();
+    expect(told(30, { ...near, holdings: [holding({ travelSeconds: 3600, garrison: null })] }).title).not.toContain("guard");
   });
 
-  it("sends a pilot with no ships to the yard", () => {
-    expect(told(90, { ...near, hangar: NO_SHIPS })).toMatchObject({ isUrgent: true, action: { href: "/station/shipyard#order" } });
+  it("sends a pilot with no ships to the yard, if new ones can be paid for and arrive in time", () => {
+    const empty = { ...near, hangar: NO_SHIPS };
+    expect(told(90, { ...empty, alloy: 10 })).toMatchObject({ isUrgent: true, action: { href: "/station/shipyard#order" } });
+    expect(told(90, { ...empty, alloy: 0 }).isUrgent).toBeUndefined();
+    expect(told(61, { ...empty, alloy: 10 }).isUrgent).toBeUndefined();
+    const queue = [{ id: "o", ship: "clerk" as const, quantity: 10, completesAt: at(50) }];
+    expect(told(90, { ...empty, alloy: 10, orders: queue }).isUrgent).toBeUndefined();
+  });
+
+  it("moves on to an attack that can still be helped", () => {
+    const late = { ...near, incoming: [attack({ battleAt: at(30) }), attack({ battleAt: at(300) })] };
+    expect(chooseNextAction(input({ fleet: late }))).toMatchObject({ isUrgent: true, clock: { to: NOW + 300 * MINUTE } });
   });
 });
 

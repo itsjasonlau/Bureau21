@@ -1,11 +1,15 @@
 import { MINING_BALANCE } from "@/lib/balance";
+import type { FleetArt } from "@/lib/bridge/art";
 import { CONTRACT_PLACES } from "@/lib/bridge/contract-places";
-import { fleetAction, guardAction } from "@/lib/bridge/fleet-action";
+import { fleetAction } from "@/lib/bridge/fleet-action";
+import { guardAction } from "@/lib/bridge/guard-action";
 import type { PathStep } from "@/lib/bridge/path";
 import { fuelReadyAt, type Means } from "@/lib/bridge/pilot-facts";
 import type { DailyContractView } from "@/lib/daily-contracts";
 import type { FirstSessionStep } from "@/lib/first-session";
 import type { FleetState } from "@/lib/fleet/types";
+import { formatDuration } from "@/lib/fleet-view/format";
+import { MOTIVATION_REGEN_MS } from "@/lib/vitals";
 
 export interface NextAction {
   title: string;
@@ -18,6 +22,8 @@ export interface NextAction {
   clock?: { to: number; lead: string; done: string };
   /** True when there is nothing to do but wait for `clock`. */
   isWaiting?: boolean;
+  /** Shown instead of the station, for moves about a place or a ship. */
+  art?: FleetArt;
 }
 
 export interface NextActionInput {
@@ -117,7 +123,7 @@ function restAction({ canMineAt, nowMs, means }: NextActionInput): NextAction {
   if (canMineAt > nowMs) {
     return {
       title: "Rest until your motivation returns",
-      detail: `You have ${means.motivation} motivation and a dig takes ${cost}. You get 1 back every 15 minutes, even while you are away.`,
+      detail: `You have ${means.motivation} motivation and a dig takes ${cost}. You get 1 back every ${formatDuration(MOTIVATION_REGEN_MS)}, even while you are away.`,
       action: { label: "See who is in Town Hall", href: "/chat" },
       clock: { to: canMineAt, lead: "Enough to mine in", done: "You can mine now" },
       isWaiting: true,

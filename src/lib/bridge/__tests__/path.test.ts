@@ -19,4 +19,10 @@ describe("fleetPathSteps", () => {
   it("does not go back when ships and ore are spent", () => {
     expect(done(wonRaid({ ore: 0, alloy: 0, hangar: NO_SHIPS }))).toContain("order");
   });
+
+  it("says how fast the first order is, and only when it is the first", () => {
+    const hint = (state: FleetState) => fleetPathSteps(state).find((step) => step.id === "order")!.hint;
+    expect(hint(fleetState({ isFirstOrder: true }))).toBe("Your first takes 3 minutes at most.");
+    expect(hint(fleetState({ isFirstOrder: false }))).toBe("1 alloy builds 10 tons.");
+  });
 });

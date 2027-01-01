@@ -1,8 +1,8 @@
-import { placeName, soonestAttacks, unguardedLand } from "@/lib/bridge/fleet-action";
+import { placeName, soonestAttacks, unguardedLand, weakLand } from "@/lib/bridge/land-watch";
 import { ownLand } from "@/lib/bridge/path";
 import { SHIPS } from "@/lib/fleet/config";
 import { tonsOf } from "@/lib/fleet/rules";
-import type { FleetState, FleetView } from "@/lib/fleet/types";
+import type { FleetState, FleetView, HoldingView } from "@/lib/fleet/types";
 import { formatNumber } from "@/lib/fleet-view/format";
 
 export interface GlanceCell {
@@ -62,23 +62,30 @@ function landCell(state: FleetState, nowMs: number): GlanceCell {
   if (attack) {
     return {
       value: count(state.incoming.length, "attack coming", "attacks coming"),
-      text: placeName(state, attack.holdingKey),
+      text: attack.isPirates ? `Pirates are coming for ${placeName(state, attack.holdingKey)}` : placeName(state, attack.holdingKey),
       clock: { to: Date.parse(attack.battleAt), lead: "Battle in", done: "Battle due now" },
       more: `You hold ${value}`,
     };
   }
   if (held.length === 0) return { value, text: "Pirates hold land you can take." };
-  const names = held.map((holding) => holding.name).join(", ");
-  const bare = unguardedLand(state);
-  if (bare.length > 0) return { value, text: names, more: `${count(bare.length, "place has", "places have")} no guard` };
+  const text = held.map((holding) => holding.name).join(", ");
+  const bare = unguardedLand(state).length;
+  const weak = weakLand(state).length;
+  const more =
+    bare > 0 ? `${count(bare, "place has", "places have")} no guard`
+    : weak > 0 ? `${count(weak, "place has", "places have")} too few guards`
+    : undefined;
+  return { value, text, more, clock: landClock(held, nowMs) };
+}
+
+/** Protection for a single place, otherwise the next pirate attack on any of them. */
+function landClock(held: readonly HoldingView[], nowMs: number): GlanceCell["clock"] {
   const safeUntil = held.length === 1 && held[0].protectedUntil ? Date.parse(held[0].protectedUntil) : 0;
-  return {
-    value,
-    text: names,
-    ...(safeUntil > nowMs
-      ? { clock: { to: safeUntil, lead: "Protected for", done: "No attacks coming" } }
-      : { more: "No attacks coming" }),
-  };
+  if (safeUntil > nowMs) return { to: safeUntil, lead: "Protected for", done: "Protection has ended" };
+  const attacks = held.flatMap(({ nextPirateAttackAt: at }) => (at ? [Date.parse(at)] : []));
+  return attacks.length > 0
+    ? { to: Math.min(...attacks), lead: "Pirates attack in", done: "Pirates are due now" }
+    : undefined;
 }
 
 export function fleetGlance(state: FleetState, nowMs: number): FleetGlanceView {

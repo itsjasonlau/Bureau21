@@ -1,13 +1,16 @@
 import { MINING_BALANCE } from "@/lib/balance";
+import { pirateArt, placeArt, shipArt } from "@/lib/bridge/art";
+import { canOrderShips, reinforceAction } from "@/lib/bridge/guard-action";
 import type { NextAction } from "@/lib/bridge/next-action";
-import { hasWonRaid, MINING_HREF, ownLand, YARD_HREF } from "@/lib/bridge/path";
+import { FIRST_ORDER_NOTE, hasWonRaid, MINING_HREF, ownLand, YARD_HREF } from "@/lib/bridge/path";
 import { LAND, RAIDS, RAIDS_PER_DAY, SHIPS, TONS_PER_ALLOY, YARD } from "@/lib/fleet/config";
-import { isEmpty, tonsOf } from "@/lib/fleet/rules";
-import { SHIP_KEYS, type FleetState, type HoldingView, type IncomingView } from "@/lib/fleet/types";
+import { capacityPerDay, tonsOf } from "@/lib/fleet/rules";
+import { SHIP_KEYS, type FleetState, type ShipKey } from "@/lib/fleet/types";
 import { nextStep } from "@/lib/fleet-view/first-steps";
 import { formatDuration, formatNumber, formatTons } from "@/lib/fleet-view/format";
 import { maxBatches, maxSmelt } from "@/lib/fleet-view/preview";
 import { hktDayStart } from "@/lib/hkt";
+import { MOTIVATION_REGEN_MS } from "@/lib/vitals";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** Ships to have ready before land is suggested, as a share of the pirates there. */
@@ -20,61 +23,25 @@ interface Timing {
 
 export const nextHktMidnight = (nowMs: number): number => hktDayStart(new Date(nowMs)).getTime() + DAY_MS;
 
-export const soonestAttacks = (state: FleetState): IncomingView[] =>
-  [...state.incoming].sort((a, b) => Date.parse(a.battleAt) - Date.parse(b.battleAt));
-
-export const placeName = (state: FleetState, key: string): string =>
-  state.holdings.find((holding) => holding.key === key)?.name ?? "your land";
-
-/** Own land with no ships on it and none on the way. */
-export function unguardedLand(state: FleetState): HoldingView[] {
-  const isCovered = (key: string) =>
-    state.fleets.some((fleet) => fleet.holdingKey === key && fleet.purpose === "garrison" && fleet.status !== "returning");
-  return ownLand(state).filter((holding) => (!holding.garrison || isEmpty(holding.garrison)) && !isCovered(holding.key));
-}
-
-/** Whether ships sent now can still join the battle. */
-function helpFor(state: FleetState, attack: IncomingView, nowMs: number): string {
-  if (tonsOf(state.hangar) === 0) return "You have no ships ready to send.";
-  const travelMs = (state.holdings.find((holding) => holding.key === attack.holdingKey)?.travelSeconds ?? 0) * 1000;
-  return nowMs + travelMs < Date.parse(attack.battleAt)
-    ? `Ships take ${formatDuration(travelMs)} to get there, so send help in time.`
-    : "Ships sent now will arrive after this battle.";
-}
-
-/** Land about to be lost, or open to anyone. */
-export function guardAction(state: FleetState, nowMs: number): NextAction | null {
-  const [attack, ...others] = soonestAttacks(state);
-  const bare = unguardedLand(state);
-  if (attack) {
-    const place = placeName(state, attack.holdingKey);
-    const isBare = bare.some((holding) => holding.key === attack.holdingKey);
-    const isReady = tonsOf(state.hangar) > 0;
-    const more = others.length > 0 ? ` ${others.length} more ${others.length === 1 ? "attack is" : "attacks are"} coming.` : "";
-    const guard = isBare ? " Nothing is guarding it, and empty land is lost without a fight." : "";
-    return {
-      title: `${place} is under attack`,
-      detail: `${attack.attackerName} has a ${attack.size} fleet ${attack.status === "sieging" ? "there now" : "on the way"}.${guard} ${helpFor(state, attack, nowMs)}${more}`,
-      action: isReady ? { label: `Defend ${place}`, href: "/war" } : { label: "Build ships", href: `${YARD_HREF}#order` },
-      clock: { to: Date.parse(attack.battleAt), lead: "Battle in", done: "The battle is due now" },
-      isUrgent: true,
-    };
-  }
-  const open = bare.find((holding) => !holding.protectedUntil || Date.parse(holding.protectedUntil) <= nowMs) ?? bare[0];
-  if (!open || tonsOf(state.hangar) === 0) return null;
-  return {
-    title: `Send ships to guard ${open.name}`,
-    detail: `Nothing is guarding it, and empty land is taken without a fight. You have ${formatTons(tonsOf(state.hangar))} ready.`,
-    action: { label: `Guard ${open.name}`, href: "/war#map" },
-  };
-}
-
 const inYard = (href: string) => (href.startsWith("#") ? `${YARD_HREF}${href}` : href);
+
+const HOUR_MS = 60 * 60 * 1000;
+
+/** Whole hours or days, for waits too long to care about minutes. */
+function formatLongWait(ms: number): string {
+  if (ms < HOUR_MS) return formatDuration(ms);
+  const days = Math.round(ms / DAY_MS);
+  return days >= 2 ? `${days} days` : formatDuration(Math.round(ms / HOUR_MS) * HOUR_MS);
+}
+
+/** The heaviest class in the hangar. */
+const flagship = (state: FleetState): ShipKey =>
+  [...SHIP_KEYS].sort((a, b) => SHIPS[b].tons - SHIPS[a].tons).find((ship) => state.hangar[ship] > 0) ?? "clerk";
 
 function waitForMotivation(title: string, canMineAt: number): NextAction {
   return {
     title,
-    detail: `Ore comes from the Mining Rig and each dig takes ${MINING_BALANCE.MOTIVATION_COST} motivation. You get 1 back every 15 minutes, even while you are away.`,
+    detail: `Ore comes from the Mining Rig and each dig takes ${MINING_BALANCE.MOTIVATION_COST} motivation. You get 1 back every ${formatDuration(MOTIVATION_REGEN_MS)}, even while you are away.`,
     action: { label: "See the Shipyard", href: YARD_HREF },
     step: "ore",
     clock: { to: canMineAt, lead: "Enough to mine in", done: "You can mine now" },
@@ -82,12 +49,18 @@ function waitForMotivation(title: string, canMineAt: number): NextAction {
   };
 }
 
-/** Ore is waiting, but the yard has done its smelting for now. */
+/**
+ * Ore is waiting, but the yard has done its smelting for now. The state has whole
+ * units only, so this gives lengths of time. A countdown would start over at every refresh.
+ */
 function waitForYard(state: FleetState, nowMs: number): NextAction {
+  const perDay = state.capacityPerDay ?? capacityPerDay(ownLand(state).length);
+  const room = Math.min(state.ore, state.capacityMax);
+  const all = room > 1 ? ` ${room < state.ore ? `The first ${formatNumber(room)}` : `All ${formatNumber(room)}`} of your ore will fit in about ${formatLongWait((room * DAY_MS) / perDay)}.` : "";
   const raids = state.raidsLeft === 0 ? { clock: { to: nextHktMidnight(nowMs), lead: "New raids in", done: "New raids are open" } } : {};
   return {
     title: "The yard needs time to recover",
-    detail: `It can smelt ${YARD.CAPACITY_PER_DAY} ore a day and saves up to ${state.capacityMax}. You have ${formatNumber(state.ore)} ore ready for it.`,
+    detail: `It has smelted all it can for now, and has room for 1 more ore every ${formatDuration(DAY_MS / perDay)}.${all}`,
     action: { label: "See the Shipyard", href: YARD_HREF },
     isWaiting: true,
     ...raids,
@@ -107,11 +80,22 @@ const earnCredits = (state: FleetState): NextAction => ({
   step: "order",
 });
 
+const TITLES_AFTER_A_LOSS: Partial<Record<NonNullable<NextAction["step"]>, string>> = {
+  ore: "Mine ore for new ships", order: "Build new ships",
+};
+
+/** The fleet pages greet every empty hangar as a first fleet. A pilot who lost theirs has ordered before. */
+function firstBuildCopy(state: FleetState, step: NonNullable<NextAction["step"]>, copy: { title: string; detail: string }) {
+  if (state.isFirstOrder && step === "order") return { ...copy, detail: `${copy.detail} ${FIRST_ORDER_NOTE}` };
+  const title = state.isFirstOrder === false && tonsOf(state.hangar) === 0 ? TITLES_AFTER_A_LOSS[step] : undefined;
+  return title ? { ...copy, title } : copy;
+}
+
 /** Before the first raid is won: the same advice the fleet pages give. */
 function firstRaidAction(state: FleetState, { nowMs, canMineAt }: Timing): NextAction {
   const next = nextStep(state, "yard");
   const href = inYard(next.action.href);
-  if (href === MINING_HREF && canMineAt > nowMs) return waitForMotivation("Rest, then mine ore for your first ships", canMineAt);
+  if (href === MINING_HREF && canMineAt > nowMs) return waitForMotivation(`Rest, then mine ore for your ${state.isFirstOrder === false ? "new" : "first"} ships`, canMineAt);
   if (href === `${YARD_HREF}#order` && lacksCredits(state)) return earnCredits(state);
   if (href === `${YARD_HREF}#smelter` && state.capacity === 0) return { ...waitForYard(state, nowMs), step: "smelt" };
   if (state.raidsLeft === 0 && next.current === 1) {
@@ -120,12 +104,16 @@ function firstRaidAction(state: FleetState, { nowMs, canMineAt }: Timing): NextA
       clock: { to: nextHktMidnight(nowMs), lead: "New raids in", done: "New raids are open" }, isWaiting: true,
     };
   }
-  const step = next.current === 1 ? "raid" : href === MINING_HREF ? "ore" : state.alloy === 0 && !next.readyAt ? "smelt" : "order";
+  if (next.readyAt) {
+    return {
+      title: next.title, detail: next.detail, action: { ...next.action, href }, step: "order", art: shipArt(state.orders[0].ship),
+      clock: { to: Date.parse(next.readyAt), lead: "Ships ready in", done: "Your ships are ready" }, isWaiting: true,
+    };
+  }
+  const step = next.current === 1 ? "raid" : href === MINING_HREF ? "ore" : href === `${YARD_HREF}#smelter` ? "smelt" : "order";
   return {
-    title: next.title, detail: next.detail, action: { ...next.action, href }, step,
-    ...(next.readyAt
-      ? { clock: { to: Date.parse(next.readyAt), lead: "First ships ready in", done: "Your first ships are ready" }, isWaiting: true }
-      : {}),
+    ...firstBuildCopy(state, step, next), action: { ...next.action, href }, step,
+    ...(step === "raid" ? { art: pirateArt("clerk") } : step === "order" ? { art: shipArt("clerk") } : {}),
   };
 }
 
@@ -151,17 +139,36 @@ function landAction(state: FleetState): NextAction | null {
   return {
     title,
     detail: `${target.name} is the weakest pirate land, with ${formatTons(target.pirateTons!)}. You have ${formatTons(ready)} ready.`,
-    action: { label: "Pick a target", href: "/war#map" }, step: "land",
+    action: { label: "Pick a target", href: "/war#map" }, step: "land", art: placeArt(target.kind),
   };
 }
 
+const RAIDS_BY_SIZE = Object.values(RAIDS).sort((a, b) => b.tons - a.tons);
+
 function raidAction(state: FleetState): NextAction | null {
   const ready = tonsOf(state.hangar);
-  if (state.raidsLeft === 0 || ready < RAIDS.picket.tons) return null;
+  const raid = RAIDS_BY_SIZE.find(({ tons }) => tons <= ready);
+  if (state.raidsLeft === 0 || !raid) return null;
+  const prizes = [`${formatNumber(raid.credits)} credits`, `${raid.ore} ore`, ...(raid.alloy > 0 ? [`${raid.alloy} alloy`] : [])];
   return {
     title: "Raid the pirates",
-    detail: `${state.raidsLeft} of ${RAIDS_PER_DAY} raids left today. A win pays ${formatNumber(RAIDS.picket.credits)} to ${formatNumber(RAIDS.flotilla.credits)} credits and some ore. You have ${formatTons(ready)} ready.`,
+    detail: `You have ${formatTons(ready)} ready. The largest raid you can match is the ${raid.name.toLowerCase()}, with ${formatTons(raid.tons)}. A win pays ${prizes.slice(0, -1).join(", ")} and ${prizes.at(-1)}. ${state.raidsLeft} of ${RAIDS_PER_DAY} raids left today.`,
     action: { label: "Plan a raid", href: "/war#raids" },
+    art: pirateArt("bailiff"),
+  };
+}
+
+const SMALLEST_BATCH_TONS = Math.min(...SHIP_KEYS.map((ship) => SHIPS[ship].batch * SHIPS[ship].tons));
+const isDockFull = (state: FleetState): boolean => state.dockMax - state.dockUsed < SMALLEST_BATCH_TONS;
+
+function dockAction(state: FleetState): NextAction | null {
+  const step = state.dockUpgrade;
+  if (!step || !isDockFull(state) || state.alloy < step.alloy || state.credits < step.credits) return null;
+  return {
+    title: "Enlarge your dock",
+    detail: `It is full, so you cannot order more ships. You can make it ${formatTons(step.dockMax)} for ${formatNumber(step.alloy)} alloy and ${formatNumber(step.credits)} credits.`,
+    action: { label: "Go to the Shipyard", href: YARD_HREF },
+    art: placeArt("dock"),
   };
 }
 
@@ -175,19 +182,21 @@ function supplyAction(state: FleetState, { nowMs, canMineAt }: Timing): NextActi
       action: { label: "Go to the smelter", href: `${YARD_HREF}#smelter` },
     };
   }
-  if (state.orders.length < YARD.MAX_OPEN_ORDERS && SHIP_KEYS.some((ship) => maxBatches(state, ship).batches > 0)) {
+  if (canOrderShips(state)) {
     return {
       title: "Order more ships",
       detail: `You have ${formatNumber(state.alloy)} alloy. Each one builds ${TONS_PER_ALLOY} tons of ships.`,
       action: { label: "Order ships", href: `${YARD_HREF}#order` },
+      art: shipArt(flagship(state)),
     };
   }
-  if (state.orders.length < YARD.MAX_OPEN_ORDERS && lacksCredits(state)) return earnCredits(state);
+  if (state.orders.length < YARD.MAX_OPEN_ORDERS && !isDockFull(state) && lacksCredits(state)) return earnCredits(state);
   if (mine) {
     return {
       title: `Collect ore from ${mine.name}`,
       detail: `${formatNumber(mine.oreReady)} ore is waiting there.`,
       action: { label: "Go to your land", href: "/war#map" },
+      art: placeArt(mine.kind),
     };
   }
   if (state.ore > 0 || canMineAt > nowMs) return null;
@@ -207,6 +216,7 @@ function waitAction(state: FleetState, { nowMs, canMineAt }: Timing): NextAction
       detail: "They go to your hangar by themselves, even while you are away.",
       action: { label: "See the build queue", href: `${YARD_HREF}#queue` },
       clock: { to: Date.parse(order.completesAt), lead: "Next ships in", done: "The next ships are ready" }, isWaiting: true,
+      art: shipArt(order.ship),
     };
   }
   if (canMineAt > nowMs) return waitForMotivation("Rest, then mine more ore", canMineAt);
@@ -216,5 +226,5 @@ function waitAction(state: FleetState, { nowMs, canMineAt }: Timing): NextAction
 /** The best fleet move, or what to wait for. */
 export function fleetAction(state: FleetState, timing: Timing): NextAction {
   if (!hasWonRaid(state)) return firstRaidAction(state, timing);
-  return landAction(state) ?? raidAction(state) ?? supplyAction(state, timing) ?? waitAction(state, timing);
+  return reinforceAction(state, timing.nowMs) ?? landAction(state) ?? dockAction(state) ?? raidAction(state) ?? supplyAction(state, timing) ?? waitAction(state, timing);
 }

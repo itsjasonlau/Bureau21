@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { fleetGlance } from "@/lib/bridge/glance";
 import { NO_SHIPS } from "@/lib/fleet/config";
-import { at, attack, fleet, fleetState, holding, MINUTE, NOW } from "./fixtures";
+import { at, attack, fleet, fleetState, holding, MINUTE, NOW, pirates } from "./fixtures";
 
 describe("fleetGlance", () => {
   it("says plainly when nothing is going on", () => {
@@ -33,6 +33,20 @@ describe("fleetGlance", () => {
     const view = fleetGlance(fleetState({ holdings: [holding()], incoming: [attack()] }), NOW);
     expect(view.isThreatened).toBe(true);
     expect(view.land).toMatchObject({ value: "1 attack coming", text: "Tithe Mine", more: "You hold 1 of 2 places" });
+  });
+
+  it("says it is pirates who are coming", () => {
+    const { land } = fleetGlance(fleetState({ holdings: [holding()], incoming: [pirates()] }), NOW);
+    expect(land).toMatchObject({ value: "1 attack coming", text: "Pirates are coming for Tithe Mine", clock: { to: NOW + 90 * MINUTE } });
+  });
+
+  it("counts down to the next pirate attack instead of promising none", () => {
+    const guarded = holding({ garrison: { ...NO_SHIPS, inspector: 20 }, nextPirateAttackAt: at(5000) });
+    const { land } = fleetGlance(fleetState({ holdings: [guarded] }), NOW);
+    expect(land).toMatchObject({ text: "Tithe Mine", clock: { to: NOW + 5000 * MINUTE, lead: "Pirates attack in" } });
+    expect(JSON.stringify(land)).not.toContain("No attacks");
+    const weak = fleetGlance(fleetState({ holdings: [{ ...guarded, garrison: { ...NO_SHIPS, clerk: 10 } }] }), NOW);
+    expect(weak.land.more).toBe("1 place has too few guards");
   });
 
   it("names land with no guard", () => {

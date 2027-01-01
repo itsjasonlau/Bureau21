@@ -5,11 +5,53 @@ import Link from "next/link";
 import { TimeLeft } from "@/components/game/bridge/clock";
 import { AlarmMark } from "@/components/game/fleet/holding-mark";
 import { actionButtonClass } from "@/components/ui/action-button";
+import type { FleetArt } from "@/lib/bridge/art";
 import type { NextAction } from "@/lib/bridge/next-action";
 
-/** The one thing to do next, over the station art. */
+const PANEL_SIZES = "(min-width: 1024px) 900px, 100vw";
+
+function Station() {
+  return (
+    <Image
+      src="/game/station-header.webp"
+      alt=""
+      fill
+      sizes={PANEL_SIZES}
+      loading="eager"
+      fetchPriority="high"
+      className="ui-art-drift object-cover object-[72%_50%]"
+      style={{ opacity: "var(--t-art-dim)" }}
+    />
+  );
+}
+
+/** The station, or the place or ship the move is about. */
+function PanelArt({ art }: { art?: FleetArt }) {
+  if (!art) return <Station />;
+  if (art.fit === "scene") {
+    return (
+      <Image src={art.src} alt="" fill sizes={PANEL_SIZES} loading="lazy" className="object-cover object-[75%_45%] opacity-[var(--t-art-dim)] md:opacity-[calc(var(--t-art-dim)_+_0.2)]" />
+    );
+  }
+  return (
+    <>
+      <Station />
+      <Image
+        src={art.src}
+        alt=""
+        width={1024}
+        height={640}
+        sizes="(min-width: 1280px) 240px, 150px"
+        loading="lazy"
+        className="absolute right-0 top-0 hidden h-auto w-[118px] min-[360px]:block md:right-10 md:top-2 md:w-[150px] xl:right-[215px] xl:top-1/2 xl:w-[240px] xl:-translate-y-1/2"
+      />
+    </>
+  );
+}
+
+/** The one thing to do next, over the station or the thing it is about. */
 export function NextActionPanel({ next, children }: { next: NextAction; children?: React.ReactNode }) {
-  const { title, detail, action, clock, isUrgent, isWaiting } = next;
+  const { title, detail, action, clock, isUrgent, isWaiting, art } = next;
   return (
     <section
       aria-labelledby="next-action-title"
@@ -17,16 +59,7 @@ export function NextActionPanel({ next, children }: { next: NextAction; children
     >
       <div className="relative">
         <div aria-hidden="true" className="absolute inset-0 -z-20 overflow-hidden">
-          <Image
-            src="/game/station-header.webp"
-            alt=""
-            fill
-            sizes="(min-width: 1024px) 900px, 100vw"
-            loading="eager"
-            fetchPriority="high"
-            className="ui-art-drift object-cover object-[72%_50%]"
-            style={{ opacity: "var(--t-art-dim)" }}
-          />
+          <PanelArt key={art?.src ?? "station"} art={art} />
         </div>
         <div aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-r from-backdrop via-backdrop/80 to-backdrop/20" />
         <div className="flex flex-col gap-5 p-4 sm:p-6 md:flex-row md:items-end md:justify-between md:gap-8">

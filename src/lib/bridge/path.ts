@@ -1,6 +1,8 @@
 import type { FirstSessionStep } from "@/lib/first-session";
+import { RAIDS, RAIDS_PER_DAY, TONS_PER_ALLOY, YARD } from "@/lib/fleet/config";
 import { tonsOf } from "@/lib/fleet/rules";
 import type { FleetState } from "@/lib/fleet/types";
+import { formatDuration, formatNumber } from "@/lib/fleet-view/format";
 
 export type FleetStepId = "ore" | "smelt" | "order" | "raid" | "land";
 
@@ -20,11 +22,15 @@ export const ownLand = (state: FleetState) => state.holdings.filter((holding) =>
 export const hasWonRaid = (state: FleetState): boolean =>
   state.landConditions.every((condition) => condition.key !== "raid" || condition.met);
 
+const FIRST_ORDER_TIME = formatDuration(YARD.FIRST_ORDER_MAX_MS);
+export const FIRST_ORDER_NOTE = `Your first order takes ${FIRST_ORDER_TIME} at most.`;
+const TOP_PAY = formatNumber(Math.max(...Object.values(RAIDS).map((raid) => raid.credits)));
+
 const FLEET_STEPS: readonly Omit<PathStep, "done">[] = [
   { id: "ore", label: "Mine ore", hint: "Dig at the Mining Rig.", href: MINING_HREF },
   { id: "smelt", label: "Smelt alloy", hint: "1 ore makes 1 alloy.", href: `${YARD_HREF}#smelter` },
-  { id: "order", label: "Order ships", hint: "1 alloy builds 10 tons.", href: `${YARD_HREF}#order` },
-  { id: "raid", label: "Win a raid", hint: "Three raids a day.", href: "/war#raids" },
+  { id: "order", label: "Order ships", hint: `1 alloy builds ${TONS_PER_ALLOY} tons.`, href: `${YARD_HREF}#order` },
+  { id: "raid", label: "Win a raid", hint: `${RAIDS_PER_DAY} a day, paying up to ${TOP_PAY} credits.`, href: "/war#raids" },
   { id: "land", label: "Take pirate land", hint: "Every place gives a bonus.", href: "/war#map" },
 ];
 
@@ -40,5 +46,7 @@ function furthestStep(state: FleetState): number {
 /** The fleet half of the path. Reaching a later step counts every earlier one as done. */
 export function fleetPathSteps(state: FleetState): PathStep[] {
   const done = furthestStep(state);
-  return FLEET_STEPS.map((step, index) => ({ ...step, done: index < done }));
+  const hintFor = (step: (typeof FLEET_STEPS)[number]) =>
+    step.id === "order" && state.isFirstOrder ? `Your first takes ${FIRST_ORDER_TIME} at most.` : step.hint;
+  return FLEET_STEPS.map((step, index) => ({ ...step, hint: hintFor(step), done: index < done }));
 }
