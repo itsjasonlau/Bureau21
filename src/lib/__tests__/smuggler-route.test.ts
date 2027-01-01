@@ -23,7 +23,7 @@ vi.mock("@/lib/economy", async (importOriginal) => ({
   economyTx: (run: (tx: unknown) => unknown) => run({ inventoryItem: { create: mocks.itemCreate } }),
 }));
 
-import { POST } from "@/app/api/game/smuggler/route";
+import { POST } from "@/app/api/game/smuggling-run/route";
 import { SMUGGLER_RUNS, smugglerFine } from "@/lib/balance";
 
 const post = (body: unknown) => POST(new Request("http://localhost/api", { method: "POST", body: JSON.stringify(body) }));

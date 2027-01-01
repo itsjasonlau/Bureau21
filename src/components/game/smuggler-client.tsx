@@ -22,7 +22,7 @@ export function SmugglerClient({ motivation: initMot, credits: initCredits }: Pr
     setResult(null);
     setError(null);
     try {
-      const res = await fetch("/api/game/smuggler", {
+      const res = await fetch("/api/game/smuggling-run", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ run: run.key, fine: smugglerFine(run, credits) }),

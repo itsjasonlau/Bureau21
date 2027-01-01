@@ -45,7 +45,7 @@ function Contract({ contract, pilot, busy, onClaim }: ContractProps) {
   return (
     <li className="flex flex-col px-4 pb-2 pt-4">
       <div className="flex items-baseline justify-between gap-3">
-        <h3 className="text-sm font-semibold text-ink">{contract.name}</h3>
+        <h3 className="text-sm font-semibold text-ink">{contract.name}{contract.isFromYesterday ? " (yesterday)" : ""}</h3>
         <p className="shrink-0 text-[13px] tabular-nums text-ink">{contract.rewardCredits} credits</p>
       </div>
       <p className="mb-3 mt-1 text-[13px] leading-snug text-ink-muted">
@@ -74,11 +74,11 @@ interface DailyContractsProps {
   pilot: PilotRow;
   busy: boolean;
   onClaim: (contract: DailyContractView) => void;
+  onRetry: () => void;
 }
 
-export function DailyContracts({ contracts, pilot, busy, onClaim }: DailyContractsProps) {
+export function DailyContracts({ contracts, pilot, busy, onClaim, onRetry }: DailyContractsProps) {
   const endsAt = nextHktMidnight(useBridgeNow());
-  if (contracts.length === 0) return null;
   return (
     <section id="contracts" aria-labelledby="contracts-title" className="ui-panel scroll-mt-28 overflow-hidden">
       <div className="flex min-h-[52px] flex-wrap items-center justify-between gap-x-4 px-4 py-2.5">
@@ -89,11 +89,20 @@ export function DailyContracts({ contracts, pilot, busy, onClaim }: DailyContrac
           <TimeLeft to={endsAt} lead="New ones in" done="New ones are ready" />
         </p>
       </div>
-      <ul className="grid divide-y divide-edge border-t border-edge md:grid-cols-3 md:divide-x md:divide-y-0">
-        {contracts.map((contract) => (
-          <Contract key={contract.id} contract={contract} pilot={pilot} busy={busy} onClaim={onClaim} />
-        ))}
-      </ul>
+      {contracts.length === 0 ? (
+        <div className="border-t border-edge px-4 py-4">
+          <p className="mb-3 text-sm text-ink">Your contracts could not be loaded.</p>
+          <ActionButton size="sm" disabled={busy} onClick={onRetry}>
+            Try again
+          </ActionButton>
+        </div>
+      ) : (
+        <ul className="grid divide-y divide-edge border-t border-edge md:grid-cols-3 md:divide-x md:divide-y-0">
+          {contracts.map((contract) => (
+            <Contract key={contract.id} contract={contract} pilot={pilot} busy={busy} onClaim={onClaim} />
+          ))}
+        </ul>
+      )}
     </section>
   );
 }

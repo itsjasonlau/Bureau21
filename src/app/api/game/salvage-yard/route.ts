@@ -1,4 +1,4 @@
-import { EconomyError, economyErrorResponse, economyTx, guardedPilotUpdate } from "@/lib/economy";
+import { EconomyError, economyErrorResponse, economyTx, guardedPilotUpdate, requireInventoryRoom } from "@/lib/economy";
 import { recordContractProgress } from "@/lib/daily-contracts-store";
 import { getOrCreatePilotState } from "@/lib/game-state";
 import { planMotivationSpend } from "@/lib/vitals";
@@ -10,7 +10,12 @@ import { z } from "zod";
 
 const BUSY_ERROR = "Another action is still resolving. Try again.";
 
-/** `day` is the HKT day of the items the player was looking at. */
+/**
+ * Not under the old /salvage path: a page left open through a rollback must get a
+ * 404 there, not the old paid draw.
+ *
+ * `day` is the HKT day of the items the player was looking at.
+ */
 const schema = z.object({
   itemName: z.string().min(1).max(60),
   day: z.iso.date(),
@@ -58,6 +63,7 @@ export async function POST(request: Request) {
         { credits: { decrement: price.credits }, ...spend.data }
       );
       if (!row) throw new EconomyError(BUSY_ERROR, 409);
+      await requireInventoryRoom(tx, pilot.id);
       await tx.inventoryItem.create({
         data: {
           pilotId: pilot.id,

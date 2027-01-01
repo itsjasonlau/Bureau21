@@ -1,9 +1,13 @@
 import { EconomyError, economyErrorResponse, economyTx, type Db } from "@/lib/economy";
 import { prisma } from "@/lib/prisma";
+import { throttleUser } from "@/lib/rate-limit";
 import { requireUser } from "@/lib/require-user";
 import type { InventoryItem } from "@prisma/client";
 import { NextResponse } from "next/server";
 import { z } from "zod";
+
+/** Trying on a full inventory of gear takes 40 clicks. */
+const CHANGES_PER_MINUTE = 120;
 
 const schema = z.object({
   itemId: z.string().min(1),
@@ -41,6 +45,8 @@ async function setEquipped(tx: Db, userId: string, itemId: string, equip: boolea
 export async function POST(request: Request) {
   const auth = await requireUser();
   if (!auth.ok) return auth.response;
+  const limited = throttleUser("equip", auth.userId, CHANGES_PER_MINUTE);
+  if (limited) return limited;
 
   const body = await request.json().catch(() => null);
   const parsed = schema.safeParse(body);

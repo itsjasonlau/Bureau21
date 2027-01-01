@@ -14,7 +14,8 @@ describe("console action costs", () => {
     expect(actionBlock("jump", ready)).toBeNull();
     expect(actionBlock("jump", { ...ready, fuel: 2 })).toEqual({ kind: "fuel", needed: 3 });
     expect(actionBlock("patrol", { ...ready, hull: 0 })).toMatchObject({ kind: "hull" });
-    expect(actionBlock("repair", { ...ready, fuel: 0 })).toBeNull();
-    expect(actionBlock("repair", { ...ready, credits: 0 })).toMatchObject({ kind: "credits" });
+    expect(actionBlock("repair", { ...ready, hull: 99, fuel: 0 })).toBeNull();
+    expect(actionBlock("repair", { ...ready, hull: 99, credits: 0 })).toMatchObject({ kind: "credits" });
+    expect(actionBlock("repair", ready)).toEqual({ kind: "hull", message: "Hull is already full" });
   });
 });

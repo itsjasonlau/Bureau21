@@ -4,13 +4,15 @@
  * Each HKT day every pilot gets DAILY_CONTRACTS_PER_DAY contracts drawn
  * deterministically (seeded by pilotId + date) from DAILY_CONTRACT_POOL.
  * They are stored in the existing Mission table under a dated title,
- * `Daily:YYYY-MM-DD:<key>`, so no schema change is needed and yesterday's
- * rows simply stop matching today's prefix.
+ * `Daily:YYYY-MM-DD:<key>`, so no schema change is needed. Yesterday's rows
+ * stop counting progress, but a finished one can still be claimed for a day.
  *
  * Row semantics: `currentCount` counts progress, `completed` means CLAIMED
  * (paid). A row with currentCount >= targetCount and completed = false is
  * ready to claim.
  */
+
+import { hktDateKey } from "@/lib/hkt";
 
 /** Server-side events that advance a contract. Each is emitted from one route. */
 export type ContractAction =
@@ -20,9 +22,9 @@ export type ContractAction =
   | "mine_belt" // POST /api/game/action {mine}
   | "dig" // POST /api/game/mining
   | "fish" // POST /api/game/fishing (any cast)
-  | "smuggle" // POST /api/game/smuggler (successful delivery)
+  | "smuggle" // POST /api/game/smuggling-run (successful delivery)
   | "explore" // POST /api/game/exploration
-  | "salvage" // POST /api/game/salvage
+  | "salvage" // POST /api/game/salvage-yard
   | "pit_win" // POST /api/game/fight-pit (won)
   | "study" // POST /api/game/university (one request = one session)
   | "refine" // POST /api/game/refinery
@@ -183,6 +185,8 @@ export interface DailyContractView {
   rewardXp: number;
   rewardCredits: number;
   status: ContractStatus;
+  /** Finished yesterday and not paid yet. It can be claimed until the end of today. */
+  isFromYesterday?: boolean;
 }
 
 /**
@@ -218,4 +222,17 @@ export function dailyContractViews(
       },
     ];
   });
+}
+
+const DAY_MS = 86_400_000;
+
+/** The HKT day before `now`. */
+export const yesterdayKey = (now: Date): string => hktDateKey(new Date(now.getTime() - DAY_MS));
+
+/** Yesterday's contracts that were finished but never claimed. */
+export function unclaimedFromYesterday(pilotId: string, rows: readonly DailyContractRow[], now: Date): DailyContractView[] {
+  const dateKey = yesterdayKey(now);
+  return dailyContractViews(rows, pickDailyContracts(pilotId, dateKey), dateKey)
+    .filter((contract) => contract.status === "ready")
+    .map((contract) => ({ ...contract, isFromYesterday: true }));
 }

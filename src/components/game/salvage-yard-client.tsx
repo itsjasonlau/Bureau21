@@ -30,7 +30,7 @@ export function SalvageYardClient({ motivation: initMot, credits: initCredits, o
     setMessage(null);
     setError(null);
     try {
-      const res = await fetch("/api/game/salvage", {
+      const res = await fetch("/api/game/salvage-yard", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ itemName: item.name, day: offer.day }),

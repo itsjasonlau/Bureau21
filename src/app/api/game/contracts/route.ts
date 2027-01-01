@@ -6,12 +6,17 @@ import { requireUser } from "@/lib/require-user";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
+/** The Bridge loads contracts with the pilot, so this is only called by hand or by a retry. */
+const READS_PER_MINUTE = 60;
+
 const claimSchema = z.object({ missionId: z.string().min(1).max(64) });
 
 /** Today's daily contracts (created on first view of the HKT day). */
 export async function GET() {
   const auth = await requireUser();
   if (!auth.ok) return auth.response;
+  const limited = throttleUser("contracts-read", auth.userId, READS_PER_MINUTE);
+  if (limited) return limited;
 
   const pilot = await getOrCreatePilotState(auth.userId, auth.name);
   return NextResponse.json({ dailyContracts: await getDailyContracts(pilot.id) });

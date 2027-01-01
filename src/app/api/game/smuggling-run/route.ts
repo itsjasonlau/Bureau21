@@ -10,7 +10,12 @@ import { requireUser } from "@/lib/require-user";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
-/** `fine` is the amount the player was shown, so nobody risks more than they agreed to. */
+/**
+ * Not under the old /smuggler path: a page left open through a rollback must get a
+ * 404 there, not the old random run.
+ *
+ * `fine` is the amount the player was shown, so nobody risks more than they agreed to.
+ */
 const schema = z.object({
   run: z.string().max(20),
   fine: z.number().int().min(0),

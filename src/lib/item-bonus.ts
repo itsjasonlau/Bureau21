@@ -5,6 +5,7 @@ export function itemBonusText(bonusType: string, bonusAmt: number): string {
     case "xp": return `+${bonusAmt}% XP from station actions`;
     case "hull": return `Hull takes ${bonusAmt} less damage`;
     case "fuel": return `${bonusAmt}% chance to save 1 fuel`;
+    case "access": return "Opens restricted places";
     default: return `+${bonusAmt} ${bonusType.toUpperCase()}`;
   }
 }

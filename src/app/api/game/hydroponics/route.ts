@@ -131,7 +131,8 @@ export async function GET() {
   return NextResponse.json({
     state: result.state,
     credits: result.credits,
-    offline: result.report.elapsedHours > MIN_REPORTED_OFFLINE_HOURS ? result.report : null,
+    // firedStaff: farm tabs opened before 0.8.0 read it. Remove it in the next release.
+    offline: result.report.elapsedHours > MIN_REPORTED_OFFLINE_HOURS ? { ...result.report, firedStaff: [] } : null,
     serverNow: now,
   });
 }

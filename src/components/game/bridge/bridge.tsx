@@ -89,7 +89,7 @@ export function Bridge({ pilot: firstPilot, counts, contracts: firstContracts, f
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_300px] xl:grid-cols-[minmax(0,1fr)_320px]">
         <div className="min-w-0 space-y-4">
           <LiveFleet fleet={fleet}>{top}</LiveFleet>
-          <DailyContracts contracts={contracts} pilot={pilot} busy={game.busy} onClaim={(contract) => void game.claim(contract)} />
+          <DailyContracts contracts={contracts} pilot={pilot} busy={game.busy} onClaim={(contract) => void game.claim(contract)} onRetry={() => void game.refresh()} />
           <PilotConsole game={game} />
         </div>
         <div className="min-w-0 space-y-4">{rail}</div>

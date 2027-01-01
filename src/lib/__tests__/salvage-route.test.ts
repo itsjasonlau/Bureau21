@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
   guardedPilotUpdate: vi.fn(),
   recordContractProgress: vi.fn(),
   itemCreate: vi.fn(),
+  itemCount: vi.fn(),
   secureRandom: vi.fn(),
 }));
 
@@ -20,11 +21,12 @@ vi.mock("@/lib/secure-random", async (importOriginal) => ({
 vi.mock("@/lib/economy", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/economy")>()),
   guardedPilotUpdate: mocks.guardedPilotUpdate,
-  economyTx: (run: (tx: unknown) => unknown) => run({ inventoryItem: { create: mocks.itemCreate } }),
+  economyTx: (run: (tx: unknown) => unknown) => run({ inventoryItem: { create: mocks.itemCreate, count: mocks.itemCount } }),
 }));
 
-import { POST } from "@/app/api/game/salvage/route";
+import { POST } from "@/app/api/game/salvage-yard/route";
 import { SALVAGE_PRICES } from "@/lib/balance";
+import { INVENTORY_CAP } from "@/lib/constants";
 import { ARMORY_PRICES, ITEM_TEMPLATES } from "@/lib/item-data";
 import { pawnValue } from "@/lib/pawn";
 import { salvageOffer } from "@/lib/salvage-offer";
@@ -42,6 +44,7 @@ beforeEach(() => {
   mocks.requireUser.mockResolvedValue({ ok: true, userId: `salvage-${userSeq}`, name: "Nova" });
   mocks.getOrCreatePilotState.mockResolvedValue(pilot());
   mocks.guardedPilotUpdate.mockResolvedValue({ id: "pilot-1", credits: 1, motivation: 2, ore: 3 });
+  mocks.itemCount.mockResolvedValue(INVENTORY_CAP - 1);
 });
 
 describe("salvageOffer", () => {
@@ -102,6 +105,15 @@ describe("taking a salvage item", () => {
     expect((await post({ itemName: offer.items[0].name, day: "2020-01-01" })).status).toBe(409);
     expect((await post({})).status).toBe(400);
     expect(mocks.guardedPilotUpdate).not.toHaveBeenCalled();
+  });
+
+  it("refuses when the inventory is full, rolling the charge back", async () => {
+    mocks.itemCount.mockResolvedValue(INVENTORY_CAP);
+    const response = await post({ itemName: offer.items[0].name, day: offer.day });
+    expect(response.status).toBe(400);
+    expect((await response.json()).error).toContain("Inventory full (20/20)");
+    expect(mocks.itemCreate).not.toHaveBeenCalled();
+    expect(mocks.recordContractProgress).not.toHaveBeenCalled();
   });
 
   it("gives nothing when the pilot cannot pay or another request got there first", async () => {

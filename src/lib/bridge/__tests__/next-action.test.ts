@@ -268,3 +268,16 @@ describe("chooseNextAction without the fleet", () => {
     expect(Boolean(next.isWaiting)).toBe(isFuelWait);
   });
 });
+
+describe("a pilot who won a raid and then lost every ship", () => {
+  it("is never told to win a first raid or build first ships", () => {
+    const supplies = [{}, { ore: 50 }, { ore: 50, capacity: 0 }, { alloy: 40 }, { alloy: 40, credits: 0 }, { raidsLeft: 0 }];
+    for (const over of supplies) {
+      for (const canMineAt of [NOW - MINUTE, NOW + 60 * MINUTE]) {
+        const next = chooseNextAction(input({ fleet: wonRaid(over), canMineAt }));
+        expect(`${next.title} ${next.detail} ${next.action.label}`, JSON.stringify(over)).not.toMatch(/first|win (a|one|your)/i);
+        expect(next.step).not.toBe("raid");
+      }
+    }
+  });
+});

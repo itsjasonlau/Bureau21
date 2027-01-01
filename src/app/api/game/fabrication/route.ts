@@ -1,4 +1,4 @@
-import { EconomyError, economyErrorResponse, economyTx, guardedPilotUpdate } from "@/lib/economy";
+import { EconomyError, economyErrorResponse, economyTx, guardedPilotUpdate, requireInventoryRoom } from "@/lib/economy";
 import { getOrCreatePilotState } from "@/lib/game-state";
 import { ITEM_TEMPLATES } from "@/lib/item-data";
 import { prisma } from "@/lib/prisma";
@@ -119,6 +119,7 @@ export async function POST(request: Request) {
       if (!row) {
         throw new EconomyError(`Not enough ore. Need ${recipe.oreCost}, you have ${pilot.ore}.`);
       }
+      await requireInventoryRoom(tx, row.id);
       await tx.inventoryItem.create({
         data: {
           pilotId: row.id,
