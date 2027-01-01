@@ -482,9 +482,16 @@ body::before {
   outline: 2px solid rgb(var(--t-accent));
   outline-offset: 2px;
 }
-.ui-btn:disabled,
 .ui-btn[aria-disabled="true"] {
-  opacity: 0.45;
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+/* Muted but readable: the label still says what the button will do. */
+.ui-btn:disabled {
+  border-color: rgb(var(--t-edge-strong));
+  background: rgb(var(--t-surface-sunken));
+  color: rgb(var(--t-ink-muted));
+  box-shadow: none;
   cursor: not-allowed;
 }
 .ui-btn--sm { padding: 0 0.75rem; font-size: 11px; }

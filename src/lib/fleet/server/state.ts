@@ -11,7 +11,7 @@ import { toCounts } from "@/lib/fleet/server/store";
 import {
   allHoldings, toFleetView, toHoldingView, toIncomingView, toOrderView, toReportView,
 } from "@/lib/fleet/server/views";
-import { accrueCapacity, launchBlock, tonsOf } from "@/lib/fleet/rules";
+import { accrueCapacity, landConditions, launchBlock, tonsOf } from "@/lib/fleet/rules";
 import type { FleetState } from "@/lib/fleet/types";
 import { prisma } from "@/lib/prisma";
 
@@ -53,7 +53,9 @@ export function toFleetState(rows: Rows, pilotId: string, now: Date): FleetState
   const holdingRow = new Map(rows.holdings.map((row) => [row.key, row]));
   const besieged = new Set(incoming.filter((fleet) => fleet.status === "sieging").map((fleet) => fleet.holdingKey));
   const stacksAway = [...orders, ...fleets.flatMap((fleet) => fleet.stacks)];
-  const { createdAt: accountCreatedAt } = pilot.user;
+  const applicant = {
+    accountCreatedAt: pilot.user.createdAt, raidsFinished: yard.raidsFinished, emailOk: isEmailOk(pilot.user),
+  };
   return {
     now: now.toISOString(), ore: pilot.ore, credits: pilot.credits, alloy: yard.alloy,
     capacity: accrueCapacity(yard.capacity, yard.capacityAt, now).capacity, capacityMax: YARD.CAPACITY_MAX,
@@ -61,9 +63,8 @@ export function toFleetState(rows: Rows, pilotId: string, now: Date): FleetState
     dockUsed: stacksAway.reduce((sum, stack) => sum + tonsOf(toCounts([stack])), tonsOf(hangar)),
     dockMax: perks.dockMax, hangar, orders: orders.map(toOrderView),
     raidsLeft: Math.max(0, RAIDS_PER_DAY - raidsUsedToday(yard, now)),
-    landBlockedReason: launchBlock(
-      { accountCreatedAt, raidsFinished: yard.raidsFinished, emailOk: isEmailOk(pilot.user) }, now,
-    ),
+    landBlockedReason: launchBlock(applicant, now),
+    landConditions: landConditions(applicant, now),
     holdingLimit: LAND.MAX_HOLDINGS,
     holdings: holdings.map((holding) => toHoldingView(holding, { pilotId, travelMs: perks.travelMs, fleets, now })),
     fleets: fleets.map((fleet) => toFleetView(fleet, { besieged, now })),
@@ -72,12 +73,16 @@ export function toFleetState(rows: Rows, pilotId: string, now: Date): FleetState
   };
 }
 
-/** One snapshot, so ships never show in two places at once. */
+/**
+ * One snapshot, so ships never show in two places at once. `now` is taken before
+ * it, so a slow read never claims to be newer than what it saw.
+ */
 export async function readFleetState(who: Commander): Promise<FleetState> {
+  const now = new Date();
   const rows = await prisma.$transaction((tx) => readRows(tx, who), {
     isolationLevel: "RepeatableRead", maxWait: 5_000, timeout: 10_000,
   });
-  return toFleetState(rows, who.pilotId, new Date());
+  return toFleetState(rows, who.pilotId, now);
 }
 
 export async function openFleetState(who: Commander): Promise<FleetState> {

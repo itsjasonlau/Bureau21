@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { AlarmMark } from "@/components/game/fleet/holding-mark";
 import { Countdown, ServerClock } from "@/components/game/fleet/server-clock";
 import type { FleetState } from "@/lib/fleet/types";
+import { EVENT_DELAY_MS, POLL_MS } from "@/lib/fleet-view/refresh";
 
 interface Alert {
   place: string;
@@ -24,18 +25,48 @@ function toAlert(state: FleetState): Alert | null {
   };
 }
 
-/** Lobby strip shown only while the player's land is under attack. Says nothing if fleets are unavailable. */
-export function SiegeAlert() {
+/** The battle is fought by whoever reads next, so an alert that is already due is asked about again at poll speed. */
+function nextCheckDelay(alert: Alert): number {
+  const left = Date.parse(alert.battleAt) - (Date.now() + alert.offsetMs);
+  return left > 0 ? left + EVENT_DELAY_MS.min + Math.random() * EVENT_DELAY_MS.spread : POLL_MS;
+}
+
+function useSiegeAlert(): Alert | null {
   const [alert, setAlert] = useState<Alert | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
-    fetch("/api/game/fleet/state", { cache: "no-store", signal: controller.signal })
-      .then((res) => (res.ok ? (res.json() as Promise<{ state: FleetState }>) : null))
-      .then((data) => setAlert(data ? toAlert(data.state) : null))
-      .catch(() => undefined);
-    return () => controller.abort();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+
+    let isShown = false;
+
+    async function check() {
+      const res = await fetch("/api/game/fleet/state", { cache: "no-store", signal: controller.signal });
+      if (!res.ok) throw new Error(`Fleet state answered ${res.status}`);
+      const next = toAlert(((await res.json()) as { state: FleetState }).state);
+      isShown = next !== null;
+      setAlert(next);
+      if (next) timer = setTimeout(run, nextCheckDelay(next));
+    }
+    // A failed first check stays silent. Later ones keep the alert up and try again.
+    const run = () =>
+      void check().catch(() => {
+        if (isShown && !controller.signal.aborted) timer = setTimeout(run, POLL_MS);
+      });
+
+    run();
+    return () => {
+      controller.abort();
+      clearTimeout(timer);
+    };
   }, []);
+
+  return alert;
+}
+
+/** Lobby strip shown only while the player's land is under attack. Says nothing if fleets are unavailable. */
+export function SiegeAlert() {
+  const alert = useSiegeAlert();
 
   if (!alert) return null;
   return (
@@ -47,7 +78,7 @@ export function SiegeAlert() {
         <AlarmMark className="h-4 w-4 shrink-0 text-danger" />
         <span className="font-semibold">{alert.place} is under attack.</span>
         <span className="text-ink-muted">
-          Battle in <Countdown to={alert.battleAt} className="font-semibold tabular-nums text-danger" />
+          <Countdown to={alert.battleAt} lead="Battle in" done="The battle is due now" className="font-semibold tabular-nums text-danger" />
           {alert.others > 0 ? `, and ${alert.others} more coming` : ""}
         </span>
         <span className="font-semibold text-accent underline underline-offset-4 sm:ml-auto">Go and defend</span>

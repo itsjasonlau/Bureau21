@@ -5,7 +5,9 @@ import type { FleetState, FleetView, HoldingView } from "@/lib/fleet/types";
 import { fleetDistance, holdingStatus } from "@/lib/fleet-view/holding-status";
 import {
   fillFleet,
-  landCommitted,
+  clampShips,
+  landLimitAdvice,
+  outnumberedText,
   maxBatches,
   maxSmelt,
   nextEventAt,
@@ -32,7 +34,7 @@ const fleet = (over: Partial<FleetView> = {}): FleetView => ({
 
 const state = (over: Partial<FleetState> = {}): FleetState => ({
   now: iso(0), ore: 50, credits: 10_000, alloy: 10, capacity: 60, capacityMax: 180, buildCreditsPerAlloy: 20, dockUsed: 0,
-  dockMax: YARD.DOCK_TONS, hangar: NO_SHIPS, orders: [], raidsLeft: 3, landBlockedReason: null, holdingLimit: 2,
+  dockMax: YARD.DOCK_TONS, hangar: NO_SHIPS, orders: [], raidsLeft: 3, landBlockedReason: null, landConditions: [], holdingLimit: 2,
   holdings: [], fleets: [], incoming: [], reports: [], ...over,
 });
 
@@ -97,10 +99,28 @@ describe("fleet picks", () => {
     expect(reinforcementRoom(state({ fleets }), own)).toBe(LAND.BATTLE_LIMIT_TONS - 1000);
   });
 
-  it("counts land held and attacks under way, not fleets coming home", () => {
-    const holdings = [holding({ owner: { name: "Me", isYou: true } }), holding()];
-    const fleets = [fleet(), fleet({ status: "returning" }), fleet({ purpose: "garrison" })];
-    expect(landCommitted(state({ holdings, fleets }))).toBe(2);
+  it("gives advice that fits what fills the land limit", () => {
+    const mine = holding({ owner: { name: "Me", isYou: true } });
+    const others = [fleet({ status: "returning" }), fleet({ purpose: "garrison" })];
+    expect(landLimitAdvice(state({ holdings: [mine, holding()], fleets: others }))).toBeNull();
+    expect(landLimitAdvice(state({ holdings: [mine, mine], fleets: others }))).toContain("Give one up");
+
+    const flying = landLimitAdvice(state({ holdings: [mine, holding()], fleets: [fleet()] }));
+    expect(flying).toContain("You hold 1 and have 1 attack under way. Wait for the battle, or call a fleet back.");
+    const sieging = landLimitAdvice(state({ holdings: [mine], fleets: [fleet({ status: "sieging", canRecall: false })] }));
+    expect(sieging).toMatch(/under way\. Wait for the battle\.$/);
+  });
+
+  it("never keeps a pick the hangar cannot fill", () => {
+    const hangar = { clerk: 10, bailiff: 0, inspector: 5 };
+    expect(clampShips({ clerk: 50, bailiff: 3, inspector: 2 }, hangar)).toEqual({ clerk: 10, bailiff: 0, inspector: 2 });
+  });
+
+  it("warns only when the target is known to be heavier", () => {
+    const ships = { ...NO_SHIPS, clerk: 120 };
+    expect(outnumberedText(ships, 300)).toBe("120 tons against 300 tons");
+    for (const tons of [120, 60, null]) expect(outnumberedText(ships, tons)).toBeNull();
+    expect(outnumberedText(NO_SHIPS, 300)).toBeNull();
   });
 });
 

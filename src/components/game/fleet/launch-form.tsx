@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { Disclosure } from "@/components/game/fleet/disclosure";
-import { ConfirmDialog, FormError, LossWarning } from "@/components/game/fleet/fleet-dialog";
+import { ConfirmDialog, FormError, LossWarning, OutnumberedNote } from "@/components/game/fleet/fleet-dialog";
 import { useServerNow } from "@/components/game/fleet/server-clock";
 import { ShipPicker } from "@/components/game/fleet/ship-picker";
 import { useFleetAction, type FleetLink } from "@/components/game/fleet/use-fleet";
@@ -14,7 +14,7 @@ import { LAND, NO_SHIPS } from "@/lib/fleet/config";
 import { tonsOf } from "@/lib/fleet/rules";
 import type { FleetState, HoldingView, ShipCounts } from "@/lib/fleet/types";
 import { describeShips, formatCountdown, formatDuration, formatMoment, formatTons } from "@/lib/fleet-view/format";
-import { pickProblem, previewBattle, reinforcementRoom } from "@/lib/fleet-view/preview";
+import { clampShips, outnumberedText, pickProblem, previewBattle, reinforcementRoom } from "@/lib/fleet-view/preview";
 
 interface LaunchFormProps {
   state: FleetState;
@@ -65,6 +65,19 @@ function EmptyHangar() {
   );
 }
 
+function FullGarrison() {
+  return (
+    <p className="text-[13px] leading-relaxed text-ink-muted">
+      The garrison is full. One place holds {formatTons(LAND.BATTLE_LIMIT_TONS)} at most, counting ships on their way there.
+    </p>
+  );
+}
+
+const AFTER_BATTLE = {
+  attack: "If you win, the rest stay there as the garrison. If you lose, they fly home.",
+  reinforce: "If this place falls, the land is gone and the rest fly home.",
+};
+
 interface LaunchConfirmProps {
   holding: HoldingView;
   picked: ShipCounts;
@@ -81,53 +94,58 @@ function LaunchConfirm({ holding, picked, timing, ...dialog }: LaunchConfirmProp
     <ConfirmDialog
       title={isAttack ? `Attack ${holding.name}?` : `Reinforce ${holding.name}?`}
       confirmLabel={isAttack ? "Launch attack" : "Send ships"}
+      focusAfter="holding-title"
       {...dialog}
     >
       <p className="text-ink">
         {describeShips(picked)}. {formatTons(tonsOf(picked))} in all.
       </p>
       {timing}
-      <LossWarning />
+      <OutnumberedNote text={outnumberedText(picked, holding.pirateTons)} />
+      <LossWarning after={isAttack ? AFTER_BATTLE.attack : AFTER_BATTLE.reinforce} />
     </ConfirmDialog>
   );
 }
 
-function useLaunch(holding: HoldingView, send: FleetLink["send"], isAttack: boolean) {
-  const [picked, setPicked] = useState<ShipCounts>(NO_SHIPS);
+function useLaunch({ state, holding, send }: LaunchFormProps, isAttack: boolean) {
+  const [chosen, setPicked] = useState<ShipCounts>(NO_SHIPS);
   const [confirming, setConfirming] = useState(false);
   const { busy, error, run, clearError } = useFleetAction(send);
+  const picked = clampShips(chosen, state.hangar);
 
   function openConfirm() {
     clearError();
     setConfirming(true);
   }
 
-  async function launch() {
-    const response = await run("launch", { holdingKey: holding.key, ships: picked });
-    if (!response) return;
-    setConfirming(false);
-    setPicked(NO_SHIPS);
-    toast(isAttack ? `Fleet launched for ${holding.name}` : `Reinforcements sent to ${holding.name}`, "info");
-  }
+  const launch = () =>
+    run("launch", { holdingKey: holding.key, ships: picked }, () => {
+      setConfirming(false);
+      setPicked(NO_SHIPS);
+      toast(isAttack ? `Fleet launched for ${holding.name}` : `Reinforcements sent to ${holding.name}`, "info");
+    });
 
   return { picked, setPicked, confirming, openConfirm, closeConfirm: () => setConfirming(false), busy, error, launch };
 }
 
-export function LaunchForm({ state, holding, send }: LaunchFormProps) {
+export function LaunchForm(props: LaunchFormProps) {
+  const { state, holding } = props;
   const isAttack = !holding.owner?.isYou;
-  const { picked, setPicked, confirming, openConfirm, closeConfirm, busy, error, launch } = useLaunch(holding, send, isAttack);
+  const { picked, setPicked, confirming, openConfirm, closeConfirm, busy, error, launch } = useLaunch(props, isAttack);
+  const limit = isAttack ? LAND.BATTLE_LIMIT_TONS : reinforcementRoom(state, holding);
 
+  if (limit === 0) return <FullGarrison />;
   if (tonsOf(state.hangar) === 0) return <EmptyHangar />;
 
-  const limit = isAttack ? LAND.BATTLE_LIMIT_TONS : reinforcementRoom(state, holding);
   const problem = pickProblem(picked, limit, isAttack ? LAND.MIN_ATTACK_TONS : 0);
   const timing = isAttack ? <AttackTiming holding={holding} /> : <ReinforceTiming state={state} holding={holding} />;
 
   return (
     <div className="space-y-4">
-      <ShipPicker available={state.hangar} picked={picked} limitTons={limit} onChange={setPicked} />
+      <ShipPicker title={isAttack ? "Ships for the attack" : "Ships to reinforce with"} available={state.hangar} picked={picked} limitTons={limit} onChange={setPicked} />
       <div className="space-y-1.5 text-[13px] leading-relaxed text-ink-muted">{timing}</div>
-      <LossWarning />
+      <OutnumberedNote text={outnumberedText(picked, holding.pirateTons)} />
+      <LossWarning after={isAttack ? AFTER_BATTLE.attack : AFTER_BATTLE.reinforce} />
       <ActionButton
         block
         variant={isAttack ? "danger" : "primary"}

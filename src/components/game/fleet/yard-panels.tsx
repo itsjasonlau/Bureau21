@@ -57,11 +57,11 @@ function SmeltForm({ state, send }: { state: FleetState; send: FleetLink["send"]
   const { busy, error, run } = useFleetAction(send);
   const amount = Math.min(wanted ?? max, max);
 
-  async function smelt() {
-    if (!(await run("smelt", { ore: amount }))) return;
-    toast(`Smelted ${formatNumber(amount)} alloy`, "gain");
-    setWanted(null);
-  }
+  const smelt = () =>
+    run("smelt", { ore: amount }, () => {
+      toast(`Smelted ${formatNumber(amount)} alloy`, "gain");
+      setWanted(null);
+    });
 
   if (max === 0) return <NothingToSmelt ore={state.ore} />;
   return (
@@ -92,7 +92,7 @@ function SmeltForm({ state, send }: { state: FleetState; send: FleetLink["send"]
 
 export function SmeltPanel({ state, send }: { state: FleetState; send: FleetLink["send"] }) {
   return (
-    <section aria-labelledby="smelt-title" className="ui-panel space-y-4 p-4 sm:p-5">
+    <section id="smelter" aria-labelledby="smelt-title" className="ui-panel scroll-mt-28 space-y-4 p-4 sm:p-5">
       <h2 id="smelt-title" className={TITLE_CLASS}>
         Smelter
       </h2>
@@ -119,7 +119,7 @@ export function BuildQueue({ state }: { state: FleetState }) {
   const nowMs = useServerNow();
   const orders = [...state.orders].sort((a, b) => Date.parse(a.completesAt) - Date.parse(b.completesAt));
   return (
-    <section aria-labelledby="queue-title" className="ui-panel p-4 sm:p-5">
+    <section id="queue" aria-labelledby="queue-title" className="ui-panel scroll-mt-28 p-4 sm:p-5">
       <div className="mb-3 flex items-baseline justify-between gap-3">
         <h2 id="queue-title" className={TITLE_CLASS}>
           Build queue
@@ -144,7 +144,7 @@ export function BuildQueue({ state }: { state: FleetState }) {
                   {index === 0 ? "Building now, ready" : "Waiting, ready"} {formatMoment(Date.parse(order.completesAt), nowMs)}
                 </p>
               </div>
-              <Countdown to={order.completesAt} className="shrink-0 text-base font-semibold tabular-nums text-ink" />
+              <Countdown to={order.completesAt} done="Done" className="shrink-0 text-base font-semibold tabular-nums text-ink" />
             </li>
           ))}
         </ol>

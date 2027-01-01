@@ -93,18 +93,28 @@ function RoundList({ you, them }: Pick<ReportSummary, "you" | "them">) {
   );
 }
 
+function GainRow({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex justify-between gap-4 py-2">
+      <dt className="text-ink-muted">{label}</dt>
+      <dd className="text-right font-semibold tabular-nums text-ink">{value}</dd>
+    </div>
+  );
+}
+
 function Gains({ report }: { report: BattleReportView }) {
-  const gains = [
+  const reward = [
     report.creditsGained > 0 ? `${formatNumber(report.creditsGained)} credits` : null,
     report.oreGained > 0 ? `${formatNumber(report.oreGained)} ore` : null,
-    report.alloyRecovered > 0 ? `${formatNumber(report.alloyRecovered)} alloy from the wrecks` : null,
   ].filter(Boolean);
-  if (gains.length === 0) return <p className="text-[13px] text-ink-muted">You brought nothing back.</p>;
+  if (reward.length === 0 && report.alloyRecovered === 0) {
+    return <p className="text-[13px] text-ink-muted">You brought nothing back.</p>;
+  }
   return (
-    <p className="text-[13px] leading-relaxed text-ink">
-      <span className="text-ink-muted">You got </span>
-      {gains.join(", ")}.
-    </p>
+    <dl className="divide-y divide-edge border-y border-edge text-[13px]">
+      {reward.length > 0 ? <GainRow label="Reward" value={reward.join(", ")} /> : null}
+      {report.alloyRecovered > 0 ? <GainRow label="Recovered from wrecks" value={`${formatNumber(report.alloyRecovered)} alloy`} /> : null}
+    </dl>
   );
 }
 

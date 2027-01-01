@@ -10,6 +10,7 @@ import { formatNumber, formatTons } from "@/lib/fleet-view/format";
 import { fillFleet } from "@/lib/fleet-view/preview";
 
 interface ShipPickerProps {
+  title: string;
   available: ShipCounts;
   picked: ShipCounts;
   limitTons: number;
@@ -59,7 +60,7 @@ function ShipRow({ ship, available, count, onCount }: ShipRowProps) {
           disabled={empty}
           onFocus={(event) => event.target.select()}
           onChange={(event) => onCount(clampCount(Number(event.target.value.replace(/\D/g, "")), available))}
-          className="h-11 w-12 bg-transparent text-center text-base tabular-nums text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-35"
+          className="h-11 w-[3.75rem] bg-transparent px-0 text-center text-base tabular-nums text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-35"
         />
         <button type="button" className={STEP_CLASS} disabled={count >= available} onClick={() => onCount(count + 1)} aria-label={`One ${spec.name} more`}>
           <span aria-hidden="true">+</span>
@@ -88,10 +89,10 @@ function TonnageGauge({ tons, limit }: { tons: number; limit: number }) {
   );
 }
 
-export function ShipPicker({ available, picked, limitTons, onChange }: ShipPickerProps) {
+export function ShipPicker({ title, available, picked, limitTons, onChange }: ShipPickerProps) {
   return (
     <fieldset>
-      <legend className="text-[13px] font-semibold text-ink">Ships to send</legend>
+      <legend className="text-[13px] font-semibold text-ink">{title}</legend>
       <ul className="divide-y divide-edge">
         {SHIP_KEYS.map((ship) => (
           <ShipRow

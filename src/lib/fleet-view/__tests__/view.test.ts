@@ -5,7 +5,6 @@ import type { BattleReportView } from "@/lib/fleet/types";
 import { describeShips, formatCountdown, formatDuration, formatMoment, formatTons } from "@/lib/fleet-view/format";
 import { pointAlong, TALL_CHART, WIDE_CHART } from "@/lib/fleet-view/map-layout";
 import { summarizeReport } from "@/lib/fleet-view/report";
-import { RequestKeys } from "@/lib/fleet-view/request-keys";
 
 const SECOND = 1000;
 const HOUR = 3600 * SECOND;
@@ -13,6 +12,7 @@ const HOUR = 3600 * SECOND;
 describe("format", () => {
   it("counts down in the two largest units and stops at zero", () => {
     expect(formatCountdown(50 * HOUR)).toBe("2d 2h");
+    expect(formatCountdown(24 * HOUR)).toBe("1d");
     expect(formatCountdown(3 * HOUR + 5 * 60 * SECOND)).toBe("3h 05m");
     expect(formatCountdown(12 * 60 * SECOND + 400)).toBe("12m 01s");
     expect(formatCountdown(-5)).toBe("0s");
@@ -32,31 +32,6 @@ describe("format", () => {
     expect(formatMoment(now + HOUR, now)).toBe("tomorrow at 00:30 HKT");
     expect(formatMoment(now - 24 * HOUR, now)).toBe("yesterday at 23:30 HKT");
     expect(formatMoment(now + 72 * HOUR, now)).toBe("Fri 8 Jan at 23:30 HKT");
-  });
-});
-
-describe("RequestKeys", () => {
-  const make = () => {
-    let next = 0;
-    return new RequestKeys(() => `key-${(next += 1)}`);
-  };
-
-  it("keeps the key while the outcome is unknown", () => {
-    const keys = make();
-    const body = { ore: 5 };
-    expect(keys.keyFor("smelt", body)).toBe("key-1");
-    for (const status of [null, 500, 503, 429]) keys.settle("smelt", body, status);
-    expect(keys.keyFor("smelt", { ore: 5 })).toBe("key-1");
-  });
-
-  it("uses a new key after an answer, and for a different command", () => {
-    const keys = make();
-    expect(keys.keyFor("smelt", { ore: 5 })).toBe("key-1");
-    expect(keys.keyFor("smelt", { ore: 6 })).toBe("key-2");
-    keys.settle("smelt", { ore: 5 }, 200);
-    expect(keys.keyFor("smelt", { ore: 5 })).toBe("key-3");
-    keys.settle("smelt", { ore: 6 }, 409);
-    expect(keys.keyFor("smelt", { ore: 6 })).toBe("key-4");
   });
 });
 

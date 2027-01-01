@@ -10,7 +10,7 @@ import { summarizeReport } from "@/lib/fleet-view/report";
 
 function ReportRow({ report, onOpen }: { report: BattleReportView; onOpen: () => void }) {
   const nowMs = useServerNow();
-  const { won, headline, you, them } = summarizeReport(report);
+  const { won, headline, you, them, fought } = summarizeReport(report);
   return (
     <li>
       <button
@@ -35,8 +35,14 @@ function ReportRow({ report, onOpen }: { report: BattleReportView; onOpen: () =>
           </span>
         </span>
         <span className="col-start-2 text-[12px] tabular-nums leading-relaxed text-ink sm:col-start-3 sm:text-right">
-          <span className="sm:block">You lost {formatTons(you.tonsLost)}. </span>
-          <span className="sm:block">They lost {formatTons(them.tonsLost)}.</span>
+          {fought ? (
+            <>
+              <span className="sm:block">You lost {formatTons(you.tonsLost)}. </span>
+              <span className="sm:block">They lost {formatTons(them.tonsLost)}.</span>
+            </>
+          ) : (
+            "No fight"
+          )}
         </span>
       </button>
     </li>
@@ -45,8 +51,8 @@ function ReportRow({ report, onOpen }: { report: BattleReportView; onOpen: () =>
 
 export function ReportList({ reports, onOpen }: { reports: BattleReportView[]; onOpen: (report: BattleReportView) => void }) {
   return (
-    <section id="reports" aria-labelledby="reports-title" className="ui-panel scroll-mt-20 p-4 sm:p-5">
-      <h2 id="reports-title" className="mb-1 font-display text-sm uppercase tracking-[0.06em]">
+    <section id="reports" aria-labelledby="reports-title" className="ui-panel scroll-mt-28 p-4 sm:p-5">
+      <h2 id="reports-title" tabIndex={-1} className="mb-1 outline-none font-display text-sm uppercase tracking-[0.06em]">
         Battle reports
       </h2>
       {reports.length === 0 ? (
@@ -64,11 +70,13 @@ export function ReportList({ reports, onOpen }: { reports: BattleReportView[]; o
 
 export function ReportDialog({ report, onClose }: { report: BattleReportView; onClose: () => void }) {
   const nowMs = useServerNow();
-  const { won, headline } = summarizeReport(report);
+  const { won, headline, fought } = summarizeReport(report);
   return (
-    <FleetDialog title={headline} onClose={onClose}>
+    <FleetDialog title={headline} onClose={onClose} focusAfter="reports-title">
       <p className="mt-1 text-[13px] text-ink-muted">
-        <span className={`font-semibold ${won ? "text-success" : "text-danger"}`}>{won ? "You won" : "You lost"}</span>
+        <span className={`font-semibold ${won ? "text-success" : "text-danger"}`}>
+          {fought ? (won ? "You won" : "You lost") : "No fight"}
+        </span>
         {report.kind === "raid" ? ` against the ${report.place.toLowerCase()}` : ` at ${report.place}`}, {formatMoment(Date.parse(report.happenedAt), nowMs)}
       </p>
       <BattleReport report={report} />

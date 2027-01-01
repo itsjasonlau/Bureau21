@@ -64,8 +64,8 @@ function OrderCost({ state, ship, batches }: { state: FleetState; ship: ShipKey;
   return (
     <dl className="divide-y divide-edge border-y border-edge">
       <CostRow label="You get" value={`${formatNumber(order.quantity)} ${SHIPS[ship].name}${order.quantity === 1 ? "" : "s"}, ${formatTons(order.tons)}`} />
-      <CostRow label="Alloy" value={`${formatNumber(order.alloy)} of ${formatNumber(state.alloy)}`} short={order.alloy > state.alloy} />
-      <CostRow label="Credits" value={`${formatNumber(order.credits)} of ${formatNumber(state.credits)}`} short={order.credits > state.credits} />
+      <CostRow label="Alloy" value={`${formatNumber(order.alloy)} (you have ${formatNumber(state.alloy)})`} short={order.alloy > state.alloy} />
+      <CostRow label="Credits" value={`${formatNumber(order.credits)} (you have ${formatNumber(state.credits)})`} short={order.credits > state.credits} />
       <CostRow label="Build time" value={formatDuration(order.buildMs)} />
       <CostRow label={state.orders.length > 0 ? "Ready, after the queue" : "Ready"} value={formatMoment(order.finishesAt, nowMs)} />
       <CostRow
@@ -150,15 +150,14 @@ export function OrderDesk({ state, send }: OrderDeskProps) {
     clearError();
   }
 
-  async function order() {
-    if (await run("build", { ship, batches })) {
+  const order = () =>
+    run("build", { ship, batches }, () => {
       toast(`${SHIPS[ship].name} order placed`, "info");
       setWanted(1);
-    }
-  }
+    });
 
   return (
-    <section aria-labelledby="order-title" className="ui-panel ui-panel--accent overflow-hidden">
+    <section id="order" aria-labelledby="order-title" className="ui-panel ui-panel--accent scroll-mt-28 overflow-hidden">
       <h2 id="order-title" className="px-4 pt-4 font-display text-sm uppercase tracking-[0.06em] sm:px-6 sm:pt-5">
         Order ships
       </h2>

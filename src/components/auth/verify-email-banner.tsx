@@ -1,30 +1,10 @@
 "use client";
 
-import { useState } from "react";
-
-type Status = "idle" | "sending" | "sent" | "error";
+import { useResendVerification } from "@/components/auth/use-resend-verification";
 
 /** Thin strip under the top bar for credential sign-ups that have not confirmed their email. */
 export function VerifyEmailBanner() {
-  const [status, setStatus] = useState<Status>("idle");
-  const [message, setMessage] = useState("");
-
-  async function resend() {
-    setStatus("sending");
-    try {
-      const response = await fetch("/api/auth/verify-email/resend", { method: "POST" });
-      const payload = (await response.json().catch(() => null)) as { error?: string } | null;
-      if (!response.ok) {
-        setMessage(payload?.error ?? "Could not send the link. Try again later.");
-        setStatus("error");
-        return;
-      }
-      setStatus("sent");
-    } catch {
-      setMessage("Connection error. Try again.");
-      setStatus("error");
-    }
-  }
+  const { status, message, resend } = useResendVerification();
 
   return (
     <div role="status" className="mx-auto mt-2 flex w-full max-w-7xl flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-amber-200">

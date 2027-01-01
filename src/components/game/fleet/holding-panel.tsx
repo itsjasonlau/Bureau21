@@ -1,22 +1,26 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode } from "react";
+import { Disclosure } from "@/components/game/fleet/disclosure";
 import { HoldingKindMark, KIND_LABEL, SafeMark } from "@/components/game/fleet/holding-mark";
 import { IncomingList } from "@/components/game/fleet/incoming";
+import { LandConditions } from "@/components/game/fleet/land-conditions";
 import { LaunchForm } from "@/components/game/fleet/launch-form";
 import { AbandonLand, DefenceHour, Garrison, MineOre } from "@/components/game/fleet/own-land";
 import { Countdown, useServerNow } from "@/components/game/fleet/server-clock";
 import type { FleetLink } from "@/components/game/fleet/use-fleet";
 import { Panel } from "@/components/ui/panel";
 import { LAND, YARD } from "@/lib/fleet/config";
-import type { FleetState, HoldingKind, HoldingView } from "@/lib/fleet/types";
+import type { FleetState, HoldingKind, HoldingView, LandCondition } from "@/lib/fleet/types";
 import { formatDuration, formatHour, formatTons } from "@/lib/fleet-view/format";
 import { holdingStatus, type HoldingStatus } from "@/lib/fleet-view/holding-status";
-import { landCommitted } from "@/lib/fleet-view/preview";
+import { landLimitAdvice } from "@/lib/fleet-view/preview";
 
 interface HoldingPanelProps {
   state: FleetState;
   holding: HoldingView | null;
+  /** Goes up each time the player asks for a place, also when it is the one already open. */
+  visit: number;
   send: FleetLink["send"];
 }
 
@@ -29,15 +33,16 @@ const KIND_BENEFIT: Record<HoldingKind, string> = {
 
 const DAY_HOURS = (ms: number) => ms / (60 * 60 * 1000);
 
-function LandRules({ blockedReason }: { blockedReason: string | null }) {
+function LandRules({ conditions }: { conditions: LandCondition[] }) {
+  const isBlocked = conditions.some((condition) => !condition.met);
   return (
-    <Panel padding="lg" className={blockedReason ? "" : "hidden lg:block"}>
+    <Panel padding="lg" className={isBlocked ? "" : "hidden lg:block"}>
       <h2 className="font-display text-sm uppercase tracking-[0.06em]">Pick a place on the map</h2>
       <ol className="mt-4 space-y-3 text-[13px] leading-relaxed text-ink-muted">
-        {blockedReason ? (
+        {isBlocked ? (
           <li>
             <strong className="block text-ink">Before you take land</strong>
-            {blockedReason}
+            <LandConditions conditions={conditions} />
           </li>
         ) : null}
         <li>
@@ -78,7 +83,7 @@ function HoldingFacts({ holding, status }: { holding: HoldingView; status: Holdi
         <Fact label="Protected for">
           <span className="inline-flex items-center gap-1.5 text-success">
             <SafeMark />
-            <Countdown to={holding.protectedUntil} />
+            <Countdown to={holding.protectedUntil} done="Ending now" />
           </span>
         </Fact>
       ) : null}
@@ -100,21 +105,44 @@ function AttackSection({ state, holding, status, send }: {
     return (
       <div className="ui-tile border-warning/50 p-4">
         <p className="text-[13px] font-semibold text-warning">You cannot take land yet</p>
-        <p className="mt-1 text-[13px] leading-relaxed text-ink-muted">{state.landBlockedReason}</p>
+        <LandConditions conditions={state.landConditions} />
       </div>
     );
   }
-  if (landCommitted(state) >= state.holdingLimit) {
-    return (
-      <p className="text-[13px] leading-relaxed text-ink-muted">
-        You can hold {state.holdingLimit} places at once, counting attacks under way. Give one up to go after this one.
-      </p>
-    );
-  }
+  const limitAdvice = landLimitAdvice(state);
+  if (limitAdvice) return <p className="text-[13px] leading-relaxed text-ink-muted">{limitAdvice}</p>;
   return <LaunchForm state={state} holding={holding} send={send} />;
 }
 
-function OwnSection({ state, holding, send }: { state: FleetState; holding: HoldingView; send: FleetLink["send"] }) {
+interface OwnSectionProps {
+  state: FleetState;
+  holding: HoldingView;
+  send: FleetLink["send"];
+}
+
+/** Land under attack: reinforcing comes first and everything that can wait is folded away. */
+function DefendSection({ state, holding, send }: OwnSectionProps) {
+  const isBesieged = state.incoming.some((attack) => attack.holdingKey === holding.key && attack.status === "sieging");
+  return (
+    <div className="space-y-5">
+      <p className="text-[13px] leading-relaxed text-ink">
+        <strong>If you lose the battle, this land is gone.</strong>{" "}
+        {isBesieged ? "The garrison cannot leave during a siege." : "The garrison can still leave until the attackers arrive."}
+      </p>
+      <LaunchForm state={state} holding={holding} send={send} />
+      <Garrison state={state} holding={holding} send={send} />
+      <Disclosure label={holding.kind === "mine" ? "Ore, defence hour and giving up" : "Defence hour and giving up"}>
+        <div className="space-y-5 pt-2">
+          {holding.kind === "mine" ? <MineOre holding={holding} send={send} /> : null}
+          <DefenceHour holding={holding} send={send} />
+          <AbandonLand state={state} holding={holding} send={send} />
+        </div>
+      </Disclosure>
+    </div>
+  );
+}
+
+function OwnSection({ state, holding, send }: OwnSectionProps) {
   return (
     <div className="space-y-5">
       {holding.kind === "mine" ? <MineOre holding={holding} send={send} /> : null}
@@ -126,8 +154,8 @@ function OwnSection({ state, holding, send }: { state: FleetState; holding: Hold
   );
 }
 
-/** Facts and orders for the selected holding. Takes focus when the selection changes. */
-export function HoldingPanel({ state, holding, send }: HoldingPanelProps) {
+/** Facts and orders for the selected holding. Takes focus each time the player asks for a place. */
+export function HoldingPanel({ state, holding, visit, send }: HoldingPanelProps) {
   const headingRef = useRef<HTMLHeadingElement>(null);
   const nowMs = useServerNow();
   const key = holding?.key;
@@ -137,9 +165,9 @@ export function HoldingPanel({ state, holding, send }: HoldingPanelProps) {
     headingRef.current?.focus({ preventScroll: true });
     const isBeside = window.matchMedia("(min-width: 1024px)").matches;
     if (!isBeside) headingRef.current?.scrollIntoView({ block: "start" });
-  }, [key]);
+  }, [key, visit]);
 
-  if (!holding) return <LandRules blockedReason={state.landBlockedReason} />;
+  if (!holding) return <LandRules conditions={state.landConditions} />;
 
   const status = holdingStatus(holding, state, nowMs);
   return (
@@ -147,7 +175,7 @@ export function HoldingPanel({ state, holding, send }: HoldingPanelProps) {
       <div className="flex items-start gap-3">
         <HoldingKindMark kind={holding.kind} className="mt-0.5 h-7 w-7 shrink-0 text-accent" />
         <div className="min-w-0">
-          <h2 ref={headingRef} tabIndex={-1} className="scroll-mt-20 font-display text-base uppercase leading-snug tracking-[0.04em] outline-none">
+          <h2 id="holding-title" ref={headingRef} tabIndex={-1} className="scroll-mt-28 font-display text-base uppercase leading-snug tracking-[0.04em] outline-none">
             {holding.name}
           </h2>
           <p className="text-[12px] text-ink-muted">
@@ -162,7 +190,9 @@ export function HoldingPanel({ state, holding, send }: HoldingPanelProps) {
       <HoldingFacts holding={holding} status={status} />
       {status.attacks.length > 0 ? <IncomingList attacks={status.attacks} holdings={state.holdings} className="mt-4" /> : null}
       <div className="mt-5">
-        {holding.owner?.isYou ? (
+        {holding.owner?.isYou && status.attacks.length > 0 ? (
+          <DefendSection state={state} holding={holding} send={send} />
+        ) : holding.owner?.isYou ? (
           <OwnSection state={state} holding={holding} send={send} />
         ) : (
           <AttackSection state={state} holding={holding} status={status} send={send} />

@@ -69,13 +69,27 @@ export function reinforcementRoom(state: FleetState, holding: HoldingView): numb
   return Math.max(0, LAND.BATTLE_LIMIT_TONS - garrison - onTheWay);
 }
 
-/** Land held plus attacks under way, which both count toward the limit. */
-export function landCommitted(state: FleetState): number {
+/** What to do when land held plus attacks under way fills the limit. Null while there is room. */
+export function landLimitAdvice(state: FleetState): string | null {
   const held = state.holdings.filter((h) => h.owner?.isYou).length;
-  const attacking = state.fleets.filter(
-    (f) => f.purpose === "attack" && (f.status === "travelling" || f.status === "sieging"),
-  ).length;
-  return held + attacking;
+  const attacks = state.fleets.filter((f) => f.purpose === "attack" && (f.status === "travelling" || f.status === "sieging"));
+  if (held + attacks.length < state.holdingLimit) return null;
+  if (attacks.length === 0) return `You hold ${held} places, which is the limit. Give one up to go after this one.`;
+  const count = `${attacks.length} ${attacks.length === 1 ? "attack" : "attacks"}`;
+  const wayOut = attacks.some((fleet) => fleet.canRecall) ? "Wait for the battle, or call a fleet back." : "Wait for the battle.";
+  return `You can have ${state.holdingLimit} places, and attacks under way count. You hold ${held} and have ${count} under way. ${wayOut}`;
+}
+
+/** Ships can leave the hangar while they are picked, so a pick never asks for more than is there. */
+export function clampShips(picked: ShipCounts, available: ShipCounts): ShipCounts {
+  return SHIP_KEYS.reduce((ships, key) => ({ ...ships, [key]: Math.min(picked[key], available[key]) }), NO_SHIPS);
+}
+
+/** "120 tons against 300 tons", or null when the pick is at least as heavy or the target is unknown. */
+export function outnumberedText(ships: ShipCounts, targetTons: number | null): string | null {
+  const tons = tonsOf(ships);
+  if (targetTons === null || tons === 0 || tons >= targetTons) return null;
+  return `${formatTons(tons)} against ${formatTons(targetTons)}`;
 }
 
 /** The largest mix that fits, biggest ships first. */

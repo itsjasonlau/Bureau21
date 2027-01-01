@@ -1,7 +1,7 @@
 "use client";
 
 import { AlarmMark } from "@/components/game/fleet/holding-mark";
-import { Countdown, useServerNow } from "@/components/game/fleet/server-clock";
+import { Countdown, CountdownBlock, useServerNow } from "@/components/game/fleet/server-clock";
 import { ActionButton } from "@/components/ui/action-button";
 import type { HoldingView, IncomingView } from "@/lib/fleet/types";
 import { formatMoment } from "@/lib/fleet-view/format";
@@ -32,7 +32,7 @@ function AttackRow({ attack, place, onDefend }: { attack: IncomingView; place: s
           {SIZE_LABEL[attack.size]}.{" "}
           {attack.status === "travelling" ? (
             <>
-              Arrives in <Countdown to={attack.arrivesAt} className="tabular-nums text-ink" />.{" "}
+              <Countdown to={attack.arrivesAt} lead="Arrives in" done="Arriving now" className="tabular-nums text-ink" />.{" "}
             </>
           ) : null}
           Battle {formatMoment(Date.parse(attack.battleAt), nowMs)}.
@@ -40,8 +40,7 @@ function AttackRow({ attack, place, onDefend }: { attack: IncomingView; place: s
       </div>
       <div className="flex shrink-0 items-center justify-between gap-4">
         <p className="text-[12px] text-ink-muted">
-          <Countdown to={attack.battleAt} className="block text-xl font-semibold leading-tight tabular-nums text-danger" />
-          until battle
+          <CountdownBlock to={attack.battleAt} caption="until battle" doneCaption="battle due" className="text-xl text-danger" />
         </p>
         {onDefend ? (
           <ActionButton variant="danger" size="sm" onClick={() => onDefend(attack.holdingKey)}>

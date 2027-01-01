@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { LAND, NO_SHIPS, YARD } from "@/lib/fleet/config";
 import {
-  accrueCapacity, activeDefenceHour, addShips, battleTimeFor, isEmpty, launchBlock, mineOreReady, nextDefenceSlot,
+  accrueCapacity, activeDefenceHour, addShips, battleTimeFor, isEmpty, landConditions, launchBlock, mineOreReady, nextDefenceSlot,
   orderCost, pickBesieger, pirateFleet, sizeBand, subtractShips, tonsOf,
 } from "@/lib/fleet/rules";
 import { hktHour } from "@/lib/hkt";
@@ -197,6 +197,23 @@ describe("launchBlock", () => {
   it("names the first thing to do", () => {
     expect(launchBlock({ ...ready, raidsFinished: 0, emailOk: false }, now)).toBe("Win one pirate raid before you take land.");
     expect(launchBlock({ ...ready, emailOk: false }, now)).toBe("Verify your email address before you take land.");
+  });
+
+  it("lists every condition at once, in step with the refusal", () => {
+    const nothing = { accountCreatedAt: now, raidsFinished: 0, emailOk: false };
+    expect(landConditions(nothing, now)).toEqual([
+      { key: "raid", met: false, label: "Win one pirate raid" },
+      { key: "email", met: false, label: "Verify your email address" },
+      { key: "age", met: false, label: "Account 3 days old. About 72 hours to go." },
+    ]);
+    for (const raidsFinished of [0, 1]) {
+      for (const emailOk of [false, true]) {
+        for (const accountCreatedAt of [now, ready.accountCreatedAt]) {
+          const pilot = { raidsFinished, emailOk, accountCreatedAt };
+          expect(launchBlock(pilot, now) === null).toBe(landConditions(pilot, now).every((condition) => condition.met));
+        }
+      }
+    }
   });
 
   it("says how long a new account has to wait", () => {

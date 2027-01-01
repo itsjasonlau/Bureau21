@@ -20,7 +20,7 @@ function holderOf(holding: HoldingView): Pick<HoldingStatus, "holder" | "holderL
     return {
       holder: holding.owner.isYou ? "you" : "pilot",
       holderLabel: holding.owner.isYou ? "Yours" : holding.owner.name,
-      detail: `Battles at ${formatHour(holding.defenceHour)}`,
+      detail: `Battles ${formatHour(holding.defenceHour)} HKT`,
     };
   }
   if (holding.pirateTons === null) return { holder: "empty", holderLabel: "Nobody", detail: "No owner" };

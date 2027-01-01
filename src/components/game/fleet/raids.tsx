@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { ConfirmDialog, FormError, LossWarning } from "@/components/game/fleet/fleet-dialog";
+import { ConfirmDialog, FormError, LossWarning, OutnumberedNote } from "@/components/game/fleet/fleet-dialog";
 import { ShipPicker } from "@/components/game/fleet/ship-picker";
 import { useFleetAction, type FleetLink } from "@/components/game/fleet/use-fleet";
 import { WeaponTriangle } from "@/components/game/fleet/weapon-triangle";
@@ -11,8 +11,9 @@ import { LAND, NO_SHIPS, RAIDS, RAIDS_PER_DAY } from "@/lib/fleet/config";
 import { tonsOf } from "@/lib/fleet/rules";
 import type { BattleReportView, FleetState, RaidTier, ShipCounts } from "@/lib/fleet/types";
 import { describeShips, formatNumber, formatTons } from "@/lib/fleet-view/format";
-import { pickProblem } from "@/lib/fleet-view/preview";
+import { clampShips, outnumberedText, pickProblem } from "@/lib/fleet-view/preview";
 
+const SURVIVORS = "The rest fly home, win or lose.";
 const TIERS = Object.keys(RAIDS) as RaidTier[];
 
 interface RaidsProps {
@@ -81,30 +82,30 @@ function RaidConfirm({ tier, picked, raidsLeft, ...dialog }: RaidConfirmProps) {
         The battle happens at once and cannot be called back. It uses{" "}
         {raidsLeft === 1 ? "your last raid today" : `one of your ${raidsLeft} raids left today`}.
       </p>
-      <LossWarning />
+      <OutnumberedNote text={outnumberedText(picked, raid.tons)} />
+      <LossWarning after={SURVIVORS} />
     </ConfirmDialog>
   );
 }
 
 function RaidForm({ state, send, onBattle }: RaidsProps) {
   const [tier, setTier] = useState<RaidTier>("picket");
-  const [picked, setPicked] = useState<ShipCounts>(NO_SHIPS);
+  const [chosen, setPicked] = useState<ShipCounts>(NO_SHIPS);
   const [confirming, setConfirming] = useState(false);
   const { busy, error, run, clearError } = useFleetAction(send);
+  const picked = clampShips(chosen, state.hangar);
   const problem = pickProblem(picked, LAND.BATTLE_LIMIT_TONS);
 
-  function openConfirm() {
+  const openConfirm = () => {
     clearError();
     setConfirming(true);
-  }
-
-  async function fight() {
-    const response = await run("raid", { tier, ships: picked });
-    if (!response) return;
-    setConfirming(false);
-    setPicked(NO_SHIPS);
-    if (response.battle) onBattle(response.battle);
-  }
+  };
+  const fight = () =>
+    run("raid", { tier, ships: picked }, (response) => {
+      setConfirming(false);
+      setPicked(NO_SHIPS);
+      if (response.battle) onBattle(response.battle);
+    });
 
   return (
     <div className="grid gap-5 md:grid-cols-2 md:gap-8">
@@ -113,8 +114,9 @@ function RaidForm({ state, send, onBattle }: RaidsProps) {
         <WeaponTriangle />
       </div>
       <div className="space-y-4">
-        <ShipPicker available={state.hangar} picked={picked} limitTons={LAND.BATTLE_LIMIT_TONS} onChange={setPicked} />
-        <LossWarning />
+        <ShipPicker title="Ships for the raid" available={state.hangar} picked={picked} limitTons={LAND.BATTLE_LIMIT_TONS} onChange={setPicked} />
+        <OutnumberedNote text={outnumberedText(picked, RAIDS[tier].tons)} />
+        <LossWarning after={SURVIVORS} />
         <ActionButton block variant="danger" disabled={problem !== null} onClick={openConfirm}>
           Plan raid
         </ActionButton>
@@ -155,7 +157,7 @@ function RaidBody(props: RaidsProps) {
 
 export function Raids(props: RaidsProps) {
   return (
-    <section aria-labelledby="raids-title" className="ui-panel p-4 sm:p-5">
+    <section id="raids" aria-labelledby="raids-title" className="ui-panel scroll-mt-28 p-4 sm:p-5">
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <h2 id="raids-title" className="font-display text-sm uppercase tracking-[0.06em]">
           Pirate raids

@@ -2,12 +2,12 @@
 
 import { mainShip } from "@/components/game/fleet/chart-fleets";
 import { FormError } from "@/components/game/fleet/fleet-dialog";
-import { Countdown, useServerNow } from "@/components/game/fleet/server-clock";
+import { CountdownBlock, useServerNow } from "@/components/game/fleet/server-clock";
 import { ShipMark } from "@/components/game/fleet/ship-mark";
 import { useFleetAction, type FleetLink } from "@/components/game/fleet/use-fleet";
 import { ActionButton } from "@/components/ui/action-button";
 import { toast } from "@/components/ui/toaster";
-import type { FleetState, FleetView } from "@/lib/fleet/types";
+import type { FleetState, FleetStatus, FleetView } from "@/lib/fleet/types";
 import { describeShips, formatMoment, formatTons } from "@/lib/fleet-view/format";
 
 function headline(fleet: FleetView, place: string): string {
@@ -16,15 +16,21 @@ function headline(fleet: FleetView, place: string): string {
   return fleet.purpose === "attack" ? `Attacking ${place}` : `Reinforcing ${place}`;
 }
 
+const TIMING: Record<FleetStatus, [caption: string, doneCaption: string]> = {
+  travelling: ["until arrival", "arriving"],
+  sieging: ["until battle", "battle due"],
+  returning: ["until home", "landing"],
+  garrison: ["", ""],
+};
+
 function FleetTiming({ fleet }: { fleet: FleetView }) {
   const nowMs = useServerNow();
   const due = fleet.status === "returning" ? fleet.returnsAt : fleet.status === "sieging" ? fleet.battleAt : fleet.arrivesAt;
-  const caption = { returning: "until home", sieging: "until battle", travelling: "until arrival", garrison: "" }[fleet.status];
+  const [caption, doneCaption] = TIMING[fleet.status];
   if (!due) return null;
   return (
     <p className="text-[12px] text-ink-muted sm:text-right">
-      <Countdown to={due} className="block text-lg font-semibold leading-tight tabular-nums text-ink" />
-      {caption}
+      <CountdownBlock to={due} caption={caption} doneCaption={doneCaption} className="text-lg text-ink" />
       {fleet.status === "travelling" && fleet.battleAt && fleet.battleAt !== fleet.arrivesAt ? (
         <span className="block">Battle {formatMoment(Date.parse(fleet.battleAt), nowMs)}</span>
       ) : null}
@@ -35,9 +41,7 @@ function FleetTiming({ fleet }: { fleet: FleetView }) {
 function FleetRow({ fleet, place, send }: { fleet: FleetView; place: string; send: FleetLink["send"] }) {
   const { busy, error, run } = useFleetAction(send);
 
-  async function recall() {
-    if (await run("recall", { fleetId: fleet.id })) toast("Fleet called back", "info");
-  }
+  const recall = () => run("recall", { fleetId: fleet.id }, () => toast("Fleet called back", "info"));
 
   return (
     <li className="py-3 first:pt-0 last:pb-0">

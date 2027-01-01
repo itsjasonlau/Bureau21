@@ -90,6 +90,13 @@ export interface BuildOrderView {
   completesAt: string;
 }
 
+/** Something a pilot must do before taking land. The server checks the same list. */
+export interface LandCondition {
+  key: "raid" | "email" | "age";
+  met: boolean;
+  label: string;
+}
+
 export interface FleetState {
   now: string;
   ore: number;
@@ -105,6 +112,7 @@ export interface FleetState {
   raidsLeft: number;
   /** Why the viewer may not take land yet, or null. */
   landBlockedReason: string | null;
+  landConditions: LandCondition[];
   holdingLimit: number;
   holdings: HoldingView[];
   fleets: FleetView[];

@@ -99,8 +99,8 @@ function StationLink({ chart, docked }: { chart: ChartLayout; docked: number }) 
     >
       <span className="text-[12px] font-semibold text-ink md:text-[13px]">Station</span>
       <span className="text-[11px] leading-tight tabular-nums text-ink-muted">
-        {formatTons(docked)}
-        <span className="sr-only"> ready in the hangar. Open the shipyard.</span>
+        {formatTons(docked)} docked
+        <span className="sr-only">. Open the shipyard.</span>
       </span>
     </Link>
   );
@@ -171,7 +171,7 @@ function MapKey() {
 /** Land chart of the inner sectors. Two drawings of the same land, one per screen shape. */
 export function SectorMap(props: SectorMapProps) {
   return (
-    <section id="map" aria-labelledby="map-title" className="scroll-mt-20">
+    <section id="map" aria-labelledby="map-title" className="scroll-mt-28">
       <h2 id="map-title" className="sr-only">
         Inner sectors
       </h2>

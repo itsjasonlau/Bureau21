@@ -21,13 +21,16 @@ const HOURS = Array.from({ length: 24 }, (_, hour) => hour);
 const CHANGE_DAYS = LAND.DEFENCE_HOUR_CHANGE_MS / (24 * 60 * 60 * 1000);
 
 export function Garrison({ state, holding, send }: OwnLandProps) {
-  const { busy, error, run } = useFleetAction(send);
+  const [leavingId, setLeavingId] = useState<string | null>(null);
+  const { busy, error, run, clearError } = useFleetAction(send);
   const tons = holding.garrison ? tonsOf(holding.garrison) : 0;
   const stationed = state.fleets.find((f) => f.holdingKey === holding.key && f.status === "garrison" && f.canRecall);
 
-  async function bringHome(fleetId: string) {
-    if (await run("recall", { fleetId })) toast(`The garrison is leaving ${holding.name}`, "info");
-  }
+  const bringHome = (fleetId: string) =>
+    run("recall", { fleetId }, () => {
+      setLeavingId(null);
+      toast(`The garrison is leaving ${holding.name}`, "info");
+    });
 
   return (
     <div>
@@ -42,11 +45,26 @@ export function Garrison({ state, holding, send }: OwnLandProps) {
         </p>
       )}
       {stationed ? (
-        <ActionButton size="sm" className="mt-2" loading={busy} onClick={() => void bringHome(stationed.id)}>
+        <ActionButton size="sm" className="mt-2" onClick={() => { clearError(); setLeavingId(stationed.id); }}>
           Bring whole garrison home
         </ActionButton>
       ) : null}
-      <FormError message={error} />
+      {leavingId ? (
+        <ConfirmDialog
+          title="Bring the whole garrison home?"
+          confirmLabel="Bring them home"
+          busy={busy}
+          error={error}
+          focusAfter="holding-title"
+          onConfirm={() => void bringHome(leavingId)}
+          onClose={() => setLeavingId(null)}
+        >
+          <p className="text-ink">
+            All {formatTons(tons)} leave {holding.name}.
+          </p>
+          <p>Until you send more ships, nobody guards it. An attacker would take it without a fight.</p>
+        </ConfirmDialog>
+      ) : null}
     </div>
   );
 }
@@ -55,9 +73,7 @@ export function MineOre({ holding, send }: Omit<OwnLandProps, "state">) {
   const { busy, error, run } = useFleetAction(send);
   const ready = holding.oreReady;
 
-  async function collect() {
-    if (await run("claim", { holdingKey: holding.key })) toast(`Collected ${ready} ore`, "gain");
-  }
+  const collect = () => run("claim", { holdingKey: holding.key }, () => toast(`Collected ${ready} ore`, "gain"));
 
   return (
     <div>
@@ -82,9 +98,8 @@ export function DefenceHour({ holding, send }: Omit<OwnLandProps, "state">) {
   const [hour, setHour] = useState(current);
   const { busy, error, run } = useFleetAction(send);
 
-  async function save() {
-    if (await run("defence-hour", { holdingKey: holding.key, hour })) toast(`Defence hour will move to ${formatHour(hour)}`, "info");
-  }
+  const save = () =>
+    run("defence-hour", { holdingKey: holding.key, hour }, () => toast(`Defence hour will move to ${formatHour(hour)}`, "info"));
 
   return (
     <div>
@@ -123,11 +138,11 @@ export function AbandonLand({ state, holding, send }: OwnLandProps) {
   const [confirming, setConfirming] = useState(false);
   const { busy, error, run, clearError } = useFleetAction(send);
 
-  async function abandon() {
-    if (!(await run("abandon", { holdingKey: holding.key }))) return;
-    setConfirming(false);
-    toast(`You gave up ${holding.name}`, "info");
-  }
+  const abandon = () =>
+    run("abandon", { holdingKey: holding.key }, () => {
+      setConfirming(false);
+      toast(`You gave up ${holding.name}`, "info");
+    });
 
   const attacks = state.incoming.filter((attack) => attack.holdingKey === holding.key);
   if (attacks.some((attack) => attack.status === "sieging")) {
@@ -149,6 +164,7 @@ export function AbandonLand({ state, holding, send }: OwnLandProps) {
         <ConfirmDialog
           title={`Give up ${holding.name}?`}
           confirmLabel="Give it up"
+          focusAfter="holding-title"
           busy={busy}
           error={error}
           onConfirm={() => void abandon()}

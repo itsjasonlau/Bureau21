@@ -1,6 +1,6 @@
 import { LAND, NO_SHIPS, SHIPS, YARD } from "@/lib/fleet/config";
 import { seededRandom } from "@/lib/fleet/random";
-import { SHIP_KEYS, type ShipCounts, type ShipKey } from "@/lib/fleet/types";
+import { SHIP_KEYS, type LandCondition, type ShipCounts, type ShipKey } from "@/lib/fleet/types";
 import { hktHour } from "@/lib/hkt";
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -138,16 +138,34 @@ export function sizeBand(tons: number): "small" | "medium" | "large" {
 
 /* Who may take land */
 
+interface LandApplicant {
+  accountCreatedAt: Date;
+  raidsFinished: number;
+  emailOk: boolean;
+}
+
+function hoursUntilOldEnough({ accountCreatedAt }: LandApplicant, now: Date): number {
+  const waitMs = accountCreatedAt.getTime() + LAND.MIN_ACCOUNT_AGE_MS - now.getTime();
+  return Math.max(0, Math.ceil(waitMs / HOUR_MS));
+}
+
+const ACCOUNT_DAYS = LAND.MIN_ACCOUNT_AGE_MS / DAY_MS;
+const hoursToGo = (hours: number) => `About ${hours} ${hours === 1 ? "hour" : "hours"} to go.`;
+
+/** Everything a pilot needs before taking land, done or not. */
+export function landConditions(pilot: LandApplicant, now: Date): LandCondition[] {
+  const hours = hoursUntilOldEnough(pilot, now);
+  return [
+    { key: "raid", met: pilot.raidsFinished >= 1, label: "Win one pirate raid" },
+    { key: "email", met: pilot.emailOk, label: "Verify your email address" },
+    { key: "age", met: hours === 0, label: `Account ${ACCOUNT_DAYS} days old${hours > 0 ? `. ${hoursToGo(hours)}` : ""}` },
+  ];
+}
+
 /** Why a pilot cannot take land yet, or null. */
-export function launchBlock(
-  input: { accountCreatedAt: Date; raidsFinished: number; emailOk: boolean },
-  now: Date,
-): string | null {
-  if (input.raidsFinished < 1) return "Win one pirate raid before you take land.";
-  if (!input.emailOk) return "Verify your email address before you take land.";
-  const waitMs = input.accountCreatedAt.getTime() + LAND.MIN_ACCOUNT_AGE_MS - now.getTime();
-  if (waitMs <= 0) return null;
-  const hours = Math.ceil(waitMs / HOUR_MS);
-  const days = LAND.MIN_ACCOUNT_AGE_MS / DAY_MS;
-  return `Your account must be ${days} days old before you take land. About ${hours} ${hours === 1 ? "hour" : "hours"} to go.`;
+export function launchBlock(pilot: LandApplicant, now: Date): string | null {
+  const unmet = landConditions(pilot, now).find((condition) => !condition.met);
+  if (!unmet) return null;
+  if (unmet.key !== "age") return `${unmet.label} before you take land.`;
+  return `Your account must be ${ACCOUNT_DAYS} days old before you take land. ${hoursToGo(hoursUntilOldEnough(pilot, now))}`;
 }

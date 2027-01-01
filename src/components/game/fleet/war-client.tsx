@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { FirstSteps } from "@/components/game/fleet/first-steps";
 import { FleetGate } from "@/components/game/fleet/fleet-gate";
 import { FleetsOut } from "@/components/game/fleet/fleets-out";
 import { HoldingPanel } from "@/components/game/fleet/holding-panel";
@@ -10,6 +11,7 @@ import { ReportDialog, ReportList } from "@/components/game/fleet/report-list";
 import { SectorMap } from "@/components/game/fleet/sector-map";
 import { useFleet, type FleetLink } from "@/components/game/fleet/use-fleet";
 import type { BattleReportView, FleetState } from "@/lib/fleet/types";
+import { isBeforeFirstRaid } from "@/lib/fleet-view/first-steps";
 
 function WarSummary({ state }: { state: FleetState }) {
   const held = state.holdings.filter((holding) => holding.owner?.isYou).length;
@@ -32,9 +34,10 @@ function WarSummary({ state }: { state: FleetState }) {
 }
 
 function WarRoom({ state, send }: { state: FleetState; send: FleetLink["send"] }) {
-  const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  const [selection, setSelection] = useState<{ key: string | null; visit: number }>({ key: null, visit: 0 });
   const [openReport, setOpenReport] = useState<BattleReportView | null>(null);
-  const selected = state.holdings.find((holding) => holding.key === selectedKey) ?? null;
+  const selected = state.holdings.find((holding) => holding.key === selection.key) ?? null;
+  const select = (key: string) => setSelection(({ visit }) => ({ key, visit: visit + 1 }));
 
   function showReport(report: BattleReportView) {
     setOpenReport(report);
@@ -43,12 +46,13 @@ function WarRoom({ state, send }: { state: FleetState; send: FleetLink["send"] }
 
   return (
     <div className="space-y-4">
-      <WarSummary state={state} />
-      <IncomingAlert attacks={state.incoming} holdings={state.holdings} onDefend={setSelectedKey} />
+      <FirstSteps state={state} page="war" />
+      {isBeforeFirstRaid(state) ? null : <WarSummary state={state} />}
+      <IncomingAlert attacks={state.incoming} holdings={state.holdings} onDefend={select} />
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px] lg:grid-rows-[auto_1fr]">
-        <SectorMap state={state} selectedKey={selectedKey} onSelect={setSelectedKey} />
+        <SectorMap state={state} selectedKey={selection.key} onSelect={select} />
         <div className="space-y-4 lg:row-span-2">
-          <HoldingPanel key={selectedKey ?? "none"} state={state} holding={selected} send={send} />
+          <HoldingPanel key={selection.key ?? "none"} state={state} holding={selected} visit={selection.visit} send={send} />
           <FleetsOut state={state} send={send} />
         </div>
         <div className="space-y-4">

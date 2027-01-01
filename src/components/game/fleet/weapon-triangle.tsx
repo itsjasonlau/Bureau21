@@ -29,8 +29,8 @@ export function WeaponTriangle() {
         })}
       </ul>
       <p className="mt-2 text-[12px] leading-relaxed text-ink-muted">
-        A ship does {BATTLE.COUNTER} times the damage to the type it beats. A side that loses{" "}
-        {Math.round(BATTLE.BREAK_AT_LOSS * 100)}% of its tons breaks and loses the battle.
+        A ship does {BATTLE.COUNTER} times the damage to the type it beats. A side breaks and loses once about a third
+        of its tons are gone.
       </p>
     </div>
   );

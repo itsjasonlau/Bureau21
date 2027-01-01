@@ -26,14 +26,14 @@ export function describeShips(ships: ShipCounts): string {
     .join(", ");
 }
 
-/** "2d 4h", "3h 12m", "12m 05s", "45s". Never negative. */
+/** "2d 4h", "1d", "3h 12m", "12m 05s", "45s". Never negative. */
 export function formatCountdown(ms: number): string {
   const left = Math.max(0, Math.ceil(ms / SECOND_MS)) * SECOND_MS;
   const days = Math.floor(left / DAY_MS);
   const hours = Math.floor((left % DAY_MS) / HOUR_MS);
   const minutes = Math.floor((left % HOUR_MS) / MINUTE_MS);
   const seconds = Math.floor((left % MINUTE_MS) / SECOND_MS);
-  if (days > 0) return `${days}d ${hours}h`;
+  if (days > 0) return hours > 0 ? `${days}d ${hours}h` : `${days}d`;
   if (hours > 0) return `${hours}h ${String(minutes).padStart(2, "0")}m`;
   if (minutes > 0) return `${minutes}m ${String(seconds).padStart(2, "0")}s`;
   return `${seconds}s`;

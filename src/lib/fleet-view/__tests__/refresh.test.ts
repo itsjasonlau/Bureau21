@@ -8,7 +8,7 @@ const NOW = Date.parse("2027-01-05T09:20:00Z");
 function stateDueIn(ms: number | null): FleetState {
   return {
     now: new Date(NOW).toISOString(), ore: 0, credits: 0, alloy: 0, capacity: 0, capacityMax: 180, buildCreditsPerAlloy: 20,
-    dockUsed: 0, dockMax: 10_000, hangar: NO_SHIPS, raidsLeft: 3, landBlockedReason: null, holdingLimit: 2,
+    dockUsed: 0, dockMax: 10_000, hangar: NO_SHIPS, raidsLeft: 3, landBlockedReason: null, landConditions: [], holdingLimit: 2,
     orders: ms === null ? [] : [{ id: "a", ship: "clerk", quantity: 10, completesAt: new Date(NOW + ms).toISOString() }],
     holdings: [], fleets: [], incoming: [], reports: [],
   };

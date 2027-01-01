@@ -25,12 +25,41 @@ export function useServerNow(): number {
   return useSyncExternalStore(subscribe, readSeconds, readServerSeconds) * TICK_MS + offsetMs;
 }
 
-/** Live time left. Shows `done` once the moment has passed. */
-export function Countdown({ to, done = "any moment", className }: { to: string; done?: string; className?: string }) {
+interface CountdownProps {
+  to: string;
+  /** Words in front of the time, such as "Arrives in". Left out once the moment has passed. */
+  lead?: string;
+  /** The whole text once the moment has passed. */
+  done: string;
+  className?: string;
+}
+
+/** Live time left. */
+export function Countdown({ to, lead, done, className = "tabular-nums" }: CountdownProps) {
   const left = Date.parse(to) - useServerNow();
+  if (left <= 0) return <span className={className}>{done}</span>;
   return (
-    <time dateTime={to} className={className ?? "tabular-nums"}>
-      {left > 0 ? formatCountdown(left) : done}
-    </time>
+    <>
+      {lead ? `${lead} ` : null}
+      <time dateTime={to} className={className}>
+        {formatCountdown(left)}
+      </time>
+    </>
+  );
+}
+
+/** A large countdown with a line under it that changes once the moment has passed. */
+export function CountdownBlock({ to, caption, doneCaption, className }: {
+  to: string;
+  caption: string;
+  doneCaption: string;
+  className: string;
+}) {
+  const isDue = Date.parse(to) <= useServerNow();
+  return (
+    <>
+      <Countdown to={to} done="Now" className={`block font-semibold leading-tight tabular-nums ${className}`} />
+      {isDue ? doneCaption : caption}
+    </>
   );
 }
