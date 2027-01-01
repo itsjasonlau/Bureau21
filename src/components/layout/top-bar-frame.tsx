@@ -1,6 +1,7 @@
 import { MobileTabBar } from "@/components/layout/mobile-tab-bar";
+import { TopNavLinks } from "@/components/layout/top-nav-links";
 import { Toaster } from "@/components/ui/toaster";
-import { lobbyLink, topNavLinks, type BureauNavLink } from "@/lib/navigation";
+import { lobbyLink, type BureauNavLink } from "@/lib/navigation";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
@@ -31,17 +32,7 @@ export function TopBarFrame({ isAdmin, quicklinks, pilotSlot, banner = null }: T
               Bureau 21
             </Link>
             <nav className="hidden items-center gap-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-muted lg:flex">
-              {topNavLinks.map((link) => (
-                <Link
-                  key={link.label}
-                  href={link.href}
-                  className={`rounded-chip px-2 py-1 transition-colors duration-150 hover:bg-accent/10 hover:text-accent ${
-                    link.label === "Primaris" ? "font-black text-accent" : ""
-                  }`}
-                >
-                  {link.label}
-                </Link>
-              ))}
+              <TopNavLinks />
               {quicklinks.length > 0 && (
                 <>
                   <span aria-hidden="true" className="text-ink-faint">|</span>

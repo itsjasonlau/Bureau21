@@ -36,7 +36,7 @@ function AttackTiming({ holding }: { holding: HoldingView }) {
         <strong className="text-ink">{formatMoment(preview.battleAt, nowMs)}</strong>, in{" "}
         {formatCountdown(preview.battleAt - nowMs)}.
       </p>
-      <p>You can call it back until it arrives. After that it stays until the battle.</p>
+      <p>You can call it back until it arrives. Then it stays until the battle. If a bigger fleet fights in its place, you can call it home.</p>
     </>
   );
 }
