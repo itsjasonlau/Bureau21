@@ -645,7 +645,9 @@ export function processOfflineProgress(
 
           // Auto-replant if gardener assigned (uses same crop, free seed cost offline)
           if (hasGardener && result.cropId) {
-            const replanted = plantCrop(prop.plots[i], result.cropId, { ...s, staff: workingStaff }, completionTime + 1000);
+            // Never sown before this absence began, or every reload would harvest the past again.
+            const sownAt = Math.max(completionTime + 1000, s.lastOnline);
+            const replanted = plantCrop(prop.plots[i], result.cropId, { ...s, staff: workingStaff }, sownAt);
             prop.plots[i] = replanted.plot;
             report.autoReplants++;
           }
