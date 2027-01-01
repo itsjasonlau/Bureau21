@@ -41,10 +41,12 @@ interface ActorProps {
   shape: StageShape;
   /** Whether this ship's side won. */
   won: boolean;
+  /** Painted as a pirate, not as a pilot's ship. */
+  pirate: boolean;
   timeline: ReplayTimeline;
 }
 
-function flightPath({ ship, shape, won }: Omit<ActorProps, "timeline">): Keyframe[] {
+function flightPath({ ship, shape, won }: Omit<ActorProps, "timeline" | "pirate">): Keyframe[] {
   const forward = ship.side === "you" ? 1 : -1;
   const heading = HEADING[shape][ship.side];
   const at = (advance: number, turn = 0) => move(spotOf(shape, ship.depth + forward * advance, ship.across), heading + turn);
@@ -86,7 +88,7 @@ const driftApart = ({ x, y, turn }: (typeof HALVES)[number]): Keyframe[] => [
 ];
 
 /** The two halves of a broken hull and the blast that made them. */
-function Wreck({ ship, at, timeline }: { ship: ShipKey; at: number; timeline: ReplayTimeline }) {
+function Wreck({ ship, pirate, at, timeline }: { ship: ShipKey; pirate: boolean; at: number; timeline: ReplayTimeline }) {
   const halves = useRef<(HTMLDivElement | null)[]>([]);
   const blast = useRef<HTMLDivElement>(null);
   const ring = useRef<HTMLDivElement>(null);
@@ -105,7 +107,7 @@ function Wreck({ ship, at, timeline }: { ship: ShipKey; at: number; timeline: Re
     <>
       {HALVES.map(({ part }, i) => (
         <div key={part} ref={(node) => { halves.current[i] = node; }} className="absolute inset-0 opacity-0">
-          <ShipTop ship={ship} sizes={TOP_SIZES} className={`fleet-wreck h-full w-full ${part}`} />
+          <ShipTop ship={ship} pirate={pirate} sizes={TOP_SIZES} className={`fleet-wreck h-full w-full ${part}`} />
         </div>
       ))}
       <div ref={ring} className="fleet-shockwave" />
@@ -115,7 +117,7 @@ function Wreck({ ship, at, timeline }: { ship: ShipKey; at: number; timeline: Re
 }
 
 /** One ship: flies in, holds the line, then breaks in two, turns for home or advances. */
-const Actor = memo(function Actor({ ship, shape, won, timeline }: ActorProps) {
+const Actor = memo(function Actor({ ship, shape, won, pirate, timeline }: ActorProps) {
   const hull = useRef<HTMLDivElement>(null);
   const whole = useRef<HTMLDivElement>(null);
   const { destroyedAt } = ship;
@@ -132,10 +134,10 @@ const Actor = memo(function Actor({ ship, shape, won, timeline }: ActorProps) {
   const size = { width: `${length}cqw`, height: `${length}cqw`, margin: `${-length / 2}cqw 0 0 ${-length / 2}cqw` };
   return (
     <div ref={hull} className="absolute left-0 top-0" style={size}>
-      <div ref={whole} className={`absolute inset-0 ${ship.side === "them" ? "fleet-hostile" : ""}`}>
-        <ShipTop ship={ship.ship} sizes={TOP_SIZES} className="relative h-full w-full" />
+      <div ref={whole} className={`absolute inset-0 ${ship.side === "them" && !pirate ? "fleet-hostile" : ""}`}>
+        <ShipTop ship={ship.ship} pirate={pirate} sizes={TOP_SIZES} className="relative h-full w-full" />
       </div>
-      {destroyedAt !== null ? <Wreck ship={ship.ship} at={destroyedAt} timeline={timeline} /> : null}
+      {destroyedAt !== null ? <Wreck ship={ship.ship} pirate={pirate} at={destroyedAt} timeline={timeline} /> : null}
     </div>
   );
 });
@@ -197,17 +199,18 @@ interface ReplayStageProps {
   script: ReplayScript;
   shape: StageShape;
   winner: ReplaySide;
+  isPirates: boolean;
   /** Rounds already over, so only the fire of the round being fought is on the page. */
   round: number;
   timeline: ReplayTimeline;
 }
 
 /** The fight itself. Decoration: the numbers beside it and the summary say the same in words. */
-export function ReplayStage({ script, shape, winner, round, timeline }: ReplayStageProps) {
+export function ReplayStage({ script, shape, winner, isPirates, round, timeline }: ReplayStageProps) {
   return (
     <div aria-hidden="true" className="fleet-field relative w-full overflow-hidden" style={{ aspectRatio: `100 / ${STAGE_HEIGHT[shape]}` }}>
       {script.ships.map((ship) => (
-        <Actor key={ship.id} ship={ship} shape={shape} won={ship.side === winner} timeline={timeline} />
+        <Actor key={ship.id} ship={ship} shape={shape} won={ship.side === winner} pirate={isPirates && ship.side === "them"} timeline={timeline} />
       ))}
       {script.shots
         .filter((shot) => shot.round === round)

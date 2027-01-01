@@ -53,8 +53,8 @@ function LandEdge({ entry }: { entry: ChartEntry }) {
   );
 }
 
-/** Rings of traffic control around the station. They give the map its depth and its middle. */
-function StationRings({ chart, glowId }: { chart: ChartLayout; glowId: string }) {
+/** The station's light and the lines between sectors. */
+function SectorLines({ chart, glowId }: { chart: ChartLayout; glowId: string }) {
   const [x, y] = chart.stationCentre;
   const r = chart.stationRadius;
   return (
@@ -64,9 +64,6 @@ function StationRings({ chart, glowId }: { chart: ChartLayout; glowId: string })
         <stop offset="1" className="[stop-color:rgb(var(--t-accent))]" stopOpacity="0" />
       </radialGradient>
       <circle cx={x} cy={y} r={r * 2.1} fill={`url(#${glowId})`} className="fleet-breathing" />
-      {[1.25, 2.5, 3.75].map((step) => (
-        <circle key={step} cx={x} cy={y} r={r * step} fill="none" strokeWidth="1" className="stroke-glow/20" strokeDasharray={step > 2 ? "2 7" : undefined} />
-      ))}
       {chart.borders.map(([from, to]) => (
         <line key={to.join()} x1={from[0]} y1={from[1]} x2={to[0]} y2={to[1]} className="stroke-ink-muted/50" strokeWidth="1.5" />
       ))}
@@ -81,7 +78,7 @@ export function ChartGround({ chart, entries, selectedKey, glowId, onSelect }: C
       {entries.map((entry) => (
         <Land key={entry.plot.key} entry={entry} selected={selectedKey === entry.plot.key} onSelect={onSelect} />
       ))}
-      <StationRings chart={chart} glowId={glowId} />
+      <SectorLines chart={chart} glowId={glowId} />
       {entries.map((entry) => (
         <LandEdge key={entry.plot.key} entry={entry} />
       ))}

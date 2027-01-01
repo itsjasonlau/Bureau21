@@ -56,6 +56,13 @@ describe("summarizeReport", () => {
     expect(summarizeReport({ ...report, isPirateAttack: true, winner: "defender" }).headline).toBe("You held off pirates at Tithe Mine");
   });
 
+  it("knows pirates from pilots", () => {
+    expect(summarizeReport(report).againstPirates).toBe(false);
+    expect(summarizeReport({ ...report, kind: "raid" }).againstPirates).toBe(true);
+    expect(summarizeReport({ ...report, isPirateAttack: true }).againstPirates).toBe(true);
+    expect(summarizeReport({ ...report, you: "attacker", defenderName: "Pirates" }).againstPirates).toBe(true);
+  });
+
   it("knows when nobody fought", () => {
     const empty = resolveBattle({ attacker: { ...NO_SHIPS, clerk: 100 }, defender: NO_SHIPS, seed: "x" });
     expect(summarizeReport({ ...report, ...empty }).fought).toBe(false);

@@ -101,7 +101,7 @@ export function BattleReplay({ summary, enemyName, onOver }: BattleReplayProps) 
 
   return (
     <div ref={frame} className="fleet-space">
-      <ReplayStage script={script} shape={shape} winner={summary.won ? "you" : "them"} round={round} timeline={timeline} />
+      <ReplayStage script={script} shape={shape} winner={summary.won ? "you" : "them"} isPirates={summary.againstPirates} round={round} timeline={timeline} />
       {over ? null : (
         <div className="grid grid-cols-2 gap-6 px-4 pt-3 sm:px-6">
           <TonsLeft side={summary.you} label="You" rounds={round} scale={scale} />

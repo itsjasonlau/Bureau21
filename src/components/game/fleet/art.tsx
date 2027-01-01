@@ -6,7 +6,7 @@ const ROOT = "/game/fleet";
 export const SECTOR_BACKDROP = `${ROOT}/sector-backdrop.webp`;
 export const STATION_TOP = `${ROOT}/station-top.webp`;
 
-export const shipTopSrc = (ship: ShipKey) => `${ROOT}/ships/${ship}-top.webp`;
+export const shipTopSrc = (ship: ShipKey, pirate = false) => `${ROOT}/ships/${ship}${pirate ? "-pirate" : ""}-top.webp`;
 
 const SHIP_ART = { width: 1024, height: 640 };
 const PLACE_ART = { width: 1536, height: 864 };
@@ -37,10 +37,15 @@ export function ShipArt({ ship, pirate = false, sizes, className = "", eager = f
 }
 
 /** A ship from above, nose up. Each fills its own frame, so the caller sets the scale between classes. */
-export function ShipTop({ ship, sizes = "44px", className = "h-8 w-8" }: { ship: ShipKey; sizes?: string; className?: string }) {
+export function ShipTop({ ship, pirate, sizes = "44px", className = "h-8 w-8" }: {
+  ship: ShipKey;
+  pirate?: boolean;
+  sizes?: string;
+  className?: string;
+}) {
   return (
     <Image
-      src={shipTopSrc(ship)}
+      src={shipTopSrc(ship, pirate)}
       alt=""
       width={TOP_SIZE}
       height={TOP_SIZE}

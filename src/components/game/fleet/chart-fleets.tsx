@@ -24,8 +24,8 @@ function headingAt(route: readonly Point[], distance: number, outbound: boolean)
 }
 
 /** Nose up, centred on 0,0. */
-function Sprite({ ship, size }: { ship: ShipKey; size: number }) {
-  return <image href={shipTopSrc(ship)} x={-size / 2} y={-size / 2} width={size} height={size} />;
+function Sprite({ ship, size, pirate }: { ship: ShipKey; size: number; pirate?: boolean }) {
+  return <image href={shipTopSrc(ship, pirate)} x={-size / 2} y={-size / 2} width={size} height={size} />;
 }
 
 function FleetInFlight({ entry, fleet, nowMs, size }: { entry: ChartEntry; fleet: FleetView; nowMs: number; size: number }) {
@@ -42,14 +42,13 @@ function FleetInFlight({ entry, fleet, nowMs, size }: { entry: ChartEntry; fleet
       <g transform={`translate(${x} ${y}) rotate(${headingAt(route, distance, outbound)})`}>
         <circle r={size * 0.72} className="fill-[#04090d]/75" />
         <circle r={size * 0.72} fill="none" strokeWidth="1.5" className={tone} />
-        <ellipse cy={size * 0.5} rx={size * 0.13} ry={size * 0.34} className={`fleet-breathing ${outbound ? "fill-accent" : "fill-ink-muted"}`} />
         <Sprite ship={mainShip(fleet)} size={size} />
       </g>
     </g>
   );
 }
 
-/** A raider's mark. Only its size band is known, never the ships, so it is not drawn as one. */
+/** A rival pilot's mark. Only its size band is known, never the ships, so it is not drawn as one. */
 function RaiderMark({ size }: { size: number }) {
   return (
     <path
@@ -58,6 +57,21 @@ function RaiderMark({ size }: { size: number }) {
       strokeWidth="1.5"
       strokeLinejoin="round"
     />
+  );
+}
+
+/** Pirates on their way in. Scenery like the raid groups: their mix is not known before the fight. */
+function PirateWing({ size }: { size: number }) {
+  return (
+    <g transform="rotate(180)">
+      {[{ ship: "clerk", x: -0.62, y: 0.3, scale: 0.6 }, { ship: "clerk", x: 0.62, y: 0.3, scale: 0.6 }, { ship: "bailiff", x: 0, y: 0, scale: 1 }].map(
+        ({ ship, x, y, scale }) => (
+          <g key={x} transform={`translate(${x * size} ${y * size})`}>
+            <Sprite ship={ship as ShipKey} size={size * scale} pirate />
+          </g>
+        ),
+      )}
+    </g>
   );
 }
 
@@ -72,7 +86,7 @@ function Raiders({ entry, attack, radius }: { entry: ChartEntry; attack: Incomin
           {isSieging ? null : (
             <line y1={-radius * 0.9} y2={-radius * 0.3} strokeWidth="2" strokeDasharray="2 4" className="stroke-danger" />
           )}
-          <RaiderMark size={radius * 0.62} />
+          {attack.isPirates ? <PirateWing size={radius * 1.05} /> : <RaiderMark size={radius * 0.62} />}
         </g>
       ))}
     </g>

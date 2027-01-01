@@ -32,6 +32,8 @@
     radial-gradient(42% 46% at 50% 50%, rgb(var(--t-glow) / 0.1), transparent 70%),
     linear-gradient(180deg, rgb(4 9 13 / 0.55), rgb(4 9 13 / 0.2) 30%, rgb(4 9 13 / 0.25) 70%, rgb(4 9 13 / 0.8));
 }
+/* The core is off centre in the picture. This puts it where the routes start. */
+.fleet-station { transform: scale(1.12) translate(-4%, -2%); }
 .fleet-label { text-shadow: 0 0 3px #04090d, 0 0 8px #04090d, 0 1px 14px #04090d; }
 
 .fleet-world {
@@ -136,6 +138,7 @@
     radial-gradient(60% 90% at 100% 40%, rgb(120 52 24 / 0.42), transparent 70%),
     #04090d;
 }
+/* Another pilot flies the same hulls as you. This tells the sides apart. */
 .fleet-hostile img { filter: sepia(0.7) saturate(2.4) hue-rotate(-12deg) brightness(0.78); }
 .fleet-hostile .fleet-shockwave {
   position: absolute;
@@ -177,7 +180,6 @@
 }
 
 /* ───────── Motion ───────── */
-@keyframes fleet-turn { to { transform: rotate(360deg); } }
 @keyframes fleet-wave {
   from { opacity: 0.9; transform: scale(1); }
   to { opacity: 0; transform: scale(1.7); }
@@ -195,7 +197,6 @@
   74% { opacity: 1; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .fleet-turning { animation: fleet-turn 260s linear infinite; }
   .fleet-world-alarm--wave { animation: fleet-wave 2.2s ease-out infinite; }
   .fleet-breathing { animation: fleet-breathe 4s ease-in-out infinite; }
   .fleet-rolled-out { animation: fleet-roll-out 420ms cubic-bezier(0.16, 1, 0.3, 1) both; }

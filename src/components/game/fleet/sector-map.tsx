@@ -46,9 +46,9 @@ function StationLink({ chart, size, docked }: { chart: ChartLayout; size: ChartS
         alt=""
         width={768}
         height={768}
-        sizes={size === "wide" ? "190px" : "120px"}
+        sizes={size === "wide" ? "210px" : "120px"}
         draggable={false}
-        className="fleet-turning h-full w-full object-contain"
+        className="fleet-station h-full w-full"
       />
       <span
         className={`fleet-label absolute whitespace-nowrap rounded-chip bg-[#04090d]/75 px-2 py-1 ${
