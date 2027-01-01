@@ -29,7 +29,7 @@ function Sparkline({ data, color }: { data: number[]; color: string }) {
 }
 
 function TrendArrow({ data }: { data: number[] }) {
-  if (data.length < 2) return <span className="text-slate-500">—</span>;
+  if (data.length < 2) return <span className="text-slate-500">━</span>;
   const recent = data[data.length - 1];
   const prev = data[data.length - 2];
   if (recent > prev) return <span className="text-emerald-400">▲</span>;
