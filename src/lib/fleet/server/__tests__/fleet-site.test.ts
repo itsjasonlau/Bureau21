@@ -8,7 +8,7 @@ import { allHoldings, toFleetView, toIncomingView, untouchedHolding, type FleetR
 const t = (minutes: number) => new Date(Date.UTC(2027, 2, 1) + minutes * 60_000);
 
 const fleet = (over: Partial<SiteFleet>): SiteFleet => ({
-  id: "f", pilotId: "p", purpose: "attack", status: "travelling", departedAt: t(0), arrivesAt: t(60), battleAt: null,
+  id: "f", pilotId: "p", purpose: "attack", status: "travelling", departedAt: t(0), arrivesAt: t(60), battleAt: null, passedOver: 0,
   ships: { clerk: 100, bailiff: 0, inspector: 0 }, tons: 100, ...over,
 });
 
@@ -72,7 +72,7 @@ describe("land perks and raids", () => {
 describe("views", () => {
   const row: FleetRow = {
     id: "secret-id", pilotId: "p", holdingKey: "tithe-mine", purpose: "attack", status: "travelling",
-    departedAt: t(0), arrivesAt: t(60), battleAt: null, returnsAt: null, stacks: [{ shipKey: "inspector", quantity: 137 }],
+    departedAt: t(0), arrivesAt: t(60), battleAt: null, returnsAt: null, passedOver: 0, stacks: [{ shipKey: "inspector", quantity: 137 }],
   };
 
   it("shows every holding, even before any row exists", () => {
@@ -86,11 +86,15 @@ describe("views", () => {
   });
 
   it("allows a recall only on the way out, or from a garrison with no siege", () => {
-    const canRecall = (status: string, besieged: string[] = []) => toFleetView({ ...row, status }, new Set(besieged)).canRecall;
+    const canRecall = (status: string, besieged: string[] = [], over: Partial<FleetRow> = {}) =>
+      toFleetView({ ...row, status, ...over }, { besieged: new Set(besieged), now: t(30) }).canRecall;
     expect(canRecall("travelling")).toBe(true);
     expect(canRecall("garrison")).toBe(true);
     expect(canRecall("garrison", ["tithe-mine"])).toBe(false);
     expect(canRecall("sieging")).toBe(false);
+    expect(canRecall("sieging", [], { passedOver: 1, battleAt: t(60) })).toBe(true);
+    expect(canRecall("sieging", [], { passedOver: 1, battleAt: t(30) })).toBe(false);
+    expect(canRecall("travelling", [], { arrivesAt: t(30) })).toBe(false);
     expect(canRecall("returning")).toBe(false);
   });
 });

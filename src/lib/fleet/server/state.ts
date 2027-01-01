@@ -6,7 +6,7 @@ import { perksOf } from "@/lib/fleet/server/holdings";
 import { isEmailOk } from "@/lib/fleet/server/launch";
 import { LIMITS } from "@/lib/fleet/server/limits";
 import { raidsUsedToday } from "@/lib/fleet/server/raid";
-import { settleFor } from "@/lib/fleet/server/settle";
+import { settleForRead } from "@/lib/fleet/server/settle";
 import { toCounts } from "@/lib/fleet/server/store";
 import {
   allHoldings, toFleetView, toHoldingView, toIncomingView, toOrderView, toReportView,
@@ -25,7 +25,10 @@ async function readRows(tx: Db, { pilotId }: Commander) {
     select: { ore: true, credits: true, user: { select: { createdAt: true, emailVerified: true } } },
   });
   const incoming = await tx.fleet.findMany({
-    where: { holdingKey: { in: ownedKeys }, pilotId: { not: pilotId }, status: { in: ["travelling", "sieging"] } },
+    // The last owner's reinforcements may still be flying here. They turn back, so they are no attack.
+    where: {
+      holdingKey: { in: ownedKeys }, pilotId: { not: pilotId }, purpose: "attack", status: { in: ["travelling", "sieging"] },
+    },
     include: byHolding, orderBy: { arrivesAt: "asc" },
   });
   return {
@@ -47,7 +50,7 @@ export function toFleetState(rows: Rows, pilotId: string, now: Date): FleetState
   const { yard, pilot, hangar, orders, fleets, incoming } = rows;
   const perks = perksOf(rows.ownedKeys);
   const holdings = allHoldings(rows.holdings);
-  const holdingRow = new Map(holdings.map(({ row }) => [row.key, row]));
+  const holdingRow = new Map(rows.holdings.map((row) => [row.key, row]));
   const besieged = new Set(incoming.filter((fleet) => fleet.status === "sieging").map((fleet) => fleet.holdingKey));
   const stacksAway = [...orders, ...fleets.flatMap((fleet) => fleet.stacks)];
   const { createdAt: accountCreatedAt } = pilot.user;
@@ -63,7 +66,7 @@ export function toFleetState(rows: Rows, pilotId: string, now: Date): FleetState
     ),
     holdingLimit: LAND.MAX_HOLDINGS,
     holdings: holdings.map((holding) => toHoldingView(holding, { pilotId, travelMs: perks.travelMs, fleets, now })),
-    fleets: fleets.map((fleet) => toFleetView(fleet, besieged)),
+    fleets: fleets.map((fleet) => toFleetView(fleet, { besieged, now })),
     incoming: incoming.map((fleet) => toIncomingView(fleet, holdingRow.get(fleet.holdingKey)!)),
     reports: rows.battles.map((battle) => toReportView(battle, pilotId)),
   };
@@ -79,7 +82,7 @@ export async function readFleetState(who: Commander): Promise<FleetState> {
 
 export async function openFleetState(who: Commander): Promise<FleetState> {
   await ensureYard(who.pilotId);
-  await settleFor(who.pilotId);
+  await settleForRead(who.pilotId);
   return readFleetState(who);
 }
 
@@ -89,5 +92,5 @@ export async function markReportSeen({ pilotId }: Commander, input: { battleId: 
   const defended = await prisma.fleetBattle.updateMany({ where: { id, defenderId: pilotId }, data: { defenderSeen: true } });
   if (attacked.count + defended.count === 0) throw new EconomyError("There is no such report.", 404);
   await ensureYard(pilotId);
-  await settleFor(pilotId);
+  await settleForRead(pilotId);
 }

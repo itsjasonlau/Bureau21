@@ -4,6 +4,7 @@ import { EconomyError } from "@/lib/economy";
 import { resolveBattle, salvage } from "@/lib/fleet/battle";
 import { BATTLE, RAIDS, RAIDS_PER_DAY } from "@/lib/fleet/config";
 import { yardCommand, type CommandContext, type Commander } from "@/lib/fleet/server/command";
+import { RaceLostError } from "@/lib/fleet/server/db";
 import { PIRATES } from "@/lib/fleet/server/holdings";
 import { newSeed } from "@/lib/fleet/server/invasion";
 import {
@@ -23,10 +24,11 @@ async function countRaid({ tx, pilotId, now }: CommandContext): Promise<void> {
   if (used >= RAIDS_PER_DAY) {
     throw new EconomyError(`You have flown all ${RAIDS_PER_DAY} raids today. New raids open at midnight Hong Kong time.`);
   }
-  await tx.shipyard.update({
-    where: { pilotId },
+  const counted = await tx.shipyard.updateMany({
+    where: { pilotId, raidsToday: yard.raidsToday, lastRaidAt: yard.lastRaidAt },
     data: { raidsToday: used + 1, lastRaidAt: now },
   });
+  if (counted.count !== 1) throw new RaceLostError("daily raid count");
 }
 
 async function fight(context: CommandContext, tier: RaidTier, ships: ShipCounts): Promise<FleetBattle> {

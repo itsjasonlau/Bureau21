@@ -1,7 +1,7 @@
 import type { Holding } from "@prisma/client";
 import { EconomyError, type Db } from "@/lib/economy";
 import { LAND } from "@/lib/fleet/config";
-import { holdingCommand, type Commander } from "@/lib/fleet/server/command";
+import { holdingCommand, storedHoldingCommand, type Commander } from "@/lib/fleet/server/command";
 import { RaceLostError } from "@/lib/fleet/server/db";
 import { holdingSpec } from "@/lib/fleet/server/holdings";
 import { turnAround, turnHome } from "@/lib/fleet/server/moves";
@@ -19,20 +19,22 @@ async function assertNoSiege(tx: Db, holdingKey: string): Promise<void> {
   if (siege) throw new EconomyError("This place is under siege. Nobody can leave until the battle.", 409);
 }
 
-/** Turn back a travelling fleet, or withdraw a garrison. */
+/** Turn back a travelling fleet, withdraw a garrison, or end a siege that was passed over. */
 export async function recall(who: Commander, input: { fleetId: string }): Promise<void> {
   const own = { id: input.fleetId, pilotId: who.pilotId };
   const gone = () => new EconomyError("You have no such fleet.", 404);
   const found = await prisma.fleet.findFirst({ where: own, select: { holdingKey: true } });
   if (!found) throw gone();
 
-  await holdingCommand(who, found.holdingKey, async ({ tx, now, pilotId }, holding) => {
+  await storedHoldingCommand(who, found.holdingKey, async ({ tx, now, pilotId }, holding) => {
     const fleet = await tx.fleet.findFirst({ where: own });
     if (!fleet) throw gone();
     if (fleet.status === "travelling") return turnAround(tx, fleet, now);
     if (fleet.status === "returning") throw new EconomyError("That fleet is already on its way home.", 409);
-    if (fleet.status === "sieging") throw new EconomyError("A fleet cannot leave once its siege has begun.", 409);
-    await assertNoSiege(tx, holding.key);
+    if (fleet.status === "sieging" && fleet.passedOver === 0) {
+      throw new EconomyError("A fleet cannot leave once its siege has begun, unless another fleet fights first.", 409);
+    }
+    if (fleet.status === "garrison") await assertNoSiege(tx, holding.key);
     return turnHome(tx, fleet, now, (await loadPerks(tx, pilotId)).travelMs);
   });
 }

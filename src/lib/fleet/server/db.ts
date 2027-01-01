@@ -4,7 +4,9 @@ import { YARD } from "@/lib/fleet/config";
 import { LIMITS } from "@/lib/fleet/server/limits";
 import { prisma } from "@/lib/prisma";
 
-const RETRY_PRISMA_CODES = new Set(["P2002", "P2003", "P2025", "P2034"]);
+const RETRY_PRISMA_CODES = new Set(["P2002", "P2003", "P2025"]);
+/** No free connection in time, and a transaction that ran out of time. */
+const BUSY_PRISMA_CODES = new Set(["P2024", "P2028"]);
 const DEADLOCK = "40P01";
 const SERIALIZATION = "40001";
 const LOCK_TIMEOUT = "55P03";
@@ -19,13 +21,18 @@ export class RaceLostError extends Error {
   }
 }
 
-/** The Postgres error code, wherever Prisma put it. */
+/**
+ * The Postgres error code, wherever Prisma put it. The default engine and the
+ * Neon driver give the same shapes: raw SQL fails with P2010 and the code in
+ * `meta`, a normal write with P2034 or an unknown error that quotes the code.
+ */
 export function sqlState(error: unknown): string | null {
   if (error instanceof Prisma.PrismaClientKnownRequestError) {
+    if (error.code === "P2034") return SERIALIZATION;
     return typeof error.meta?.code === "string" ? error.meta.code : null;
   }
   if (!(error instanceof Prisma.PrismaClientUnknownRequestError)) return null;
-  return error.message.match(/\b(40P01|40001|55P03|42P01)\b/)?.[1] ?? null;
+  return error.message.match(/PostgresError \{ code: "(\w{5})"/)?.[1] ?? null;
 }
 
 export function isRetryable(error: unknown): boolean {
@@ -36,6 +43,13 @@ export function isRetryable(error: unknown): boolean {
 }
 
 export const isLockTimeout = (error: unknown): boolean => sqlState(error) === LOCK_TIMEOUT;
+/** Other requests are in the way. Anything else that fails is a fault and must be seen. */
+export function isBusy(error: unknown): boolean {
+  if (error instanceof RaceLostError) return true;
+  if ([DEADLOCK, SERIALIZATION, LOCK_TIMEOUT].includes(sqlState(error) ?? "")) return true;
+  return error instanceof Prisma.PrismaClientKnownRequestError && BUSY_PRISMA_CODES.has(error.code);
+}
+
 export const isMissingTable = (error: unknown): boolean => sqlState(error) === MISSING_TABLE;
 
 const pause = (attempt: number) =>
@@ -66,12 +80,28 @@ export async function lockHolding(tx: Db, key: string): Promise<Holding> {
   return tx.holding.findUniqueOrThrow({ where: { key } });
 }
 
+/** Same lock without waiting. Null when another request holds it. */
+export async function tryLockHolding(tx: Db, key: string): Promise<Holding | null> {
+  const locked = await tx.$queryRaw<unknown[]>`
+    SELECT "key" FROM "Holding" WHERE "key" = ${key} FOR UPDATE SKIP LOCKED`;
+  if (locked.length > 0) return tx.holding.findUniqueOrThrow({ where: { key } });
+  const exists = await tx.holding.findUnique({ where: { key }, select: { key: true } });
+  return exists ? null : lockHolding(tx, key);
+}
+
 /** Second lock. Call once per transaction with every pilot involved, so the order is always the same. */
 export async function lockYards(tx: Db, pilotIds: readonly string[]): Promise<void> {
   if (pilotIds.length === 0) return;
   await tx.$queryRaw`
     SELECT "pilotId" FROM "Shipyard" WHERE "pilotId" IN (${Prisma.join([...new Set(pilotIds)])})
     ORDER BY "pilotId" FOR UPDATE`;
+}
+
+/** The pilot's own yard without waiting. False when another request holds it. */
+export async function tryLockYard(tx: Db, pilotId: string): Promise<boolean> {
+  const locked = await tx.$queryRaw<unknown[]>`
+    SELECT "pilotId" FROM "Shipyard" WHERE "pilotId" = ${pilotId} FOR UPDATE SKIP LOCKED`;
+  return locked.length > 0;
 }
 
 /** Last lock. Leaves foreign key checks from other transactions free to pass. */

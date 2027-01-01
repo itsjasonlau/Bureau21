@@ -53,6 +53,7 @@ export const LAND = {
   MIN_ATTACK_TONS: 100,
   MIN_SIEGE_MS: 8 * HOUR_MS,
   PROTECTION_MS: 72 * HOUR_MS,
+  /** When the beaten garrison was smaller than MIN_ATTACK_TONS, or there was none. */
   PROTECTION_UNDEFENDED_MS: 24 * HOUR_MS,
   DEFENCE_HOUR_CHANGE_MS: 72 * HOUR_MS,
   DEFAULT_DEFENCE_HOUR: 20,

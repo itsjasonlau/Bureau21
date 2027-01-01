@@ -1,7 +1,10 @@
 -- Adds the fleet tables (docs/fleets.md). Run by hand on production BEFORE deploying the code that uses them.
 -- Additive only: no existing table is changed. Runs once; a second run stops with "already exists" and changes nothing.
+-- It gives up after waiting 3 seconds for a lock, so it cannot hold up live play. If it stops with "lock timeout",
+-- nothing was changed: run it again.
 
 BEGIN;
+SET LOCAL lock_timeout = '3s';
 
 -- CreateTable
 CREATE TABLE "Shipyard" (
@@ -67,6 +70,7 @@ CREATE TABLE "Fleet" (
     "arrivesAt" TIMESTAMP(3) NOT NULL,
     "battleAt" TIMESTAMP(3),
     "returnsAt" TIMESTAMP(3),
+    "passedOver" INTEGER NOT NULL DEFAULT 0,
 
     CONSTRAINT "Fleet_pkey" PRIMARY KEY ("id")
 );
@@ -131,6 +135,12 @@ CREATE INDEX "Fleet_pilotId_status_idx" ON "Fleet"("pilotId", "status");
 
 -- CreateIndex
 CREATE INDEX "Fleet_holdingKey_status_idx" ON "Fleet"("holdingKey", "status");
+
+-- CreateIndex
+CREATE INDEX "Fleet_status_arrivesAt_idx" ON "Fleet"("status", "arrivesAt");
+
+-- CreateIndex
+CREATE INDEX "Fleet_status_battleAt_idx" ON "Fleet"("status", "battleAt");
 
 -- CreateIndex
 CREATE INDEX "FleetBattle_attackerId_happenedAt_idx" ON "FleetBattle"("attackerId", "happenedAt");
