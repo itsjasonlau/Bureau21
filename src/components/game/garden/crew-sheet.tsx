@@ -54,7 +54,7 @@ export function CrewSheet({ view, act, onClose }: CrewSheetProps) {
           <h3 className="font-bold">Hire another</h3>
           <label className="mt-2 block text-sm">
             Skill level {skill}
-            <input type="range" min={1} max={STAFF_MAX_SKILL} value={skill} onChange={(e) => setSkill(Number(e.target.value))} className="mt-1 h-8 w-full accent-[#1e6b52]" />
+            <input type="range" min={1} max={STAFF_MAX_SKILL} value={skill} onChange={(e) => setSkill(Number(e.target.value))} className="h-11 w-full accent-[#1e6b52]" />
           </label>
           <ul className="mt-1 space-y-2">
             {HIRE_ROLES.map(({ role }) => (

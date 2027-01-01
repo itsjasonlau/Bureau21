@@ -148,7 +148,7 @@ export function GardenGame({ pilot, isDecorPreview }: { pilot: string; isDecorPr
   const trayPlot = view && trayFor ? findPlot(view.state, trayFor) : undefined;
   const lookPlot = view && lookingAt ? findPlot(view.state, lookingAt) : undefined;
   const next = view ? nextDome(view.state.properties.map((p) => p.id)) : null;
-  const shown: Panel | null = panel ?? (stage.hasFailed ? { kind: "beds" } : null);
+  const shown: Panel | null = panel ?? (stage.hasFailed && !trayPlot ? { kind: "beds" } : null);
   const hasEmptyBed = view?.state.properties.some((p) => p.plots.some((plot) => !plot.cropId)) ?? false;
   const isBusy = shown !== null || trayPlot !== undefined;
 
@@ -160,12 +160,12 @@ export function GardenGame({ pilot, isDecorPreview }: { pilot: string; isDecorPr
       {view && (
         <>
           <Hud
-            state={view.state} credits={view.credits} stored={Math.max(0, inventoryTotal(view.state.inventory) - flying)} now={now}
+            state={view.state} credits={view.credits} stored={Math.max(0, inventoryTotal(view.state.inventory) - (stage.isReady ? flying : 0))} now={now}
             hasSound={hasSound} onSound={toggleSound} onBeds={() => open({ kind: "beds" })} onStore={() => open({ kind: "market" })} onOverview={stage.overview} isPlain={view.state.totalHarvests === 0 && guide !== null}
           />
           {stage.isReady && (
             <WorldLabels
-              state={view.state} guide={guide} next={next} nextCost={PROPERTIES.find((p) => p.id === next?.propertyId)?.cost ?? 0} nodes={stage.labels}
+              state={view.state} guide={guide} onFirstBed={() => tapBed(FIRST_BED)} next={next} nextCost={PROPERTIES.find((p) => p.id === next?.propertyId)?.cost ?? 0} nodes={stage.labels}
               onOpen={open} onFindPilot={stage.findPilot}
             />
           )}

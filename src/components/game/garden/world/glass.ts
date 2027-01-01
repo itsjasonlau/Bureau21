@@ -50,6 +50,8 @@ void main() {
 export const GLASS_RISE = 0.66;
 const shape = new THREE.SphereGeometry(1, 48, 16, 0, Math.PI * 2, 0, Math.PI / 2);
 
+export function disposeGlass(): void { shape.dispose(); }
+
 export function createGlass(radius: number, cold: boolean): THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial> {
   const material = new THREE.ShaderMaterial({
     vertexShader: VERTEX, fragmentShader: FRAGMENT, transparent: true, depthWrite: false, side: THREE.DoubleSide,

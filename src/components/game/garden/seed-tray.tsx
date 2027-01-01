@@ -1,11 +1,13 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import { COMMON_CROPS, CROPS, PREMIUM_CROPS, PROPERTIES } from "@/lib/hydroponics/config";
 import type { PlotState } from "@/lib/hydroponics/types";
 import { formatWait } from "@/lib/garden/growth";
 import { plantingForecast, topTier, type GardenView } from "@/lib/garden/predict";
 import { CropPicture } from "./crop-picture";
 import { money } from "./sheet";
+import { useReturnFocus } from "./use-return-focus";
 
 interface SeedTrayProps {
   view: GardenView;
@@ -22,18 +24,22 @@ function isHappyHere(cropId: string, plot: PlotState): boolean {
 }
 
 export function SeedTray({ view, plot, now, pictures, onPick, onClose }: SeedTrayProps) {
+  const tray = useRef<HTMLElement>(null);
+  useReturnFocus();
+  useEffect(() => { tray.current?.querySelector("button")?.focus({ preventScroll: true }); }, []);
   const tier = topTier(view.state);
   const open = CROPS.filter((c) => c.unlockTier <= tier);
   const next = CROPS.find((c) => c.unlockTier > tier);
   const nextDome = next && PROPERTIES.find((p) => p.tier === next.unlockTier);
   return (
     <section
+      ref={tray}
       aria-label="Choose a seed"
       className="garden-tray pointer-events-auto absolute inset-x-0 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-20 flex justify-center px-2"
       onKeyDown={(e) => { if (e.key === "Escape") onClose(); }}
     >
       <ul className="flex max-w-full gap-2 overflow-x-auto rounded-[24px] bg-[#0d2f33]/80 p-2 shadow-[0_14px_40px_rgba(3,16,20,0.5)] [scrollbar-width:none]">
-        {open.map((crop, i) => {
+        {open.map((crop) => {
           const plan = plantingForecast(view.state, plot, crop.id, now);
           if (!plan) return null;
           const isShort = view.credits < plan.seedCost;
@@ -41,7 +47,6 @@ export function SeedTray({ view, plot, now, pictures, onPick, onClose }: SeedTra
             <li key={crop.name} className="shrink-0">
               <button
                 type="button"
-                autoFocus={i === 0}
                 onClick={() => onPick(crop.id)}
                 aria-label={`Plant ${crop.name}. ${money(plan.seedCost)} credits, ${formatWait(plan.growthMs)} to grow, gives ${plan.yieldAmount}.`}
                 className={`group flex w-[118px] flex-col items-center rounded-[18px] bg-[#fdf6e6] px-2 pb-2.5 pt-1 text-[#1f3b33] transition-transform hover:-translate-y-1 active:scale-95 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-[#ffd27a] ${isShort ? "opacity-60" : ""}`}

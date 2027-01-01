@@ -5,11 +5,14 @@ import type { OfflineReport } from "@/lib/hydroponics/engine";
 import type { HydroponicsAction } from "@/lib/hydroponics/server-actions";
 import type { HydroponicsGameState } from "@/lib/hydroponics/types";
 import { predictAll, type GardenView, type PendingAction } from "@/lib/garden/predict";
-import { leftUndone, nextBatch } from "@/lib/garden/queue";
+import { isRepeat, leftUndone, nextBatch } from "@/lib/garden/queue";
 
 const API = "/api/game/hydroponics";
 const TOO_MANY = 429;
 const DEFAULT_WAIT_S = 5;
+/** The server picks everything ripe when a garden is loaded a minute or more after its last save. Stay well clear of that. */
+const SAFE_RELOAD_MS = 45_000;
+const UNSURE_TEXT = "The connection dropped. This is how your garden stands now.";
 const OFFLINE_TEXT = "No connection, so that did not go through. Try again in a moment.";
 const FAILED_TEXT = "That did not go through. Try again.";
 const PARTLY_TEXT = "Some beds could not be done. The store may be full, or credits ran out.";
@@ -40,6 +43,8 @@ export interface Garden {
   closeAway: () => void;
 }
 
+/** A sweep goes out once the finger has stopped finding beds, so a whole dome costs one request instead of thirty. */
+const SWEEP_SETTLES_MS = 400;
 const pause = (seconds: number) => new Promise<void>((done) => setTimeout(done, seconds * 1000));
 
 export function useGarden(): Garden {
@@ -55,6 +60,9 @@ export function useGarden(): Garden {
   const offset = useRef(0);
   const ids = useRef(0);
   const isSending = useRef(false);
+  const confirmedAt = useRef(0);
+  const refusedInARow = useRef(0);
+  const lastTap = useRef(0);
 
   const show = useCallback(() => {
     if (!confirmed.current) return;
@@ -65,6 +73,7 @@ export function useGarden(): Garden {
   const adopt = useCallback((reply: Reply): boolean => {
     if (!reply.state || typeof reply.credits !== "number") return false;
     confirmed.current = { state: reply.state, credits: reply.credits };
+    confirmedAt.current = Date.now();
     if (typeof reply.serverNow === "number") {
       offset.current = reply.serverNow - Date.now();
       setClockOffset(offset.current);
@@ -78,6 +87,19 @@ export function useGarden(): Garden {
     const reply: Reply | null = await fetch(API).then((r) => r.json()).catch(() => null);
     return reply && adopt(reply) ? reply : null;
   }, [adopt]);
+
+  /** Takes the server's picture in the middle of play, and says so if that picked anything. */
+  const reload = useCallback(async (): Promise<boolean> => {
+    const reply = await load();
+    if (reply?.offline) setAway(reply.offline);
+    return reply !== null;
+  }, [load]);
+
+  /** After a refusal. Loads the save again when that is harmless, or when being refused twice shows our picture is wrong. */
+  const recheck = useCallback(async () => {
+    refusedInARow.current += 1;
+    if (Date.now() - confirmedAt.current < SAFE_RELOAD_MS || refusedInARow.current > 1) await reload();
+  }, [reload]);
 
   useEffect(() => {
     let isCurrent = true;
@@ -94,6 +116,12 @@ export function useGarden(): Garden {
     if (isSending.current) return;
     isSending.current = true;
     while (pending.current.length > 0 && confirmed.current) {
+      const kind = pending.current[0].action.action;
+      const quietFor = Date.now() - lastTap.current;
+      if ((kind === "harvest" || kind === "plant") && quietFor < SWEEP_SETTLES_MS && !document.hidden) {
+        await pause((SWEEP_SETTLES_MS - quietFor) / 1000);
+        continue;
+      }
       const batch = nextBatch(confirmed.current.state, pending.current, Date.now() + offset.current);
       if (!batch) break;
       const drop = () => { pending.current = pending.current.filter((p) => !batch.ids.includes(p.id)); };
@@ -110,22 +138,26 @@ export function useGarden(): Garden {
         const asked = pending.current.filter((p) => batch.ids.includes(p.id)).map((p) => p.action);
         drop();
         if (res.ok && reply && adopt(reply)) {
+          refusedInARow.current = 0;
           if (asked.length > 1 && confirmed.current && leftUndone(confirmed.current.state, asked) > 0) refuse(PARTLY_TEXT);
         } else {
           refuse(reply?.error ?? FAILED_TEXT);
-          // Our picture was wrong somewhere, so take the server's.
-          await load();
+          await recheck();
         }
       } catch {
         drop();
-        refuse(OFFLINE_TEXT);
+        // The save may have gone through and only the answer got lost, so ask before saying anything.
+        refuse((await reload()) ? UNSURE_TEXT : OFFLINE_TEXT);
       }
       show();
     }
     isSending.current = false;
-  }, [adopt, load, refuse, show]);
+  }, [adopt, recheck, reload, refuse, show]);
 
   const act = useCallback((action: HydroponicsAction) => {
+    // A second tap before the answer arrives would pay twice.
+    if (isRepeat(action, pending.current)) return;
+    lastTap.current = Date.now();
     pending.current = [...pending.current, { id: ++ids.current, action, at: Date.now() + offset.current }];
     show();
     void send();

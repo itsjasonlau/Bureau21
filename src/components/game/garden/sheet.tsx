@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode } from "react";
+import { useReturnFocus } from "./use-return-focus";
 
 interface SheetProps {
   title: string;
@@ -13,11 +14,8 @@ interface SheetProps {
 export function Sheet({ title, note, onClose, children }: SheetProps) {
   const heading = useRef<HTMLHeadingElement>(null);
 
-  useEffect(() => {
-    const before = document.activeElement;
-    heading.current?.focus({ preventScroll: true });
-    return () => { if (before instanceof HTMLElement && before.isConnected) before.focus({ preventScroll: true }); };
-  }, [title]);
+  useReturnFocus();
+  useEffect(() => { heading.current?.focus({ preventScroll: true }); }, [title]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };

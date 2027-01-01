@@ -76,7 +76,7 @@ export const JOURNAL: readonly JournalEntry[] = [
   {
     id: "pink-light", title: "Why space gardens glow pink",
     fact: "Leaves bounce back green light and soak up more red and blue. NASA tunes its plant lamps to red and blue, so the chamber glows pink.",
-    garden: "In lamp beds, each grow lamp level improves the odds of a high quality harvest.",
+    garden: "Each grow lamp level improves the odds of a high quality harvest in its dome.",
     hint: "Fit grow lamps in any dome.",
     source: { name: "NASA", url: "https://www.nasa.gov/content/growing-plants-in-space" },
     isFound: (s) => hasEquipment(s, "grow_lights"),

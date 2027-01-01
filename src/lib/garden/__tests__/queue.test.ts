@@ -6,7 +6,7 @@ import { applyHydroponicsAction, type HydroponicsAction } from "@/lib/hydroponic
 import { sanitizeState } from "@/lib/hydroponics/server-sanitize";
 import type { HydroponicsGameState } from "@/lib/hydroponics/types";
 import { findPlot, predict, type PendingAction } from "../predict";
-import { leftUndone, nextBatch } from "../queue";
+import { isRepeat, leftUndone, nextBatch } from "../queue";
 
 const NOW = 1_800_000_000_000;
 const FERN = CROPS[0].id;
@@ -19,6 +19,24 @@ function run(state: HydroponicsGameState, action: HydroponicsAction, now = NOW):
 const plant = (i: number, cropId = FERN): HydroponicsAction => ({ action: "plant", plotId: `p1_${i}`, cropId });
 const pick = (i: number): HydroponicsAction => ({ action: "harvest", plotId: `p1_${i}` });
 const queue = (...actions: HydroponicsAction[]): PendingAction[] => actions.map((action, i) => ({ id: i + 1, action, at: NOW }));
+
+describe("tapping twice", () => {
+  const fit = (equipmentId: string): HydroponicsAction => ({ action: "upgradeEquipment", propertyId: "p1", equipmentId });
+
+  test("the same purchase is not sent again while the first is waiting", () => {
+    expect(isRepeat(fit("soil"), queue(fit("soil")))).toBe(true);
+  });
+
+  test("a different purchase, or the same one later, goes through", () => {
+    expect(isRepeat(fit("irrigation"), queue(fit("soil")))).toBe(false);
+    expect(isRepeat(fit("soil"), [])).toBe(false);
+  });
+});
+
+test("selling the same amount twice is two sales", () => {
+  const sell: HydroponicsAction = { action: "sell", cropId: FERN, tier: 0, amount: 10 };
+  expect(isRepeat(sell, queue(sell))).toBe(false);
+});
 
 describe("joining taps into whole dome actions", () => {
   const planted = [0, 1, 2].reduce((s, i) => run(s, plant(i)), createInitialState());

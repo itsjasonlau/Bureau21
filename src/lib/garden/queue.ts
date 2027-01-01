@@ -51,6 +51,13 @@ export function nextBatch(confirmed: HydroponicsGameState, pending: readonly Pen
     : single(first);
 }
 
+/** True when the very same thing is still waiting for its answer. Selling ten and then ten more is two sales, and the store count already shows it. */
+export function isRepeat(action: HydroponicsAction, pending: readonly PendingAction[]): boolean {
+  if (action.action === "sell") return false;
+  const wanted = JSON.stringify(action);
+  return pending.some((p) => JSON.stringify(p.action) === wanted);
+}
+
 /** Beds the server left alone although the answer was a success, such as when the store filled up. */
 export function leftUndone(after: HydroponicsGameState, actions: readonly HydroponicsAction[]): number {
   return actions.filter((a) => {

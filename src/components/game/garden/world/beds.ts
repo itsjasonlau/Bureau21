@@ -147,6 +147,9 @@ export class Beds {
   sync(state: HydroponicsGameState, now: number): { planted: BedVisual[]; emptied: { bed: BedVisual; plot: PlotState }[] } {
     const planted: BedVisual[] = [];
     const emptied: { bed: BedVisual; plot: PlotState }[] = [];
+    // A purchase the server refused takes its beds away again.
+    const owned = new Set(state.properties.map((p) => p.id));
+    for (const [id, bed] of this.visuals) if (!owned.has(bed.plot.propertyId)) this.visuals.delete(id);
     for (const property of state.properties) {
       const dome = domeFor(property.id);
       property.plots.forEach((plot, i) => {

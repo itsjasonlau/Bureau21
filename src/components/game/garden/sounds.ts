@@ -15,6 +15,7 @@ let context: AudioContext | null = null;
 
 export function play(tune: keyof typeof TUNES): void {
   context ??= new AudioContext();
+  if (context.state === "suspended") void context.resume();
   const start = context.currentTime + 0.01;
   for (const [pitch, at, length] of TUNES[tune]) {
     const voice = context.createOscillator();

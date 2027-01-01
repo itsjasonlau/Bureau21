@@ -16,6 +16,7 @@ interface WorldLabelsProps {
   nodes: LabelNodes;
   onOpen: (panel: Panel) => void;
   onFindPilot: () => void;
+  onFirstBed: () => void;
 }
 
 const HOME: readonly { key: string; text: string; panel: Panel }[] = [
@@ -28,12 +29,16 @@ const HOME: readonly { key: string; text: string; panel: Panel }[] = [
 const LABEL = "garden-label pointer-events-auto absolute left-0 top-0 min-h-8 before:absolute before:inset-x-0 before:-inset-y-1.5 before:content-[''] whitespace-nowrap rounded-full bg-[#0d2f33]/70 px-3 py-1 text-[13px] font-semibold text-[#f6f1e2] transition-colors hover:bg-[#1e6b52] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#ffd27a]";
 
 /** Real buttons that sit over the things they open, so keyboards reach everything a finger can. */
-export function WorldLabels({ state, guide, next, nextCost, nodes, onOpen, onFindPilot }: WorldLabelsProps) {
+export function WorldLabels({ state, guide, next, nextCost, nodes, onOpen, onFindPilot, onFirstBed }: WorldLabelsProps) {
   const keep = (key: string) => (node: HTMLElement | null) => {
     if (node) nodes.set(key, node); else nodes.delete(key);
   };
   // A new player sees only the beds, then the shuttle, then the rest.
-  if (guide === "plant" || guide === "watch" || guide === "pick") return null;
+  if (guide === "watch") return null;
+  if (guide === "plant" || guide === "pick") {
+    // The bed itself is in the picture. This is the same tap for keyboards and screen readers.
+    return <button type="button" onClick={onFirstBed} className={`sr-only focus:not-sr-only focus:!absolute focus:bottom-24 focus:left-1/2 focus:z-20 focus:min-h-11 focus:-translate-x-1/2 focus:rounded-full focus:bg-[#ffd27a] focus:px-5 focus:font-bold focus:text-[#3a2a06]`}>{guide === "plant" ? "Plant the glowing bed" : "Pick the ripe plant"}</button>;
+  }
   const home = guide === "sell" ? HOME.slice(0, 1) : HOME;
   const name = PROPERTIES.find((p) => p.id === next?.propertyId)?.name;
   return (

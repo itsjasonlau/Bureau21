@@ -22,7 +22,7 @@ export function NotebookSheet({ state, now, onClose }: { state: HydroponicsGameS
             <h3 className="font-bold leading-snug">{e.title}</h3>
             <p className="mt-1.5 text-sm leading-relaxed">{e.fact}</p>
             <p className="mt-2 border-t border-dashed border-[#d5c7a4] pt-2 text-sm leading-relaxed text-[#1e6b52]"><strong>In your garden:</strong> {e.garden}</p>
-            <a href={e.source.url} target="_blank" rel="noopener noreferrer" className="mt-1.5 inline-block text-xs text-[#4b665b] underline underline-offset-2">Source: {e.source.name}</a>
+            <a href={e.source.url} target="_blank" rel="noopener noreferrer" className="flex min-h-11 items-center text-xs text-[#4b665b] underline underline-offset-2">Source: {e.source.name}</a>
           </li>
         ))}
       </ol>

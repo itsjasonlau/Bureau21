@@ -20,6 +20,7 @@ import { Pilot } from "./pilot";
 import { cropLook, disposePlants } from "./plants";
 import { Rig } from "./rig";
 import { Robots } from "./robots";
+import { disposeGlass } from "./glass";
 import { Signs } from "./signs";
 import { Sparks } from "./sparks";
 import { StoreFill } from "./store-fill";
@@ -358,6 +359,7 @@ export class GardenWorld {
     disposePlants();
     disposeGreenery();
     disposeLandmarks();
+    disposeGlass();
     this.renderer.dispose();
   }
 }

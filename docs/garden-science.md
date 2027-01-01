@@ -37,7 +37,7 @@ The second half of each page describes the engine, so it has to match `src/lib/h
 | Sunlit beds take 20% longer and give 25% more | outdoor growth and yield multipliers |
 | Summer seeds finish soonest and give most, winter is slowest | season table, outdoor beds only |
 | Sprinklers cut 5% a level | `irrigation`, 3 levels |
-| Grow lamps improve quality odds | `grow_lights`, 3 levels, lamp beds only |
+| Grow lamps improve quality odds | `grow_lights`, 3 levels, every bed in the dome |
 | Rich soil adds 8% a level | `soil`, 3 levels |
 | Hybrid Seeds adds 2 to the base harvest | research `gen4` |
 
