@@ -24,7 +24,7 @@ const FADE = 0.16;
 const GROUND = 0.14;
 const WALK_CLIP_SECONDS = 0.8;
 /** A little larger than life, so the player can find themselves on a phone. */
-const PILOT_SCALE = 1.32;
+const PILOT_SCALE = 1.5;
 export type ClipName = "idle" | "walk" | "plant" | "water" | "harvest" | "cheer";
 
 export interface Job { plotId: string; clip: ClipName; onDone: () => void }
@@ -71,6 +71,16 @@ function standIn(): Body {
   };
 }
 
+/** A cool edge of light, so a dark suit still stands out from dark leaves. */
+function addRimLight(material: THREE.Material): void {
+  material.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
+      float edge = pow(1.0 - abs(dot(normalize(vNormal), normalize(vViewPosition))), 3.0);
+      totalEmissiveRadiance += vec3(0.45, 1.0, 0.94) * edge * 0.4 + diffuseColor.rgb * 0.9 + vec3(0.035, 0.05, 0.06);`);
+  };
+  material.customProgramCacheKey = () => "pilot-rim";
+}
+
 /** Shows the player's own pilot out of the seven in the file. */
 function choosePilot(scene: THREE.Object3D, slug: string): void {
   const wanted = scene.getObjectByName(slug) ? slug : defaultStarterCharacter;
@@ -85,7 +95,12 @@ function choosePilot(scene: THREE.Object3D, slug: string): void {
 function animated(scene: THREE.Object3D, clips: THREE.AnimationClip[]): Body {
   const mixer = new THREE.AnimationMixer(scene);
   const actions = new Map(clips.map((c) => [c.name, mixer.clipAction(c)]));
-  scene.traverse((o) => { if (o instanceof THREE.Mesh) { o.castShadow = true; o.frustumCulled = false; } });
+  scene.traverse((o) => {
+    if (!(o instanceof THREE.Mesh)) return;
+    o.castShadow = true;
+    o.frustumCulled = false;
+    for (const material of [o.material].flat() as THREE.Material[]) addRimLight(material);
+  });
   let playing: THREE.AnimationAction | undefined;
   const play = (name: ClipName, seconds?: number) => {
     const next = actions.get(name) ?? actions.get("idle");
@@ -116,6 +131,7 @@ export class Pilot {
   readonly group = new THREE.Group();
   private body: Body = standIn();
   private readonly shade: THREE.Mesh;
+  private readonly halo: THREE.Mesh<THREE.RingGeometry, THREE.MeshBasicMaterial>;
   private jobs: Job[] = [];
   private active: Active | null = null;
   private stand: Stand;
@@ -130,10 +146,18 @@ export class Pilot {
     this.stand = start;
     this.shade = new THREE.Mesh(new THREE.CircleGeometry(0.42, 20).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: "#10251c", transparent: true, opacity: 0.32, depthWrite: false }));
     this.shade.position.y = 0.03;
-    this.group.add(this.body.root, this.shade);
+    this.halo = new THREE.Mesh(new THREE.RingGeometry(0.46, 0.56, 36).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: "#7dfff0", transparent: true, opacity: 0.85, depthWrite: false }));
+    this.halo.position.y = 0.05;
+    this.halo.renderOrder = 2;
+    this.group.add(this.body.root, this.shade, this.halo);
     this.group.scale.setScalar(PILOT_SCALE);
     this.group.position.set(start.x, GROUND, start.z);
     this.group.rotation.y = this.heading;
+  }
+
+  startAt(at: Stand): void {
+    this.stand = at;
+    this.group.position.set(at.x, GROUND, at.z);
   }
 
   async loadModel(): Promise<boolean> {
@@ -158,6 +182,8 @@ export class Pilot {
   }
 
   get busy(): boolean { return this.active !== null || this.jobs.length > 0 || this.cheer > 0; }
+  /** Busy with something the player asked for. */
+  get isWorking(): boolean { return this.active !== null && !this.isTending; }
   private get isTending(): boolean { return this.active?.job.clip === "water"; }
   get position(): THREE.Vector3 { return this.group.position; }
 
@@ -181,7 +207,7 @@ export class Pilot {
     // Where the pilot is now, which may be halfway to somewhere else.
     const here: Stand = { ...this.stand };
     const route = walkRoute(here, goal);
-    const speed = walkSpeed(routeLength(here, route)) * (1 + Math.min(1.5, this.jobs.length * 0.25));
+    const speed = walkSpeed(routeLength(here, route)) * (1.25 + Math.min(1.5, this.jobs.length * 0.25));
     this.active = { job, route, speed, work: 0 };
     this.stand = goal;
     this.cheer = 0;
@@ -240,6 +266,8 @@ export class Pilot {
     this.isGone = true;
     this.body.dispose();
     this.shade.geometry.dispose();
+    this.halo.geometry.dispose();
+    this.halo.material.dispose();
     (this.shade.material as THREE.Material).dispose();
   }
 }

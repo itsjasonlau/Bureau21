@@ -20,6 +20,7 @@ import { Pilot } from "./pilot";
 import { cropLook, disposePlants } from "./plants";
 import { Rig } from "./rig";
 import { Robots } from "./robots";
+import { Signs } from "./signs";
 import { Sparks } from "./sparks";
 import { StoreFill } from "./store-fill";
 import { bridgeBetween, padGeometry, shuttleGeometry } from "./structure";
@@ -29,6 +30,10 @@ import { PAD_RADIUS } from "@/lib/garden/layout";
 const FRESH_PLANTING_MS = 6_000;
 const MAX_PIECES = 9;
 const WATER_REACH = 9;
+const MANY_DOMES = 3;
+const FULL_BEDS_WITHIN = 70;
+/** On a phone the sides of a very wide garden run off the screen, so the domes stay big enough to enjoy. */
+const NARROWEST_OVERVIEW = 0.72;
 const INTRO_SECONDS = 4.6;
 const INTRO_ROOM = 1.75;
 const VISIT_ROOM = 1.1;
@@ -40,6 +45,13 @@ export interface WorldEvents {
   onRipe: (plotId: string) => void;
   /** Called after every drawn frame, to move labels. */
   onFrame: () => void;
+}
+
+/** A bed in the front row, left of the middle, where no plant hides the pilot. */
+function frontBed(dome: DomeSpot): string {
+  const front = Math.max(...dome.beds.map((b) => b.z));
+  const row = dome.beds.flatMap((b, i) => (b.z === front ? [i] : []));
+  return `${dome.propertyId}_${row[Math.floor(row.length / 2)]}`;
 }
 
 export class GardenWorld {
@@ -59,6 +71,7 @@ export class GardenWorld {
   private readonly solid = createMaterial();
   private readonly cold = createMaterial({ cold: true });
   private readonly domes = new Map<string, DomeView>();
+  private readonly signs = new Signs();
   private readonly fill = new StoreFill();
   private readonly pad: THREE.Group;
   private readonly frustum = new THREE.Frustum();
@@ -119,7 +132,8 @@ export class GardenWorld {
     const now = this.now;
     this.syncDomes(state, now, first);
     const { planted, emptied } = this.beds.sync(state, now);
-    if (!first) {
+    if (first) this.pilot.startAt(standFor(frontBed(domeFor(this.homeId))));
+    else {
       planted.forEach((bed) => this.welcome(bed, now));
       emptied.forEach(({ bed, plot }) => this.seeOff(bed, plot, now));
     }
@@ -134,6 +148,7 @@ export class GardenWorld {
     const ownedIds = state.properties.map((p) => p.id);
     const next = nextDome(ownedIds);
     const season = getCurrentSeason(state.seasonEpoch, now).id;
+    this.sun.setMood(season);
     const wanted = new Map<string, "alive" | "cold">(ownedIds.map((id) => [id, "alive"] as const));
     if (next) wanted.set(next.propertyId, "cold");
     for (const [id, view] of this.domes) {
@@ -144,7 +159,7 @@ export class GardenWorld {
     }
     for (const [id, mode] of wanted) {
       if (!this.domes.has(id)) {
-        const view = new DomeView(domeFor(id), mode, { solid: this.solid, cold: this.cold }, this.pixels);
+        const view = new DomeView(domeFor(id), mode, { solid: this.solid, cold: this.cold }, this.pixels, this.signs);
         if (!first && mode === "alive" && !this.calm) view.startWaking();
         this.domes.set(id, view);
         this.scene.add(view.group);
@@ -209,11 +224,16 @@ export class GardenWorld {
     return corner ? new THREE.Vector3(corner.x, 3, corner.z) : at;
   }
 
+  /** The newest dome: the pilot starts there, and so does the camera. */
+  private get homeId(): string { return this.state?.properties.at(-1)?.id ?? DOMES[0].propertyId; }
+
   /** Opens wide with the glass and the planet in view, then drifts in. */
   reveal(seconds = INTRO_SECONDS): void {
-    const near = this.rig.framing(DOMES[0]);
-    const far = this.rig.framing(DOMES[0], INTRO_ROOM);
-    this.rig.place(far.x, far.z, far.distance);
+    const home = domeFor(this.homeId);
+    const near = this.rig.framing(home);
+    const far = this.rig.framing(home, INTRO_ROOM);
+    if (this.domes.size > MANY_DOMES) this.overview(0);
+    else this.rig.place(far.x, far.z, far.distance);
     this.rig.glideTo(near.x, near.z, near.distance, this.calm ? 0 : seconds);
   }
 
@@ -234,8 +254,8 @@ export class GardenWorld {
   /** Pulls back until every dome is in view. */
   overview(seconds: number): void {
     const b = gardenBounds(this.shownDomes());
-    const span = Math.max((b.maxX - b.minX) / Math.min(1.3, this.rig.camera.aspect), (b.maxZ - b.minZ) * 0.95);
-    this.rig.glideTo((b.minX + b.maxX) / 2, (b.minZ + b.maxZ) / 2, span * 2.05, this.calm ? 0 : seconds);
+    const span = Math.max((b.maxX - b.minX) / THREE.MathUtils.clamp(this.rig.camera.aspect, NARROWEST_OVERVIEW, 1.3), (b.maxZ - b.minZ) * 0.95);
+    this.rig.glideTo((b.minX + b.maxX) / 2, (b.minZ + b.maxZ) / 2, Math.min(this.rig.maxDistance, span * 2.05), this.calm ? 0 : seconds);
   }
 
   resize(width: number, height: number, ratio: number): void {
@@ -259,6 +279,7 @@ export class GardenWorld {
     const now = this.now;
     if (!this.calm) this.time += dt;
     shared.uTime.value = this.time;
+    this.rig.lean = this.pilot.isWorking && !this.calm ? 1 : 0;
     this.rig.update(dt);
     const wasBusy = this.pilot.busy;
     this.pilot.update(dt);
@@ -267,12 +288,17 @@ export class GardenWorld {
     this.fill.update(dt);
     this.domes.forEach((d) => d.update(dt));
     this.frustum.setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(this.rig.camera.projectionMatrix, this.rig.camera.matrixWorldInverse));
-    const { busy, grew } = this.beds.update(now, dt, this.time, (id) => this.isVisible(id));
+    const { busy, grew } = this.beds.update(now, dt, this.time, this.closeness(), (id) => this.isVisible(id));
     grew.forEach((bed) => this.celebrateGrowth(bed));
     if (busy || grew.length > 0 || (wasBusy && !this.pilot.busy) || [...this.domes.values()].some((d) => d.waking)) this.sun.refresh();
     this.sun.follow(this.rig.x, this.rig.z, this.rig.distance, this.rig.camera.aspect);
     this.render();
     this.events.onFrame();
+  }
+
+  /** 1 near the ground, falling to 0 when the whole garden is in view. */
+  private closeness(): number {
+    return 1 - THREE.MathUtils.smoothstep(this.rig.distance * Math.min(1, this.rig.camera.aspect), FULL_BEDS_WITHIN, FULL_BEDS_WITHIN * 1.35);
   }
 
   private isVisible(propertyId: string): boolean {
@@ -312,7 +338,7 @@ export class GardenWorld {
   dispose(): void {
     this.domes.forEach((d) => d.dispose());
     this.pad.traverse((o) => { if (o instanceof THREE.Mesh) o.geometry.dispose(); });
-    for (const part of [this.beds, this.robots, this.sparks, this.pilot, this.outside, this.backdrop, this.fill, this.sun, this.solid, this.cold]) part.dispose();
+    for (const part of [this.beds, this.robots, this.sparks, this.pilot, this.outside, this.backdrop, this.fill, this.signs, this.sun, this.solid, this.cold]) part.dispose();
     disposePlants();
     disposeGreenery();
     disposeLandmarks();

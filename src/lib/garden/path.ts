@@ -17,9 +17,10 @@ export function standFor(plotId: string): Stand {
   return { propertyId, x: bed.x, z: bed.z + STAND_OFFSET };
 }
 
-/** x of every gap between bed columns, including both outer sides. */
-function columnGaps(dome: DomeSpot): number[] {
-  return Array.from({ length: dome.cols + 1 }, (_, i) => dome.x + (i - dome.cols / 2) * BED_PITCH_X);
+/** x of both ends of the rows. Beds in a row stand too close together to walk between. */
+function rowEnds(dome: DomeSpot): [number, number] {
+  const half = (dome.cols * BED_PITCH_X) / 2 + 0.15;
+  return [dome.x - half, dome.x + half];
 }
 
 function sameAisle(a: Point, b: Point): boolean {
@@ -29,7 +30,7 @@ function sameAisle(a: Point, b: Point): boolean {
 function routeInside(dome: DomeSpot, from: Point, to: Point): Point[] {
   if (sameAisle(from, to)) return [to];
   const cost = (x: number) => Math.abs(from.x - x) + Math.abs(to.x - x);
-  const gap = columnGaps(dome).reduce((best, x) => (cost(x) < cost(best) ? x : best));
+  const gap = rowEnds(dome).reduce((best, x) => (cost(x) < cost(best) ? x : best));
   return [{ x: gap, z: from.z }, { x: gap, z: to.z }, to];
 }
 
@@ -44,8 +45,7 @@ function onCircle(dome: DomeSpot, angle: number, radius: number): Point {
 
 /** Aisle, then the outer walkway, then the rim facing `door`. */
 function routeOut(dome: DomeSpot, from: Point, door: number): Point[] {
-  const gaps = columnGaps(dome);
-  const sides = [gaps[0], gaps[gaps.length - 1]];
+  const sides = rowEnds(dome);
   const sideX = Math.abs(from.x - sides[0]) < Math.abs(from.x - sides[1]) ? sides[0] : sides[1];
   const side = { x: sideX, z: from.z };
   const start = angleFrom(dome, side);

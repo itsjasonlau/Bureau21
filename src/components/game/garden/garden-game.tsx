@@ -27,7 +27,7 @@ const FIRST_BED = "p1_1";
 
 export function GardenGame({ pilot, isDecorPreview }: { pilot: string; isDecorPreview: boolean }) {
   const garden = useGarden();
-  const { view, act, refuse, clockOffset } = garden;
+  const { view, act, refuse, clockOffset, peek } = garden;
   const [panel, setPanel] = useState<Panel | null>(null);
   const [trayFor, setTrayFor] = useState<string | null>(null);
   const [seed, setSeed] = useState<string | null>(null);
@@ -63,24 +63,27 @@ export function GardenGame({ pilot, isDecorPreview }: { pilot: string; isDecorPr
   const say = useCallback((text: string) => { refuse(text); chime("refuse"); }, [chime, refuse]);
 
   const plant = useCallback((plotId: string, cropId: string) => {
-    if (!view) return;
-    const problem = plantProblem(view, plotId, cropId);
+    const latest = peek();
+    if (!latest || findPlot(latest.state, plotId)?.cropId) return;
+    const problem = plantProblem(latest, plotId, cropId);
     if (problem) { say(problem); return; }
     act({ action: "plant", plotId, cropId });
-  }, [act, say, view]);
+  }, [act, peek, say]);
 
   const pick = useCallback((plotId: string) => {
-    if (!view) return;
-    const problem = harvestProblem(view, plotId, clock());
+    const latest = peek();
+    const plot = latest && findPlot(latest.state, plotId);
+    if (!latest || !plot?.cropId) return;
+    const problem = harvestProblem(latest, plotId, clock());
     if (problem) { say(problem); return; }
-    const plot = findPlot(view.state, plotId);
-    setFlying((n) => n + (plot?.yieldAmount ?? 0));
+    setFlying((n) => n + plot.yieldAmount);
     chime("pick");
     act({ action: "harvest", plotId });
-  }, [act, chime, clock, say, view]);
+  }, [act, chime, clock, peek, say]);
 
   const tapBed = useCallback((plotId: string) => {
-    const plot = view && findPlot(view.state, plotId);
+    const latest = peek();
+    const plot = latest && findPlot(latest.state, plotId);
     if (!plot) return;
     setLookingAt(null);
     if (!plot.cropId) {
@@ -89,7 +92,7 @@ export function GardenGame({ pilot, isDecorPreview }: { pilot: string; isDecorPr
       setTrayFor(plotId);
     } else if (isRipe(plot, clock())) pick(plotId);
     else { setTrayFor(null); setLookingAt((was) => (was === plotId ? null : plotId)); }
-  }, [clock, pick, plant, seed, view]);
+  }, [clock, peek, pick, plant, seed]);
 
   const open = useCallback((next: Panel) => { setTrayFor(null); setLookingAt(null); setPanel(next); }, []);
   const clear = useCallback(() => { setTrayFor(null); setLookingAt(null); setPanel(null); }, []);
@@ -146,6 +149,7 @@ export function GardenGame({ pilot, isDecorPreview }: { pilot: string; isDecorPr
   const lookPlot = view && lookingAt ? findPlot(view.state, lookingAt) : undefined;
   const next = view ? nextDome(view.state.properties.map((p) => p.id)) : null;
   const shown: Panel | null = panel ?? (stage.hasFailed ? { kind: "beds" } : null);
+  const hasEmptyBed = view?.state.properties.some((p) => p.plots.some((plot) => !plot.cropId)) ?? false;
   const isBusy = shown !== null || trayPlot !== undefined;
 
   return (
@@ -157,7 +161,7 @@ export function GardenGame({ pilot, isDecorPreview }: { pilot: string; isDecorPr
         <>
           <Hud
             state={view.state} credits={view.credits} stored={Math.max(0, inventoryTotal(view.state.inventory) - flying)} now={now}
-            hasSound={hasSound} onSound={toggleSound} onBeds={() => open({ kind: "beds" })} onOverview={stage.overview} isPlain={view.state.totalHarvests === 0 && guide !== null}
+            hasSound={hasSound} onSound={toggleSound} onBeds={() => open({ kind: "beds" })} onStore={() => open({ kind: "market" })} onOverview={stage.overview} isPlain={view.state.totalHarvests === 0 && guide !== null}
           />
           {stage.isReady && (
             <WorldLabels
@@ -176,7 +180,7 @@ export function GardenGame({ pilot, isDecorPreview }: { pilot: string; isDecorPr
               }}
             />
           )}
-          {seed && !isBusy && <SeedInHand name={cropDisplayName(seed)} cropId={seed} pictures={stage.pictures} onDrop={() => setSeed(null)} />}
+          {seed && hasEmptyBed && !isBusy && <SeedInHand name={cropDisplayName(seed)} cropId={seed} pictures={stage.pictures} onDrop={() => setSeed(null)} />}
           {guide && !isBusy && !seed && <Hint text={GUIDE_TEXT[guide]} />}
           <GardenSheets panel={shown} view={view} now={now} pictures={stage.pictures} next={next?.propertyId ?? null} act={sheetAct} onBed={tapBed} onClose={close} />
           {garden.away && !isBusy && <AwayNote report={garden.away} onClose={garden.closeAway} />}

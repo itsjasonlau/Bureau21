@@ -25,9 +25,9 @@ export interface DomeSpot extends Point {
   parentId: string | null;
 }
 
-export const BED_SIZE = 2.2;
-export const BED_PITCH_X = 3.0;
-export const BED_PITCH_Z = 3.3;
+export const BED_SIZE = 2.7;
+export const BED_PITCH_X = 3.1;
+export const BED_PITCH_Z = 3.9;
 export const BRIDGE_LENGTH = 2.8;
 /** How far in front of a bed's centre the pilot stands. */
 export const STAND_OFFSET = BED_PITCH_Z / 2;
@@ -35,15 +35,15 @@ export const STAND_OFFSET = BED_PITCH_Z / 2;
 export const CAMERA_YAW = (38 * Math.PI) / 180;
 export const PAD_RADIUS = 3.4;
 
-const HOME_RADIUS = 9;
+const HOME_RADIUS = 7.8;
 const WALK_MARGIN = 0.9;
-const RIM_MARGIN = 2.7;
+const RIM_MARGIN = 3.1;
 const ANGLE_STEPS = 72;
 const OVERLAP_SLACK = 0.02;
 
 /** Angle on the ground plane for a direction given in screen terms (0 = right, 90 = up). */
 export function screenAngle(degrees: number): number {
-  return (degrees * Math.PI) / 180 - CAMERA_YAW;
+  return (degrees * Math.PI) / 180 + CAMERA_YAW;
 }
 
 /** Ground direction for an angle. Positive angles turn away from the camera. */
@@ -71,7 +71,7 @@ function bedCorner(cols: number, rows: number): number {
 
 /** The landing pad where the market shuttle waits, beside the first dome. */
 export const MARKET_PAD: Point = (() => {
-  const dir = direction(screenAngle(168));
+  const dir = direction(screenAngle(92));
   const distance = HOME_RADIUS + BRIDGE_LENGTH + PAD_RADIUS;
   return { x: dir.x * distance, z: dir.z * distance };
 })();
@@ -84,7 +84,7 @@ function isFree(at: Point, radius: number, placed: readonly DomeSpot[]): boolean
 
 function findPlace(radius: number, placed: readonly DomeSpot[]): Point & { parentId: string | null } {
   if (placed.length === 0) return { x: 0, z: 0, parentId: null };
-  const first = screenAngle(66);
+  const first = screenAngle(-10);
   let best: (Point & { parentId: string; score: number }) | null = null;
   for (const parent of placed) {
     const reach = parent.radius + radius + BRIDGE_LENGTH;

@@ -13,7 +13,7 @@ interface Spot { x: number; z: number }
 
 /** One sprinkler per gap between beds, in every row. */
 function sprinklerSpots(dome: DomeSpot): Spot[] {
-  return dome.beds.filter((b) => b.col > 0 || dome.cols === 1).map((b) => ({ x: b.x - dome.x - BED_PITCH_X / 2, z: b.z - dome.z - 0.55 }));
+  return dome.beds.filter((b) => b.col > 0 || dome.cols === 1).map((b) => ({ x: b.x - dome.x - BED_PITCH_X / 2, z: b.z - dome.z - BED_SIZE / 2 + 0.1 }));
 }
 
 function sprinklers(dome: DomeSpot, level: number): THREE.BufferGeometry[] {
@@ -25,9 +25,9 @@ function sprinklers(dome: DomeSpot, level: number): THREE.BufferGeometry[] {
   ]);
 }
 
-const LAMP_HEIGHT = 2.05;
-const LAMP_LENGTH = 1.9;
-const MAX_LAMP_LEVEL = 5;
+const LAMP_HEIGHT = 2.5;
+const LAMP_LENGTH = BED_SIZE - 0.3;
+const MAX_LAMP_LEVEL = 3;
 
 /** A bar of pink light behind each bed, where it never hides the plant. More levels light more of the bar. */
 function lamps(dome: DomeSpot, level: number): THREE.BufferGeometry[] {
@@ -35,7 +35,7 @@ function lamps(dome: DomeSpot, level: number): THREE.BufferGeometry[] {
   return dome.beds.flatMap((b) => {
     const [x, z] = [b.x - dome.x, b.z - dome.z - BED_SIZE / 2 - 0.02];
     return [
-      ...[-1, 1].map((s) => tube([[x + s * 0.86, 0.3, z - 0.06], [x + s * 0.86, 1.5, z - 0.1], [x + s * 0.8, LAMP_HEIGHT, z + 0.1]], 0.04, { color: WHITE }, 7, 5)),
+      ...[-1, 1].map((s) => tube([[x + s * 1.1, 0.3, z - 0.06], [x + s * 1.1, 1.8, z - 0.1], [x + s * 1.04, LAMP_HEIGHT, z + 0.1]], 0.04, { color: WHITE }, 7, 5)),
       box(LAMP_LENGTH + 0.1, 0.09, 0.24, { color: WHITE }).translate(x, LAMP_HEIGHT + 0.05, z + 0.14),
       ...Array.from({ length: MAX_LAMP_LEVEL }, (_, i) => box(step - 0.06, 0.1, 0.16, i < level ? { color: "#ff9fd6", glow: 1 } : { color: "#8a8f96" })
         .translate(x - LAMP_LENGTH / 2 + step * (i + 0.5), LAMP_HEIGHT - 0.03, z + 0.18)),
@@ -82,11 +82,11 @@ export function fittingsGeometry(dome: DomeSpot, equipment: Readonly<Record<stri
 /** Faint pink light falling from each bar to the soil. */
 export function lampLight(dome: DomeSpot, level: number): THREE.Mesh {
   const sheets = dome.beds.map((b) => {
-    const sheet = new THREE.CylinderGeometry(0.72, 1.35, 1.55, 4, 1, true).rotateY(Math.PI / 4).translate(0, 1.22, 0);
+    const sheet = new THREE.CylinderGeometry(0.9, 1.7, 2.0, 4, 1, true).rotateY(Math.PI / 4).translate(0, 1.45, 0);
     const at = sheet.attributes.position;
     // The top edge starts at the bar behind the bed and spreads over the soil.
-    for (let i = 0; i < at.count; i++) if (at.getY(i) > 1.2) at.setXYZ(i, Math.sign(at.getX(i)) * LAMP_LENGTH * 0.5, LAMP_HEIGHT - 0.06, -BED_SIZE / 2 + 0.16 + Math.sign(at.getZ(i)) * 0.07);
-    return finish(sheet.translate(b.x - dome.x, 0, b.z - dome.z), { color: "#ff8fd0", glow: (_x, y) => (y - 0.45) / 1.6 });
+    for (let i = 0; i < at.count; i++) if (at.getY(i) > 1.4) at.setXYZ(i, Math.sign(at.getX(i)) * LAMP_LENGTH * 0.5, LAMP_HEIGHT - 0.06, -BED_SIZE / 2 + 0.16 + Math.sign(at.getZ(i)) * 0.07);
+    return finish(sheet.translate(b.x - dome.x, 0, b.z - dome.z), { color: "#ff8fd0", glow: (_x, y) => (y - 0.45) / 2.1 });
   });
   const material = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,

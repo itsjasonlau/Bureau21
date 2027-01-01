@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { PROPERTIES } from "@/lib/hydroponics/config";
 import { cropDisplayName } from "@/lib/hydroponics/display";
 import type { HydroponicsGameState } from "@/lib/hydroponics/types";
@@ -43,6 +44,7 @@ export function BedsSheet({ state, now, onBed, onPickAll, onClose }: BedsSheetPr
           </div>
         );
       })}
+      <Link href="/station/hydroponics" className="flex min-h-11 items-center justify-center rounded-full border border-[#1e6b52]/40 px-4 text-sm font-semibold text-[#1e6b52] transition-colors hover:bg-[#f4e9cf] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#1e6b52]">Open the page without pictures</Link>
     </Sheet>
   );
 }

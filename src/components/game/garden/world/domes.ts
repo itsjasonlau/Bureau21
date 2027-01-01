@@ -1,12 +1,15 @@
 /** One glass dome and everything in it that is not a crop. */
 import * as THREE from "three";
 import { PROPERTIES } from "@/lib/hydroponics/config";
-import { domeFor, DOMES, MARKET_PAD, type DomeSpot } from "@/lib/garden/layout";
+import { CAMERA_YAW, domeFor, DOMES, MARKET_PAD, type DomeSpot } from "@/lib/garden/layout";
 import { LAMP_LOOK, SEASON_LOOKS, air, moths, type SeasonLook } from "./ambient";
 import { fittingsGeometry, lampLight, spray } from "./fittings";
 import { createGlass } from "./glass";
 import { GREEN_KINDS, greenModel, scatter, type GreenKind } from "./greenery";
-import { landmarkModel, landmarksFor, type Landmark } from "./landmarks";
+import { haze } from "./haze";
+import { landmarkModel, landmarksFor, pieceSpot, signSpot, type Landmark } from "./landmarks";
+import type { Signs } from "./signs";
+import { themeFor, type Theme } from "./themes";
 import { createMaterial } from "./materials";
 import { bridgeAngles, bridgeBetween, deckGeometry, groundGeometry, pathGeometry } from "./structure";
 
@@ -42,8 +45,10 @@ export class DomeView {
   private ground: THREE.MeshLambertMaterial | null = null;
   private leaves: THREE.MeshLambertMaterial | null = null;
   private petals: THREE.MeshLambertMaterial | null = null;
+  private readonly theme: Theme;
 
-  constructor(readonly dome: DomeSpot, readonly mode: DomeMode, private readonly materials: Materials, private readonly pixels: { value: number }) {
+  constructor(readonly dome: DomeSpot, readonly mode: DomeMode, private readonly materials: Materials, private readonly pixels: { value: number }, signs: Signs) {
+    this.theme = themeFor(dome.tier);
     const cold = mode === "cold";
     const doors = doorsOf(dome);
     this.landmarks = cold ? [] : landmarksFor(dome, doors);
@@ -51,19 +56,38 @@ export class DomeView {
     this.glass = createGlass(dome.radius, cold);
     this.owned.push(this.glass.material);
     this.group.add(this.glass);
-    this.addMesh(deckGeometry(dome.radius, dome.tier * 13), cold ? materials.cold : materials.solid, true);
+    this.addMesh(deckGeometry(dome.radius, dome.tier * 13, this.theme), cold ? materials.cold : materials.solid, true);
     this.ground = createMaterial({ cold });
     this.owned.push(this.ground);
-    this.addMesh(groundGeometry(dome), this.ground, false);
+    this.addMesh(groundGeometry(dome, this.theme), this.ground, false);
     this.addMesh(pathGeometry(dome), cold ? materials.cold : materials.solid, false);
     if (dome.parentId) {
       const bridge = bridgeBetween(domeFor(dome.parentId), dome).translate(-dome.x, 0, -dome.z);
       this.addMesh(bridge, cold ? materials.cold : materials.solid, true);
     }
     if (cold) this.addGhostBeds();
+    this.addPiece(doors, cold);
+    if (!cold) {
+      const at = signSpot(dome, doors, this.landmarks);
+      const sign = signs.build(dome.tier, materials.solid);
+      sign.position.set(at.x - dome.x, 0.1, at.z - dome.z);
+      this.group.add(sign);
+      const air = haze(dome);
+      this.owned.push(...air.owned);
+      this.group.add(...air.parts);
+    }
     this.addGreens(doors, cold);
     for (const mark of this.landmarks) this.addLandmark(mark);
     this.group.add(this.greens);
+  }
+
+  /** The one big thing that makes this dome different from the others. It shows even before it is bought. */
+  private addPiece(doors: readonly number[], cold: boolean): void {
+    const at = pieceSpot(this.dome, doors);
+    const mesh = this.addMesh(this.theme.piece(), cold ? this.materials.cold : this.materials.solid, true);
+    mesh.position.set(at.x - this.dome.x, 0.1, at.z - this.dome.z);
+    mesh.rotation.y = CAMERA_YAW * 0.8;
+    mesh.scale.setScalar(at.scale);
   }
 
   private addMesh(geometry: THREE.BufferGeometry, material: THREE.Material, castShadow: boolean): THREE.Mesh {
@@ -102,7 +126,7 @@ export class DomeView {
   }
 
   private addGreens(doors: readonly number[], cold: boolean): void {
-    const spots = scatter(this.dome, this.landmarks.map((l) => ({ x: l.x, z: l.z, radius: l.radius })), doors);
+    const spots = scatter(this.dome, [...this.landmarks.map((l) => ({ x: l.x, z: l.z, radius: l.radius })), pieceSpot(this.dome, doors), { ...signSpot(this.dome, doors, this.landmarks), radius: 1.1 }], doors);
     this.leaves = createMaterial({ instanced: true, doubleSided: true, cold });
     this.petals = createMaterial({ instanced: true, doubleSided: true, cold });
     this.owned.push(this.leaves, this.petals);
@@ -154,7 +178,7 @@ export class DomeView {
     this.seasonId = key;
     const look: SeasonLook = sunlit ? SEASON_LOOKS[seasonId] ?? LAMP_LOOK : LAMP_LOOK;
     this.ground?.color.setRGB(...look.tint);
-    this.leaves?.color.setRGB(...look.tint);
+    this.leaves?.color.setRGB(look.tint[0] * this.theme.leaves[0], look.tint[1] * this.theme.leaves[1], look.tint[2] * this.theme.leaves[2]);
     this.petals?.color.set(look.flowers);
     this.seasonal.forEach((o) => this.drop(o));
     this.seasonal = [air(this.dome, look, this.pixels), ...(sunlit ? [moths(this.dome)] : [])];

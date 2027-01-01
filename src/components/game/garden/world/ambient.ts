@@ -23,7 +23,7 @@ export const SEASON_LOOKS: Readonly<Record<string, SeasonLook>> = {
 };
 export const LAMP_LOOK: SeasonLook = { tint: [1, 1, 1], flowers: "#fff0b0", flake: "#b8ffe0", fall: -0.08, size: 0.08 };
 
-const MOTH_SIZE = 0.6;
+const MOTH_SIZE = 0.42;
 
 const VERTEX = /* glsl */ `
 attribute vec3 aSeed; uniform float uTime, uPixels, uFall, uTop, uRadius, uSize; varying float vA;
@@ -62,7 +62,7 @@ export function air(dome: DomeSpot, look: SeasonLook, pixels: { value: number })
 /** Two glowing wings per moth, flapping and wandering in the vertex shader. */
 export function moths(dome: DomeSpot): THREE.Mesh {
   const random = rng(dome.tier * 17 + 3);
-  const count = 5 + Math.round(dome.beds.length * 0.6);
+  const count = 4 + Math.round(dome.beds.length * 0.3);
   const position: number[] = [];
   const seed: number[] = [];
   for (let i = 0; i < count; i++) {

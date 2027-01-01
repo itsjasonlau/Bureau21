@@ -44,11 +44,12 @@ interface HudProps {
   hasSound: boolean;
   onSound: () => void;
   onBeds: () => void;
+  onStore: () => void;
   onOverview: () => void;
   isPlain: boolean;
 }
 
-export function Hud({ state, credits, stored, now, hasSound, onSound, onBeds, onOverview, isPlain }: HudProps) {
+export function Hud({ state, credits, stored, now, hasSound, onSound, onBeds, onStore, onOverview, isPlain }: HudProps) {
   const season = getCurrentSeason(state.seasonEpoch, now);
   const hasSunlit = state.properties.some((p) => p.plots.some((q) => q.plotType === "outdoor"));
   return (
@@ -59,7 +60,7 @@ export function Hud({ state, credits, stored, now, hasSound, onSound, onBeds, on
         </Link>
         <p className={CHIP}><span className="h-3 w-3 rounded-full bg-[#ffc94d] shadow-[inset_0_0_0_2px_#c98a17]" aria-hidden="true" /><Ticker value={credits} /><span className="sr-only">credits</span></p>
         {state.totalHarvests > 0 && (
-          <p className={CHIP} id="garden-store-count"><CrateIcon /><Ticker value={stored} /><span className="sr-only">in the store</span></p>
+          <button type="button" onClick={onStore} title="Open the store" className={`${CHIP} ${PRESS}`} id="garden-store-count"><CrateIcon /><Ticker value={stored} /><span className="sr-only">in the store. Open the store</span></button>
         )}
       </div>
       {!isPlain && (

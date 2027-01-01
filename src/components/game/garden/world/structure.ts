@@ -1,11 +1,10 @@
 /** The station parts: dome decks, bridges and the market's landing pad. */
 import * as THREE from "three";
-import { BRIDGE_LENGTH, type DomeSpot, type Point } from "@/lib/garden/layout";
+import { BED_PITCH_X, BED_PITCH_Z, BRIDGE_LENGTH, STAND_OFFSET, type DomeSpot, type Point } from "@/lib/garden/layout";
+import type { Theme } from "./themes";
 import { block, box, cylinder, finish, merge, noise, pose, rng, type Finish } from "./geo";
 
 const TAU = Math.PI * 2;
-/** Worn white plating with a few rust red panels, as on the rest of the station. */
-const PLATES = ["#e8e2d3", "#dcd5c5", "#f0ebdf", "#cfc8b8", "#b5473a", "#e4ddcd"] as const;
 const COPPER = "#b06a3c";
 const WINDOW = "#ffbf66";
 const TEAL = "#4ff0e0";
@@ -29,7 +28,14 @@ function wedge(inner: number, outer: number, top: number, bottom: number, from: 
   return finish(geo, look);
 }
 
-export function deckGeometry(radius: number, seed: number): THREE.BufferGeometry {
+/** Yellow and black, for the edges where you should mind your step. */
+function stripes(radius: number, mid: number, width: number): THREE.BufferGeometry {
+  const count = 7;
+  return pose(merge(Array.from({ length: count }, (_, i) => box((width / count) * 1.02, 0.3, 0.06, { color: i % 2 ? "#2b2f33" : "#f0b53a" })
+    .translate((i - (count - 1) / 2) * (width / count), 0, 0))), { at: [Math.cos(mid) * (radius + 0.34), -0.12, Math.sin(mid) * (radius + 0.34)], turn: [0, Math.PI / 2 - mid, 0] });
+}
+
+export function deckGeometry(radius: number, seed: number, theme: Theme): THREE.BufferGeometry {
   const random = rng(seed);
   const plates = Math.round(radius * 2.6);
   const gap = 0.012;
@@ -37,7 +43,8 @@ export function deckGeometry(radius: number, seed: number): THREE.BufferGeometry
   for (let i = 0; i < plates; i++) {
     const [from, to] = [(i / plates) * TAU + gap, ((i + 1) / plates) * TAU - gap];
     const mid = (from + to) / 2;
-    const color = PLATES[Math.floor(random() * PLATES.length)];
+    const color = theme.plates[Math.floor(random() * theme.plates.length)];
+    if (i % 6 === 2) parts.push(stripes(radius, mid, ((to - from) * radius) * 0.92));
     parts.push(wedge(radius - 0.55, radius + 0.35, 0.34, -0.5, from, to, 0.04, { color }));
     parts.push(wedge(radius - 0.9, radius + 0.24, -0.5, -1.35, from, to, 0.28, { color: "#4a5a66" }));
     parts.push(wedge(radius - 1.6, radius - 0.1, -1.35, -2.3, from, to, 0.9, { color: random() > 0.8 ? "#7c3a30" : "#8f9a9c" }));
@@ -50,13 +57,22 @@ export function deckGeometry(radius: number, seed: number): THREE.BufferGeometry
     }
   }
   parts.push(finish(new THREE.TorusGeometry(radius - 0.62, 0.09, 5, 64).rotateX(Math.PI / 2).translate(0, 0.3, 0), { color: COPPER }));
+  // Two service pipes run round the outside, with a valve here and there.
+  for (const [y, size, color] of [[-0.62, 0.1, "#b5473a"], [-1.28, 0.13, "#e4ddcd"]] as const) {
+    parts.push(finish(new THREE.TorusGeometry(radius + 0.3, size, 5, 56).rotateX(Math.PI / 2).translate(0, y, 0), { color }));
+  }
+  for (let i = 0; i < 5; i++) {
+    const a = 0.4 + (i / 5) * TAU;
+    parts.push(pose(finish(new THREE.TorusGeometry(0.24, 0.05, 5, 12), { color: "#f0b53a" }), { at: [Math.cos(a) * (radius + 0.5), -0.62, Math.sin(a) * (radius + 0.5)], turn: [0, Math.PI / 2 - a, 0] }));
+  }
+  if (theme.under) { parts.push(theme.under(radius)); return merge(parts); }
   parts.push(finish(new THREE.CylinderGeometry(radius - 1.2, radius * 0.42, 1.6, 32, 1).translate(0, -3, 0), { color: "#5d6c75" }));
   parts.push(finish(new THREE.CylinderGeometry(radius * 0.3, radius * 0.12, 1.3, 20, 1).translate(0, -4.3, 0), { color: TEAL, glow: 0.9 }));
   return merge(parts);
 }
 
 /** Grass, paler near the paths, with the ground gently uneven away from the beds. */
-export function groundGeometry(dome: DomeSpot): THREE.BufferGeometry {
+export function groundGeometry(dome: DomeSpot, theme: Theme): THREE.BufferGeometry {
   const radius = dome.radius - 0.5;
   const geo = new THREE.RingGeometry(0.01, radius, 56, Math.round(radius * 2.2)).rotateX(-Math.PI / 2);
   const pos = geo.attributes.position;
@@ -68,7 +84,7 @@ export function groundGeometry(dome: DomeSpot): THREE.BufferGeometry {
     pos.setY(i, 0.06 + away * (0.1 + noise(x * 0.7 + dome.tier * 9, z * 0.7) * 0.42));
   }
   geo.computeVertexNormals();
-  const [deep, fresh, mint] = ["#3f9a4c", "#86cf4f", "#4cc796"].map((c) => new THREE.Color(c));
+  const [deep, fresh, mint] = theme.ground.map((c) => new THREE.Color(c));
   return finish(geo, {
     color: (x, _y, z) => {
       const patch = noise((x + dome.x) * 0.45, (z + dome.z) * 0.45);
@@ -86,9 +102,9 @@ export function pathGeometry(dome: DomeSpot): THREE.BufferGeometry {
   const stone = (x: number, z: number) => stones.push(pose(
     cylinder(0.34 + random() * 0.1, 0.4, 0.1, { color: shades[Math.floor(random() * shades.length)] }, 7),
     { at: [x, 0.1, z], turn: [0, random() * 3, 0], scale: [1.15, 1, 0.82] }));
-  const width = (dome.cols * 3) / 2;
+  const width = (dome.cols * BED_PITCH_X) / 2;
   for (let row = 0; row < dome.rows; row++) {
-    const z = (row - (dome.rows - 1) / 2) * 3.3 + 1.65;
+    const z = (row - (dome.rows - 1) / 2) * BED_PITCH_Z + STAND_OFFSET;
     for (let x = -width; x <= width; x += 0.86) stone(x + random() * 0.12, z + (random() - 0.5) * 0.16);
   }
   const around = Math.round((dome.walkRadius * TAU) / 0.95);

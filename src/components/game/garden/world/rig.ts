@@ -5,29 +5,34 @@ import { CAMERA_YAW, type Bounds, type DomeSpot, type Point } from "@/lib/garden
 const PITCH = THREE.MathUtils.degToRad(43);
 const FOV = 26;
 const MIN_DISTANCE = 17;
+const MAX_DISTANCE = 300;
 const GLIDE_DECAY = 5;
 const SETTLE = 9;
+const LEAN_IN = 0.13;
 
 interface Move { from: [number, number, number]; to: [number, number, number]; age: number; seconds: number }
 
 export class Rig {
-  readonly camera = new THREE.PerspectiveCamera(FOV, 1, 4, 400);
+  readonly camera = new THREE.PerspectiveCamera(FOV, 1, 4, 700);
   x = 0;
   z = 0;
   distance = 40;
   private wanted = 40;
   private glide = { x: 0, z: 0 };
   private held = false;
+  /** 0 to 1: leans in while the pilot works, without moving where the player put the camera. */
+  lean = 0;
+  private leaned = 0;
   private move: Move | null = null;
   private bounds: Bounds = { minX: -10, maxX: 10, minZ: -10, maxZ: 10 };
-  private maxDistance = 120;
+  maxDistance = 120;
   private readonly ray = new THREE.Raycaster();
   private readonly ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 
   setBounds(bounds: Bounds): void {
     this.bounds = bounds;
     const span = Math.max(bounds.maxX - bounds.minX, bounds.maxZ - bounds.minZ);
-    this.maxDistance = THREE.MathUtils.clamp(span * 1.9 / Math.min(1, this.camera.aspect + 0.25), 62, 230);
+    this.maxDistance = THREE.MathUtils.clamp(span * 1.9 / Math.min(1, this.camera.aspect + 0.25), 62, MAX_DISTANCE);
   }
 
   resize(aspect: number): void {
@@ -36,18 +41,18 @@ export class Rig {
   }
 
   get moving(): boolean {
-    return this.held || this.move !== null || Math.abs(this.wanted - this.distance) > 0.02 || Math.hypot(this.glide.x, this.glide.z) > 0.05;
+    return this.held || this.move !== null || Math.abs(this.lean - this.leaned) > 0.01 || Math.abs(this.wanted - this.distance) > 0.02 || Math.hypot(this.glide.x, this.glide.z) > 0.05;
   }
 
   /** Distance and centre that show one dome well on this screen. */
   framing(dome: DomeSpot, room = 1): { x: number; z: number; distance: number } {
     const half = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
     const tall = this.camera.aspect < 0.9;
-    const across = dome.radius * (tall ? 0.62 : 1.2) * room;
-    const upright = dome.radius * (tall ? 0.8 : 0.76) * room;
+    const across = dome.radius * (tall ? 0.56 : 1.16) * room;
+    const upright = dome.radius * (tall ? 0.72 : 0.74) * room;
     const distance = Math.max(MIN_DISTANCE, across / (half * this.camera.aspect), upright / half);
     // Look a little past the middle, so the glass and the sky above it stay in frame.
-    const ahead = tall ? 1.1 : 1.5;
+    const ahead = (tall ? 0.8 : 1.3) + (dome.tier > 1 ? dome.radius * 0.13 : 0);
     return { x: dome.x - Math.sin(CAMERA_YAW) * ahead, z: dome.z - Math.cos(CAMERA_YAW) * ahead, distance };
   }
 
@@ -84,6 +89,7 @@ export class Rig {
   }
 
   update(dt: number): void {
+    this.leaned += ((this.held ? 0 : this.lean) - this.leaned) * Math.min(1, dt * 2.6);
     if (this.move) {
       const m = this.move;
       m.age += dt;
@@ -104,8 +110,9 @@ export class Rig {
   }
 
   private apply(): void {
-    const flat = Math.cos(PITCH) * this.distance;
-    this.camera.position.set(this.x + Math.sin(CAMERA_YAW) * flat, Math.sin(PITCH) * this.distance, this.z + Math.cos(CAMERA_YAW) * flat);
+    const distance = this.distance * (1 - LEAN_IN * this.leaned);
+    const flat = Math.cos(PITCH) * distance;
+    this.camera.position.set(this.x + Math.sin(CAMERA_YAW) * flat, Math.sin(PITCH) * distance, this.z + Math.cos(CAMERA_YAW) * flat);
     this.camera.lookAt(this.x, 0, this.z);
     this.camera.updateMatrixWorld();
   }

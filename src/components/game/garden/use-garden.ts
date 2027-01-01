@@ -33,6 +33,8 @@ export interface Garden {
   /** The server asked for a pause; actions are still in line. */
   isWaiting: boolean;
   act: (action: HydroponicsAction) => void;
+  /** The newest picture, including taps React has not drawn yet. A fast sweep needs it. */
+  peek: () => GardenView | null;
   refuse: (text: string) => void;
   dismiss: () => void;
   closeAway: () => void;
@@ -48,13 +50,16 @@ export function useGarden(): Garden {
   const [refusal, setRefusal] = useState<Garden["refusal"]>(null);
   const [isWaiting, setIsWaiting] = useState(false);
   const confirmed = useRef<GardenView | null>(null);
+  const newest = useRef<GardenView | null>(null);
   const pending = useRef<readonly PendingAction[]>([]);
   const offset = useRef(0);
   const ids = useRef(0);
   const isSending = useRef(false);
 
   const show = useCallback(() => {
-    if (confirmed.current) setView(predictAll(confirmed.current, pending.current));
+    if (!confirmed.current) return;
+    newest.current = predictAll(confirmed.current, pending.current);
+    setView(newest.current);
   }, []);
 
   const adopt = useCallback((reply: Reply): boolean => {
@@ -128,6 +133,7 @@ export function useGarden(): Garden {
 
   return {
     view, clockOffset, away, loadError, refusal, isWaiting, act, refuse,
+    peek: useCallback(() => newest.current, []),
     dismiss: useCallback(() => setRefusal(null), []),
     closeAway: useCallback(() => setAway(null), []),
   };

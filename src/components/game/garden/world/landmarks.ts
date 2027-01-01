@@ -1,6 +1,7 @@
 /** Things in the garden you can tap: store, robot dock, lab, notebook, dome tools. */
 import * as THREE from "three";
 import { MARKET_PAD, direction, screenAngle, type DomeSpot, type Point } from "@/lib/garden/layout";
+import { themeFor } from "./themes";
 import { ball, block, box, cylinder, finish, gradient, merge, pose, tube } from "./geo";
 
 export type LandmarkId = "market" | "store" | "crew" | "lab" | "notebook" | "tools";
@@ -13,9 +14,9 @@ const RUST = "#b5473a";
 const STEEL = "#7c8b92";
 
 const HOME_SPOTS: readonly [LandmarkId, number, string, number][] = [
-  ["store", 142, "Store", 2.6], ["crew", 112, "Robots", 2.0], ["lab", 38, "Lab", 2.3], ["notebook", 8, "Notebook", 1.7],
+  ["store", 66, "Store", 2.6], ["crew", 36, "Robots", 2.0], ["lab", -38, "Lab", 2.3], ["notebook", -68, "Notebook", 1.7],
 ];
-const TOOL_ANGLES = [192, 306, 130, 150, 100, 50, 30, 246, 10, 340, 200, 80] as const;
+const TOOL_ANGLES = [116, 150, 54, 74, 24, 230, 170, -26, -46, 200, -66, 4] as const;
 const MIN_TOOL_GAP = (23 * Math.PI) / 180;
 
 const turnGap = (a: number, b: number) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
@@ -30,12 +31,45 @@ export function landmarksFor(dome: DomeSpot, doors: readonly number[]): Landmark
   const home: Landmark[] = dome.tier === 1
     ? HOME_SPOTS.map(([id, angle, label, height]) => ({ id, label, height, propertyId: dome.propertyId, radius: 1.15, ...at(angle, r) }))
     : [];
+  const big = pieceSpot(dome, doors);
   const free = TOOL_ANGLES.find((deg) => {
     const p = at(deg, 1);
     const angle = Math.atan2(p.z - dome.z, p.x - dome.x);
-    return doors.every((door) => turnGap(angle, door) > MIN_TOOL_GAP);
+    const isClear = Math.hypot(dome.x + (p.x - dome.x) * (dome.radius - 1.35) - big.x, dome.z + (p.z - dome.z) * (dome.radius - 1.35) - big.z) > big.radius + 0.6;
+    return isClear && doors.every((door) => turnGap(angle, door) > MIN_TOOL_GAP);
   }) ?? TOOL_ANGLES[0];
   return [...home, { id: "tools", label: "Dome tools", height: 2.0, propertyId: dome.propertyId, radius: 0.9, ...at(free, dome.radius - 1.35) }];
+}
+
+const HOME_PIECE_ANGLE = 14;
+
+export interface Place extends Point { radius: number; scale: number }
+
+/** Where the dome's big piece stands: as near the middle of the far side as the bridges allow. */
+export function pieceSpot(dome: DomeSpot, doors: readonly number[]): Place {
+  const { reach } = themeFor(dome.tier);
+  const scale = THREE.MathUtils.clamp(dome.radius / 9, 0.95, 1.5);
+  const r = dome.radius - 0.9 - scale * 0.9;
+  const room = (reach * scale + 0.7) / dome.radius;
+  // The first dome has its store and shuttle at the back, so its machinery stands on the right.
+  const best = dome.tier === 1 ? HOME_PIECE_ANGLE : 90;
+  const at = (degrees: number) => {
+    const d = direction(screenAngle(degrees));
+    return { x: d.x, z: d.z, angle: Math.atan2(d.z, d.x), off: Math.abs(degrees - best) };
+  };
+  const cost = (s: ReturnType<typeof at>) => s.off + doors.reduce((sum, door) => sum + Math.max(0, room - turnGap(s.angle, door)) * 400, 0);
+  const spot = Array.from({ length: 41 }, (_, i) => at(i * 4 + 10)).reduce((a, b) => (cost(b) < cost(a) ? b : a));
+  return { x: dome.x + spot.x * r, z: dome.z + spot.z * r, radius: reach * scale * 0.75, scale };
+}
+
+const SIGN_ANGLES = [226, 250, 205, 290, 310, 185, 330] as const;
+
+export function signSpot(dome: DomeSpot, doors: readonly number[], taken: readonly Point[]): Point {
+  const spots = SIGN_ANGLES.map((deg) => {
+    const d = direction(screenAngle(deg));
+    return { x: dome.x + d.x * (dome.radius - 1.5), z: dome.z + d.z * (dome.radius - 1.5), angle: Math.atan2(d.z, d.x) };
+  });
+  return spots.find((s) => doors.every((door) => turnGap(s.angle, door) * dome.radius > 2) && taken.every((t) => Math.hypot(t.x - s.x, t.z - s.z) > 2.3)) ?? spots[0];
 }
 
 export const MARKET: Landmark = { id: "market", label: "Market shuttle", height: 2.5, propertyId: "p1", radius: 2.4, ...MARKET_PAD };

@@ -9,6 +9,14 @@ import { createMaterial, glowTexture } from "./materials";
 import { cropLook, plantGeometry } from "./plants";
 
 const MAX_BEDS = 200;
+/** One large plant and smaller ones in the corners, so a ripe bed is full to its edges. */
+const COMPANIONS: readonly (readonly [number, number, number])[] = [[-0.84, 0.8, 0.56], [0.86, 0.74, 0.62], [0.8, -0.82, 0.52]];
+const MAX_PLANTS = MAX_BEDS * (COMPANIONS.length + 1);
+const SHADE_SIZE = 5.4;
+const POOL_SIZE = 6.6;
+const PLANT_WIDTH = 1.22;
+const PLANT_HEIGHT = 1.42;
+const FAR_GROWTH = 0.5;
 const SOIL_TOP = 0.5;
 const POP_SECONDS = 0.55;
 
@@ -56,6 +64,7 @@ function bedGeometry(lamp: boolean): THREE.BufferGeometry {
 /** Bark, moss and little caps round the edge: what rich soil looks like. */
 function mulchGeometry(): THREE.BufferGeometry {
   const random = rng(5);
+  const wide = BED_SIZE / 2.2;
   return merge(Array.from({ length: 22 }, (_, i) => {
     const side = i % 4;
     const along = (random() - 0.5) * 1.6;
@@ -65,7 +74,7 @@ function mulchGeometry(): THREE.BufferGeometry {
     const g = cap
       ? finish(new THREE.SphereGeometry(0.08, 7, 4, 0, Math.PI * 2, 0, Math.PI / 2), { color: "#ffe08a", glow: 0.7 })
       : finish(new THREE.DodecahedronGeometry(0.085), { color: random() > 0.5 ? "#4fae5d" : "#3a2018" });
-    return pose(g, { at: [x, SOIL_TOP + 0.03, z], turn: [0, random() * 3, 0], scale: 0.8 + random() * 0.6 });
+    return pose(g, { at: [x * wide, SOIL_TOP + 0.03, z * wide], turn: [0, random() * 3, 0], scale: 0.8 + random() * 0.6 });
   }));
 }
 
@@ -99,6 +108,8 @@ export class Beds {
   private readonly living = createMaterial({ instanced: true, doubleSided: true });
   private readonly glow = glowTexture();
   private readonly halos: THREE.Points<THREE.BufferGeometry, THREE.PointsMaterial>;
+  private readonly shades: THREE.InstancedMesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
+  private readonly pools: THREE.InstancedMesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
   private readonly rings: THREE.InstancedMesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
   private readonly matrix = new THREE.Matrix4();
   private readonly place = new THREE.Object3D();
@@ -108,18 +119,28 @@ export class Beds {
     halo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(MAX_BEDS * 3), 3));
     halo.setAttribute("color", new THREE.BufferAttribute(new Float32Array(MAX_BEDS * 3), 3));
     this.halos = new THREE.Points(halo, new THREE.PointsMaterial({
-      map: this.glow, size: 3.9, vertexColors: true, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending,
+      map: this.glow, size: 5.4, vertexColors: true, transparent: true, opacity: 0.68, depthWrite: false, blending: THREE.AdditiveBlending,
     }));
     this.halos.frustumCulled = false;
     this.halos.renderOrder = 3;
-    const ring = roundedSquare(new THREE.Shape(), 1.46, 0.34);
-    ring.holes.push(roundedSquare(new THREE.Path(), 1.3, 0.24));
+    const ring = roundedSquare(new THREE.Shape(), BED_SIZE / 2 + 0.19, 0.3);
+    ring.holes.push(roundedSquare(new THREE.Path(), BED_SIZE / 2 + 0.05, 0.2));
     this.rings = new THREE.InstancedMesh(
       new THREE.ShapeGeometry(ring, 24).rotateX(-Math.PI / 2),
       new THREE.MeshBasicMaterial({ color: "#fff2b8", transparent: true, opacity: 0.9, depthWrite: false }), MAX_BEDS);
     this.rings.frustumCulled = false;
     this.rings.renderOrder = 2;
-    this.group.add(this.halos, this.rings);
+    this.shades = this.softPatch({ color: "#0c2a1c", opacity: 0.85 });
+    this.pools = this.softPatch({ color: "#ffffff", opacity: 0.75, blending: THREE.AdditiveBlending });
+    this.group.add(this.halos, this.rings, this.shades, this.pools);
+  }
+
+  /** Round soft patches on the ground: dark ones settle the beds, bright ones are light from ripe plants. */
+  private softPatch(look: THREE.MeshBasicMaterialParameters): THREE.InstancedMesh<THREE.BufferGeometry, THREE.MeshBasicMaterial> {
+    const mesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: this.glow, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, ...look }), MAX_BEDS);
+    mesh.frustumCulled = false;
+    mesh.renderOrder = 1;
+    return mesh;
   }
 
   /** Reads the save. Returns what changed so the world can react to it. */
@@ -158,10 +179,10 @@ export class Beds {
     const source = geometry();
     shape.index = source.index;
     for (const name of Object.keys(source.attributes)) shape.setAttribute(name, source.attributes[name]);
-    const state = new THREE.InstancedBufferAttribute(new Float32Array(MAX_BEDS * 4), 4);
+    const state = new THREE.InstancedBufferAttribute(new Float32Array(MAX_PLANTS * 4), 4);
     state.setUsage(THREE.DynamicDrawUsage);
     shape.setAttribute("iState", state);
-    const mesh = new THREE.InstancedMesh(shape, material, MAX_BEDS);
+    const mesh = new THREE.InstancedMesh(shape, material, MAX_PLANTS);
     mesh.frustumCulled = false;
     mesh.castShadow = shadow;
     mesh.receiveShadow = true;
@@ -182,13 +203,16 @@ export class Beds {
     batch.state.setXYZW(i, state[0], state[1], state[2], 0);
   }
 
-  /** True while something is still springing or a stage just changed, so the caller keeps drawing. */
-  update(now: number, dt: number, time: number, isVisible: (propertyId: string) => boolean): { busy: boolean; grew: BedVisual[] } {
+  /** `near` runs from 0 to 1 and fills in the smaller plants as the camera comes closer.
+   *  True while something is still springing or a stage just changed, so the caller keeps drawing. */
+  update(now: number, dt: number, time: number, near: number, isVisible: (propertyId: string) => boolean): { busy: boolean; grew: BedVisual[] } {
     this.batches.forEach((b) => { b.mesh.count = 0; });
     const grew: BedVisual[] = [];
     let busy = false;
     let halos = 0;
     let rings = 0;
+    let shades = 0;
+    let pools = 0;
     const haloAt = this.halos.geometry.attributes.position as THREE.BufferAttribute;
     const haloColor = this.halos.geometry.attributes.color as THREE.BufferAttribute;
     const light = new THREE.Color();
@@ -203,6 +227,7 @@ export class Beds {
       }
       bed.popAge += bed.waiting ? 0 : dt;
       if (!isVisible(plot.propertyId)) continue;
+      this.shades.setMatrixAt(shades++, this.matrix.makeScale(SHADE_SIZE, 1, SHADE_SIZE).setPosition(bed.x + 0.16, 0.17, bed.z + 0.1));
       const lamp = plot.plotType === "indoor";
       const invited = this.inviting.has(plot.id) || bed.waiting;
       const beat = invited ? 0.5 + Math.sin(time * 3.4) * 0.5 : 0;
@@ -228,14 +253,26 @@ export class Beds {
       const size = (0.82 + withinStage(progress) * 0.18) * (stage === 3 ? 1.06 : 1);
       const squash = 1 + (1 - pop) * 0.5;
       const ripe = stage === 3;
-      const pulse = ripe ? 0.9 + Math.sin(time * 2.2 + bed.phase) * 0.28 : 0.35;
+      const pulse = ripe ? 0.95 + Math.sin(time * 2.2 + bed.phase) * 0.35 : 0.35;
       const batch = this.batch(`${plot.cropId}:${stage}`, () => plantGeometry(plot.cropId ?? "", stage), this.living, true);
-      this.add(batch, bed.x, SOIL_TOP, bed.z, [size * pop * squash, size * pop, size * pop * squash], (bed.phase * 0.37) % 0.9 - 0.4, [bed.phase, pulse, hover]);
+      // From far away one larger plant stands in for the whole clump.
+      const far = 1 + (1 - near) * FAR_GROWTH;
+      const [wide, tall] = [size * pop * squash * PLANT_WIDTH * far, size * pop * PLANT_HEIGHT * far];
+      const turn = (bed.phase * 0.37) % 0.9 - 0.4;
+      this.add(batch, bed.x, SOIL_TOP, bed.z, [wide, tall, wide], turn, [bed.phase, pulse, hover]);
+      if (stage > 0 && near > 0) {
+        COMPANIONS.forEach(([dx, dz, share], i) => {
+          const s = share * near;
+          this.add(batch, bed.x + dx, SOIL_TOP, bed.z + dz, [wide * s, tall * s, wide * s], turn + 1.9 * (i + 1), [bed.phase + i * 1.3, pulse, hover * 0.94]);
+        });
+      }
       if (ripe) {
         const look = cropLook(plot.cropId);
-        haloAt.setXYZ(halos, bed.x, SOIL_TOP + look.heart * 0.75, bed.z);
+        haloAt.setXYZ(halos, bed.x, SOIL_TOP + look.heart, bed.z);
         light.set(look.light).multiplyScalar(0.5 + pulse * 0.35);
         haloColor.setXYZ(halos++, light.r, light.g, light.b);
+        this.pools.setColorAt(pools, light.multiplyScalar(0.62));
+        this.pools.setMatrixAt(pools++, this.matrix.makeScale(POOL_SIZE, 1, POOL_SIZE).setPosition(bed.x, 0.19, bed.z));
       }
     }
     for (const { mesh, state } of this.batches.values()) {
@@ -247,6 +284,12 @@ export class Beds {
     this.halos.geometry.setDrawRange(0, halos);
     haloAt.needsUpdate = true;
     haloColor.needsUpdate = true;
+    for (const [mesh, count] of [[this.shades, shades], [this.pools, pools]] as const) {
+      mesh.count = count;
+      mesh.visible = count > 0;
+      mesh.instanceMatrix.needsUpdate = true;
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    }
     this.rings.count = rings;
     this.rings.visible = rings > 0;
     this.rings.instanceMatrix.needsUpdate = true;
@@ -268,6 +311,7 @@ export class Beds {
     this.batches.forEach(({ mesh }) => { mesh.geometry.dispose(); mesh.dispose(); });
     this.halos.geometry.dispose();
     this.halos.material.dispose();
+    for (const mesh of [this.shades, this.pools]) { mesh.geometry.dispose(); mesh.material.dispose(); mesh.dispose(); }
     this.rings.geometry.dispose();
     this.rings.material.dispose();
     this.rings.dispose();
