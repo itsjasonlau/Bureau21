@@ -140,7 +140,18 @@
 }
 /* Another pilot flies the same hulls as you. This tells the sides apart. */
 .fleet-hostile img { filter: sepia(0.7) saturate(2.4) hue-rotate(-12deg) brightness(0.78); }
-.fleet-hostile .fleet-shockwave {
+.fleet-wreck { filter: brightness(0.5) saturate(0.6) contrast(1.1); }
+.fleet-wreck--rival { filter: sepia(0.7) saturate(1.8) hue-rotate(-12deg) brightness(0.45); }
+.fleet-wreck--fore { clip-path: polygon(0 0, 100% 0, 100% 44%, 78% 53%, 62% 43%, 44% 55%, 26% 46%, 0 54%); }
+.fleet-wreck--aft  { clip-path: polygon(0 54%, 26% 46%, 44% 55%, 62% 43%, 78% 53%, 100% 44%, 100% 100%, 0 100%); }
+.fleet-blast {
+  position: absolute;
+  inset: -45%;
+  opacity: 0;
+  border-radius: 9999px;
+  background: radial-gradient(circle, #fff 0 10%, #ffe2a6 22%, rgb(255 148 62 / 0.85) 38%, rgb(190 60 24 / 0.4) 54%, transparent 70%);
+}
+.fleet-shockwave {
   position: absolute;
   inset: -40%;
   opacity: 0;
