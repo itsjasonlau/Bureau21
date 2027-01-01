@@ -1,4 +1,4 @@
-import { INT32_MAX } from "@/lib/casino-crash";
+import { INT32_MAX } from "@/lib/int32";
 import { EconomyError, economyErrorResponse, economyTx, guardedPilotUpdate } from "@/lib/economy";
 import { claimYield, maturityPayout, type YieldPosition } from "@/lib/interest";
 import { prisma } from "@/lib/prisma";

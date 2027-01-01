@@ -1,5 +1,5 @@
 import { AMBIGUOUS_CALLSIGN_MESSAGE, findPilotByCallsign } from "@/lib/callsign";
-import { INT32_MAX } from "@/lib/casino-crash";
+import { INT32_MAX } from "@/lib/int32";
 import { GAME_CONSTANTS } from "@/lib/constants";
 import { EMAIL_UNVERIFIED_MESSAGE, hasVerifiedEmail } from "@/lib/email-verification-server";
 import { EconomyError, economyErrorResponse, economyTx, guardedPilotUpdate, type Db } from "@/lib/economy";

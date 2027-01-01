@@ -37,7 +37,7 @@ export const starterCharacters: StarterCharacter[] = [
   {
     slug: "base-green",
     name: "Unit 872",
-    title: "Underbelly Trickster",
+    title: "Lower Deck Trickster",
     summary: "Neon poison circuits and corrosive humor from the worst decks in the station.",
     image: "/characters/Bureau21BaseGreen.webp",
     glow: "#39ff14",

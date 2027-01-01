@@ -1,7 +1,7 @@
 /**
- * Cryptographically secure randomness for anything players can wager on or
- * farm (casino games, loot, packs). Math.random is a fast PRNG whose state
- * can be recovered from enough outputs, so it must never decide a payout.
+ * Cryptographically secure randomness for anything players can farm
+ * (loot, drops, packs). Math.random is a fast PRNG whose state
+ * can be recovered from enough outputs, so it must never decide a reward.
  *
  * Uses Web Crypto (`globalThis.crypto.getRandomValues`), which exists in
  * Node 20+ and every browser, so modules shared with client code can import

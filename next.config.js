@@ -26,9 +26,18 @@ const securityHeaders = [
 const ART_CACHE_CONTROL = "public, max-age=86400, stale-while-revalidate=604800";
 const ART_PATHS = ["/characters/:path*", "/equipment/:path*", "/landing/:path*"];
 
+/*
+ * Places that closed. Their old URLs land on the Station instead of a 404.
+ * Temporary (307) so browsers do not cache the redirect forever.
+ */
+const CLOSED_PAGES = ["/primaris/casino/:path*", "/station/underbelly"];
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  async redirects() {
+    return CLOSED_PAGES.map((source) => ({ source, destination: "/station", permanent: false }));
+  },
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },

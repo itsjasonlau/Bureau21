@@ -41,10 +41,10 @@ describe("getDistrictLock", () => {
 
 describe("getRouteLock", () => {
   it("uses the shared station schedule", () => {
-    const day = GAME_CONSTANTS.UNLOCK_UNDERBELLY_DAY;
-    expect(STATION_UNLOCK_DAYS["/station/underbelly"]).toBe(day);
-    expect(getRouteLock("/station/underbelly", 0)).toMatchObject({ locked: true, daysRemaining: day });
-    expect(getRouteLock("/station/underbelly", day).locked).toBe(false);
+    const day = GAME_CONSTANTS.UNLOCK_FULL_STATION_DAY;
+    expect(STATION_UNLOCK_DAYS["/station/outer-ring"]).toBe(day);
+    expect(getRouteLock("/station/outer-ring", 0)).toMatchObject({ locked: true, daysRemaining: day });
+    expect(getRouteLock("/station/outer-ring", day).locked).toBe(false);
   });
 
   it("never locks routes outside the station schedule", () => {
@@ -70,15 +70,15 @@ describe("districtLockedMessage (server-side enforcement)", () => {
     }
   });
 
-  it("locks the underbelly until its unlock day, then opens it", () => {
-    const unlockDay = GAME_CONSTANTS.UNLOCK_UNDERBELLY_DAY;
-    expect(districtLockedMessage(STATION_DISTRICT.underbelly, created, dayN(0))).toContain(
+  it("locks the Outer Ring until its unlock day, then opens it", () => {
+    const unlockDay = GAME_CONSTANTS.UNLOCK_FULL_STATION_DAY;
+    expect(districtLockedMessage(STATION_DISTRICT.outerRing, created, dayN(0))).toContain(
       `Unlocks in ${unlockDay} days`
     );
-    expect(districtLockedMessage(STATION_DISTRICT.underbelly, created, dayN(unlockDay - 1))).toContain(
+    expect(districtLockedMessage(STATION_DISTRICT.outerRing, created, dayN(unlockDay - 1))).toContain(
       "Unlocks in 1 day"
     );
-    expect(districtLockedMessage(STATION_DISTRICT.underbelly, created, dayN(unlockDay))).toBeNull();
+    expect(districtLockedMessage(STATION_DISTRICT.outerRing, created, dayN(unlockDay))).toBeNull();
   });
 
   it("matches the Station page lock for every district on every day", () => {

@@ -57,11 +57,9 @@ const DISTRICTS: District[] = [
     ],
   },
   {
-    name: "The Underbelly:",
+    name: "Lower Decks:",
     color: "text-purple-400",
     locations: [
-      { name: "Black Market", href: "/station/underbelly", description: "Contraband labs and high-risk deals.", status: "live" },
-      { name: "Casino", href: "/primaris/casino", description: "High-stakes gambling. Credits in, credits out.", status: "live" },
       { name: "Fight Pit", href: "/primaris/fight-pit", description: "Underground bare-knuckle brawls. No rules.", status: "live" },
       { name: "Smuggler's Den", href: "/primaris/smugglers-den", description: "Move illicit cargo for massive payouts.", status: "live" },
       { name: "Info Broker", href: "/primaris/info-broker", description: "Buy intel on other pilots and syndicates.", status: "live" },
@@ -124,7 +122,7 @@ export default async function PrimarisPage() {
       <main className="min-h-screen bg-black px-3 py-4">
         <div className="mx-auto max-w-6xl">
           {/* Banner */}
-          <PixelBanner scene="primaris" title="Primaris Core" subtitle={`Bureau 21 — ${totalLive} active locations`}>
+          <PixelBanner scene="primaris" title="Primaris Core" subtitle={`Bureau 21 · ${totalLive} active locations`}>
             <div className="text-right text-[11px]">
               <p className="text-slate-500">Account age</p>
               <p className="font-bold text-cyan-300">{accountAgeDays}d</p>
@@ -134,7 +132,7 @@ export default async function PrimarisPage() {
           {/* Intro text */}
           <div className="mb-4 text-[12px] leading-relaxed text-slate-400">
             <p>
-              Here it is — Primaris Core in all its questionable glory. Clicking on a link will take you
+              Here it is: Primaris Core in all its questionable glory. Clicking on a link will take you
               to that location (obviously). Hovering your cursor over a link will pop up a description
               of what&apos;s there.
             </p>

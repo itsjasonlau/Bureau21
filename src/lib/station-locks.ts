@@ -12,7 +12,6 @@ export const STATION_UNLOCK_DAYS: Readonly<Record<string, number | null>> = {
   "/station/armory": null,
   "/station/bazaar": GAME_CONSTANTS.UNLOCK_BAZAAR_DAY,
   "/station/syndicate-row": GAME_CONSTANTS.UNLOCK_SYNDICATE_ROW_DAY,
-  "/station/underbelly": GAME_CONSTANTS.UNLOCK_UNDERBELLY_DAY,
   "/station/academy": null,
   "/station/fabrication": GAME_CONSTANTS.UNLOCK_FULL_STATION_DAY,
   "/station/hydroponics": null,
@@ -54,7 +53,6 @@ export function formatUnlocksIn(daysRemaining: number): string {
 export const STATION_DISTRICT = {
   bazaar: "/station/bazaar",
   syndicateRow: "/station/syndicate-row",
-  underbelly: "/station/underbelly",
   fabrication: "/station/fabrication",
   outerRing: "/station/outer-ring",
 } as const;

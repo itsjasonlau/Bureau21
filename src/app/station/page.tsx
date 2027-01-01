@@ -67,14 +67,6 @@ const DISTRICTS: District[] = [
     tone: "accent",
   },
   {
-    name: "Underbelly",
-    href: "/station/underbelly",
-    description: "Black-market deals, contraband labs, and high-risk high-reward economics.",
-    icon: "☠",
-    status: "live",
-    tone: "danger",
-  },
-  {
     name: "The Academy",
     href: "/station/academy",
     description: "Advanced training modules and theory sessions to boost combat readiness.",
@@ -139,11 +131,6 @@ export default async function StationPage() {
       label: "Bazaar · Syndicate Row",
       unlockDay: GAME_CONSTANTS.UNLOCK_BAZAAR_DAY,
       display: `Day ${GAME_CONSTANTS.UNLOCK_BAZAAR_DAY}`,
-    },
-    {
-      label: "Underbelly",
-      unlockDay: GAME_CONSTANTS.UNLOCK_UNDERBELLY_DAY,
-      display: `Day ${GAME_CONSTANTS.UNLOCK_UNDERBELLY_DAY}`,
     },
     {
       label: "Full Station Access",
