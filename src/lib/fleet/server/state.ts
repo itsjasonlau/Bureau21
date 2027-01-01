@@ -13,6 +13,7 @@ import {
   allHoldings, toDockUpgradeView, toFleetView, toHoldingView, toIncomingView, toOrderView, toPirateWarning, toReportView,
   type Scouting,
 } from "@/lib/fleet/server/views";
+import { hasNeverOrdered } from "@/lib/fleet/server/yard";
 import { accrueCapacity, capacityPerDay, landConditions, launchBlock, tonsOf } from "@/lib/fleet/rules";
 import type { FleetState } from "@/lib/fleet/types";
 import { prisma } from "@/lib/prisma";
@@ -53,6 +54,7 @@ async function readRows(tx: Db, { pilotId }: Commander) {
     land: await landSince(tx, pilotId, yard.capacityAt),
     scouting: await scout(tx, pilotId),
     hangar: toCounts(await tx.hangarStack.findMany({ where: { pilotId } })),
+    isFirstOrder: await hasNeverOrdered(tx, pilotId),
     orders: await tx.shipOrder.findMany({ where: { pilotId, deliveredAt: null }, orderBy: { completesAt: "asc" } }),
     fleets: await tx.fleet.findMany({ where: { pilotId }, include: { stacks: true }, orderBy: { departedAt: "asc" } }),
     battles: await tx.fleetBattle.findMany({
@@ -85,6 +87,7 @@ export function toFleetState(rows: Rows, pilotId: string, now: Date): FleetState
     dockUsed: stacksAway.reduce((sum, stack) => sum + tonsOf(toCounts([stack])), tonsOf(hangar)),
     dockMax: perks.dockMax, dockLevel: yard.dockLevel, dockLevelMax: DOCK_UPGRADES.length,
     dockUpgrade: toDockUpgradeView(yard.dockLevel, perks.dockMax), hangar, orders: orders.map(toOrderView),
+    isFirstOrder: rows.isFirstOrder,
     raidsLeft: Math.max(0, RAIDS_PER_DAY - raidsUsedToday(yard, now)),
     landBlockedReason: launchBlock(applicant, now),
     landConditions: landConditions(applicant, now),

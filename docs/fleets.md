@@ -10,7 +10,7 @@ Swarm beats Lance, Lance beats Screen, Screen beats Swarm. 1 alloy builds 10 ton
 - Alloy starts at 0, is made from ore (1 to 1) or won from the biggest pirate raid, and is never sold, bought or passed on.
 - Smelting uses yard capacity: 60 a day, plus 10 a day for each holding while it is held, accruing continuously, saved up to 560, a week for a pilot with two holdings. A new yard starts with 60.
 - `LandTenure` records who held what and when. Capacity is worked out from it, so each period counts at its own rate however late a battle is settled. Parts of a unit are kept exactly, so reading often gains nothing.
-- Building costs alloy plus credits and takes time. Orders run one after another, at most 3 open.
+- Building costs alloy plus credits and takes time. Orders run one after another, at most 3 open. A pilot's very first order takes at most 3 minutes whatever its size, at the normal price. It is the first when the pilot has no `ShipOrder` row, checked under the yard lock; order rows are never deleted or cancelled.
 - Dock space counts every ship a pilot has: docked, being built, and away.
 - The dock starts at 10,000 tons and grows in 8 steps of 2,500 to 30,000, at once, for alloy and credits that rise each time (`DOCK_UPGRADES`). Dock holdings add to that.
 - Losing dock space never destroys ships. The yard only refuses new orders until they fit again.

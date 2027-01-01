@@ -76,13 +76,15 @@ export function orderCost(
   ship: ShipKey,
   batches: number,
   creditsPerAlloy: number,
+  isFirstOrder = false,
 ): { quantity: number; alloy: number; credits: number; buildMs: number } {
   const alloy = SHIPS[ship].batchAlloy * batches;
+  const buildMs = alloy * YARD.BUILD_MS_PER_ALLOY;
   return {
     quantity: SHIPS[ship].batch * batches,
     alloy,
     credits: alloy * creditsPerAlloy,
-    buildMs: alloy * YARD.BUILD_MS_PER_ALLOY,
+    buildMs: isFirstOrder ? Math.min(buildMs, YARD.FIRST_ORDER_MAX_MS) : buildMs,
   };
 }
 

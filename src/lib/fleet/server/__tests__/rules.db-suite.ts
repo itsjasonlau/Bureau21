@@ -35,10 +35,10 @@ describe.skipIf(!hasTestDb)("fleet rules (real Postgres)", { timeout: 60_000 }, 
     await expect(smelt(pilot, { ore: 20, requestKey: key() })).rejects.toThrow("10 ore");
     await build(pilot, { ship: "inspector", batches: 5, requestKey: key() });
     await build(pilot, { ship: "clerk", batches: 5, requestKey: key() });
-    later(20 * 60_000);
+    later(3 * 60_000);
     const state = await openFleetState(pilot);
     expect(state.hangar).toEqual(ships({ inspector: 5 }));
-    expect(state.orders).toMatchObject([{ ship: "clerk", completesAt: new Date(NOON.getTime() + 30 * 60_000).toISOString() }]);
+    expect(state.orders).toMatchObject([{ ship: "clerk", completesAt: new Date(NOON.getTime() + 13 * 60_000).toISOString() }]);
     expect(state).toMatchObject({ ore: 50, credits: 700, alloy: 35, dockUsed: 150 });
   });
 

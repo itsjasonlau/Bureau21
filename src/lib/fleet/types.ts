@@ -140,6 +140,8 @@ export interface FleetState {
   dockUpgrade?: DockUpgradeView | null;
   hangar: ShipCounts;
   orders: BuildOrderView[];
+  /** The next order is the pilot's very first. Pass it to `orderCost` for the real build time. */
+  isFirstOrder?: boolean;
   raidsLeft: number;
   /** Why the viewer may not take land yet, or null. */
   landBlockedReason: string | null;

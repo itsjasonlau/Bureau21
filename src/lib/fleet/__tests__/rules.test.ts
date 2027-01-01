@@ -102,6 +102,13 @@ describe("orderCost", () => {
     expect(orderCost("bailiff", 3, 20)).toEqual({ quantity: 6, alloy: 3, credits: 60, buildMs: 6 * MINUTE });
     expect(orderCost("inspector", 3, 15)).toEqual({ quantity: 3, alloy: 6, credits: 90, buildMs: 12 * MINUTE });
   });
+
+  it("finishes a first order within 3 minutes at the same price, and never slower than usual", () => {
+    for (const batches of [1, 2, 20, 280]) {
+      const normal = orderCost("clerk", batches, 20);
+      expect(orderCost("clerk", batches, 20, true)).toEqual({ ...normal, buildMs: Math.min(normal.buildMs, 3 * MINUTE) });
+    }
+  });
 });
 
 describe("defence hours", () => {
