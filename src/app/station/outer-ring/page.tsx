@@ -1,5 +1,6 @@
 import { authOptions } from "@/auth";
 import { loadPilotForPlay } from "@/lib/pilot-sync";
+import { regenMotivation } from "@/lib/vitals";
 import { pilotHasGodCard } from "@/lib/item-data";
 import { OuterRingClient } from "@/components/game/outer-ring-client";
 import { TopBar } from "@/components/layout/top-bar";
@@ -44,6 +45,7 @@ export default async function OuterRingPage() {
           pilotLevel={pilot.level}
           pilotLf={pilot.lifeForce}
           pilotCredits={pilot.credits}
+          pilotMotivation={regenMotivation(pilot, new Date()).motivation}
           hasGodCard={godCard}
         />
       </main>
