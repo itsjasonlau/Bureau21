@@ -15,7 +15,7 @@ export default function NotFound() {
       actions={
         <>
           <Link href="/lobby" className={statusActionClass}>
-            Back to lobby
+            Back to the Bridge
           </Link>
           <Link href="/primaris" className={statusSecondaryActionClass}>
             Primaris

@@ -55,7 +55,7 @@ export default async function BattlePage({
       <TopBar session={session} pilot={pilot} />
       <main className="min-h-screen bg-black px-3 py-4">
         <div className="mx-auto max-w-3xl space-y-3">
-          <Breadcrumb tone="danger" items={[{ label: "Lobby", href: "/lobby" }, { label: "Battle Arena" }]} />
+          <Breadcrumb tone="danger" items={[{ label: "Bridge", href: "/lobby" }, { label: "Battle Arena" }]} />
 
           {/* ── Combat Arena Banner ── */}
           <PixelBanner scene="battle" title="Battle Arena" subtitle="Tactical Engagement & Target Acquisition Hub" />

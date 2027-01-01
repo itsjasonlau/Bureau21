@@ -40,7 +40,7 @@ export default async function InventoryPage() {
               href="/lobby"
               className="inline-flex min-h-[44px] items-center rounded-control px-2 text-ink-muted transition-colors hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
             >
-              ← Lobby
+              ← Bridge
             </Link>
             <span aria-hidden="true" className="text-ink-faint">/</span>
             <span aria-current="page" className="px-2 font-semibold text-accent">Inventory</span>

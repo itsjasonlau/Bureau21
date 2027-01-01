@@ -1,0 +1,59 @@
+"use client";
+
+import Image from "next/image";
+import Link from "next/link";
+import { TimeLeft } from "@/components/game/bridge/clock";
+import { AlarmMark } from "@/components/game/fleet/holding-mark";
+import { actionButtonClass } from "@/components/ui/action-button";
+import type { NextAction } from "@/lib/bridge/next-action";
+
+/** The one thing to do next, over the station art. */
+export function NextActionPanel({ next, children }: { next: NextAction; children?: React.ReactNode }) {
+  const { title, detail, action, clock, isUrgent, isWaiting } = next;
+  return (
+    <section
+      aria-labelledby="next-action-title"
+      className={`ui-panel isolate overflow-hidden ${isUrgent ? "ui-panel--danger" : "ui-panel--accent"}`}
+    >
+      <div className="relative">
+        <div aria-hidden="true" className="absolute inset-0 -z-20 overflow-hidden">
+          <Image
+            src="/game/station-header.webp"
+            alt=""
+            fill
+            sizes="(min-width: 1024px) 900px, 100vw"
+            loading="eager"
+            fetchPriority="high"
+            className="ui-art-drift object-cover object-[72%_50%]"
+            style={{ opacity: "var(--t-art-dim)" }}
+          />
+        </div>
+        <div aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-r from-backdrop via-backdrop/80 to-backdrop/20" />
+        <div className="flex flex-col gap-5 p-4 sm:p-6 md:flex-row md:items-end md:justify-between md:gap-8">
+          <div className="min-w-0">
+            <p className={`flex items-center gap-2 text-[13px] font-semibold ${isUrgent ? "text-danger" : "text-accent"}`}>
+              {isUrgent ? <AlarmMark className="h-4 w-4 shrink-0" /> : null}
+              {isUrgent ? "Act now" : isWaiting ? "Up next" : "Do this next"}
+            </p>
+            <h2 id="next-action-title" className="mt-1.5 max-w-[24ch] text-balance font-display text-xl leading-tight text-ink sm:text-[28px]">
+              {title}
+            </h2>
+            <p className="mt-2.5 max-w-[56ch] text-sm leading-relaxed text-ink-muted">{detail}</p>
+            {clock ? (
+              <p className="mt-2.5 text-sm text-ink">
+                <TimeLeft {...clock} className={`text-base font-semibold ${isUrgent ? "text-danger" : "text-ink"}`} />
+              </p>
+            ) : null}
+          </div>
+          <Link
+            href={action.href}
+            className={actionButtonClass({ variant: isWaiting ? "secondary" : "primary", className: "w-full shrink-0 md:w-auto md:min-w-[190px]" })}
+          >
+            {action.label}
+          </Link>
+        </div>
+      </div>
+      {children}
+    </section>
+  );
+}

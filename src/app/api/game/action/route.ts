@@ -11,7 +11,8 @@ import {
   describeLootDrop,
   tryDropItem,
 } from "@/lib/game-state";
-import { PATROL_HULL_BALANCE, SCAN_BALANCE } from "@/lib/balance";
+import { PATROL_HULL_BALANCE } from "@/lib/balance";
+import { BASE_ACTIONS, fuelNeeded, REPAIR } from "@/lib/console-actions";
 import { GAME_CONSTANTS } from "@/lib/constants";
 import { syncVitals } from "@/lib/pilot-sync";
 import { prisma } from "@/lib/prisma";
@@ -39,20 +40,7 @@ const CONTRACT_ACTIONS: Partial<Record<Action, ContractAction>> = {
 };
 
 const RECHARGING_ERROR = "Recharging... try again in a moment.";
-const REPAIR_COST = 20;
-const REPAIR_HULL = 22;
 const SECTORS = ["Fringe Expanse", "Void Corridor", "Meridian Rift", "Bastion Hub"];
-
-const BASE_ACTIONS: Record<
-  Exclude<Action, "repair" | "use_herb">,
-  { credits: number; xp: number; hullDamage: number; fuelCost: number }
-> = {
-  // Scan fuel is rolled per scan (scanFuelCost): 1 fuel 40% of the time.
-  scan: { credits: 8, xp: 12, hullDamage: 0, fuelCost: 0 },
-  mine: { credits: 24, xp: 18, hullDamage: 0, fuelCost: 1 },
-  patrol: { credits: 16, xp: 30, hullDamage: 6, fuelCost: 2 },
-  jump: { credits: 35, xp: 42, hullDamage: 0, fuelCost: 3 },
-};
 
 function loadFinalState(userId: string) {
   return prisma.pilotState.findUnique({
@@ -159,20 +147,19 @@ export async function POST(request: Request) {
   let message = "";
 
   if (action === "repair") {
-    if (current.credits < REPAIR_COST) {
+    if (current.credits < REPAIR.COST) {
       return NextResponse.json({ error: "Not enough credits." }, { status: 400 });
     }
-    creditsDelta = -REPAIR_COST;
-    hullDelta = Math.max(0, Math.min(HULL_CAP, current.hull + REPAIR_HULL) - current.hull);
-    xpGain = 6;
+    creditsDelta = -REPAIR.COST;
+    hullDelta = Math.max(0, Math.min(HULL_CAP, current.hull + REPAIR.HULL) - current.hull);
+    xpGain = REPAIR.XP;
     message = "Dockside repair complete: hull integrity restored.";
   } else {
     const base =
       action === "scan"
         ? { ...BASE_ACTIONS.scan, fuelCost: scanFuelCost(secureRandom) }
         : BASE_ACTIONS[action];
-    const fuelNeeded = action === "scan" ? SCAN_BALANCE.MIN_FUEL : base.fuelCost;
-    if (current.fuel < fuelNeeded) {
+    if (current.fuel < fuelNeeded(action)) {
       return NextResponse.json({ error: "Not enough fuel." }, { status: 400 });
     }
     if (action === "patrol" && isHullTooLowToPatrol(current.hull)) {

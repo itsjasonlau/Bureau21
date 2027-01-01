@@ -46,6 +46,13 @@ const HIGHLIGHT: Record<Category, string> = {
   xp: "xp",
 };
 
+const COMPACT_ROWS = 5;
+
+/** The leaders and your own row, which is all a narrow rail needs until asked for more. */
+function shortList(entries: LeaderboardEntry[]): LeaderboardEntry[] {
+  return entries.filter((entry, index) => index < COMPACT_ROWS || entry.isYou);
+}
+
 interface LeaderboardProps {
   compact?: boolean;
 }
@@ -54,6 +61,7 @@ export function Leaderboard({ compact = false }: LeaderboardProps) {
   const [entries, setEntries] = useState<LeaderboardEntry[]>([]);
   const [category, setCategory] = useState<Category>("overall");
   const [loading, setLoading] = useState(true);
+  const [showAll, setShowAll] = useState(!compact);
 
   useEffect(() => {
     let cancelled = false;
@@ -73,17 +81,18 @@ export function Leaderboard({ compact = false }: LeaderboardProps) {
   }
 
   const hl = HIGHLIGHT[category];
+  const rows = showAll ? entries : shortList(entries);
 
   return (
     <Panel as="section" padding={compact ? "sm" : "lg"}>
-      <div className={compact ? "mb-2" : "mb-4"}>
-        <p className={`font-semibold uppercase text-accent ${compact ? "text-[11px] tracking-[0.14em]" : "text-xs tracking-[0.3em]"}`}>
-          Galactic Ranking
-        </p>
-        <h2 className={`font-display uppercase text-ink ${compact ? "mt-0.5 text-lg" : "mt-1 text-2xl"}`}>
-          Commander Board
-        </h2>
-      </div>
+      {compact ? (
+        <h2 className="mb-2 px-1 pt-1 font-display text-sm uppercase tracking-[0.06em] text-ink">Commander Board</h2>
+      ) : (
+        <div className="mb-4">
+          <p className="text-xs font-semibold uppercase tracking-[0.3em] text-accent">Galactic Ranking</p>
+          <h2 className="mt-1 font-display text-2xl uppercase text-ink">Commander Board</h2>
+        </div>
+      )}
 
       {/* Category tabs */}
       {!compact && (
@@ -121,14 +130,14 @@ export function Leaderboard({ compact = false }: LeaderboardProps) {
               </tr>
             </thead>
             <tbody>
-              {entries.map((entry) => (
+              {rows.map((entry) => (
                 <tr
                   key={entry.rank}
                   className={`border-b border-edge/60 transition-colors ${
                     entry.isYou ? "bg-accent/10" : "hover:bg-surface-raised/60"
                   }`}
                 >
-                  <td className="py-0.5 pr-3 tabular-nums">
+                  <td className="whitespace-nowrap py-0.5 pr-3 tabular-nums">
                     {entry.rank === 1 ? (
                       <span className="text-warning font-bold">⚑ 1</span>
                     ) : entry.rank === 2 ? (
@@ -163,6 +172,16 @@ export function Leaderboard({ compact = false }: LeaderboardProps) {
           </table>
         </div>
       )}
+      {compact && !loading && entries.length > shortList(entries).length ? (
+        <button
+          type="button"
+          aria-expanded={showAll}
+          onClick={() => setShowAll((current) => !current)}
+          className="min-h-[44px] w-full text-[13px] font-semibold text-accent underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+        >
+          {showAll ? "Show fewer" : `Show all ${entries.length}`}
+        </button>
+      ) : null}
     </Panel>
   );
 }

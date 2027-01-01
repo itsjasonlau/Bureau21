@@ -6,7 +6,7 @@ export interface Crumb {
   href?: string;
 }
 
-/** "← Lobby / Station" trail. The last crumb is the current page. */
+/** "← Bridge / Station" trail. The last crumb is the current page. */
 export function Breadcrumb({ items, tone = "accent" }: { items: Crumb[]; tone?: "accent" | "danger" }) {
   const currentClass = tone === "danger" ? "text-danger" : "text-accent";
   return (
