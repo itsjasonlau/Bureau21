@@ -117,7 +117,7 @@ export default async function UpdatesPage() {
       <main className="min-h-screen px-3 py-4">
         <div className="mx-auto max-w-4xl space-y-4">
           <PageHeader title="Updates" description="What changed in the game, newest first." trail={[{ label: "Bridge", href: "/lobby" }]} />
-          <Paper`} subject="Latest update">
+          <Paper subject="Latest update">
             <h2 className="text-[22px] font-semibold"><time dateTime={LATEST.date}>{DATE.format(new Date(LATEST.date))}</time></h2>
             <Entries entries={LATEST.entries} className="mt-3" />
           </Paper>
