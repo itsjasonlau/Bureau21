@@ -54,7 +54,7 @@ export function SeedTray({ view, plot, now, pictures, onPick, onClose }: SeedTra
                 <CropPicture cropId={crop.id} pictures={pictures} size={72} />
                 <span className="text-sm font-bold leading-tight">{crop.name}</span>
                 <span className="mt-1 text-xs text-[#4b665b]">{formatWait(plan.growthMs)}, gives {plan.yieldAmount}</span>
-                <span className={`mt-1.5 rounded-full px-2.5 py-0.5 text-xs font-bold ${isShort ? "bg-[#f3d2c6] text-[#8a2c1c]" : "bg-[#f6d98f] text-[#4a3409]"}`}>{money(plan.seedCost)} cr</span>
+                <span className={`mt-1.5 rounded-full px-2.5 py-0.5 text-xs font-bold ${isShort ? "bg-[#f3d2c6] text-[#8a2c1c]" : "bg-[#f6d98f] text-[#4a3409]"}`}>{money(plan.seedCost)} credits</span>
                 {isHappyHere(crop.id, plot) && open.length > 1 && <span className="mt-1 text-[11px] font-semibold text-[#1e6b52]">Better quality here</span>}
               </button>
             </li>

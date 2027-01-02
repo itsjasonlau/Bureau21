@@ -18,6 +18,8 @@ const APART = 0.72;
 const FACING = 1.05;
 const FLOOR_RADIUS = 1.5;
 const FLOOR_DEPTH = 0.62;
+/** A narrow picture gets a narrower floor, so both ends stay in view. */
+const NARROW = { below: 1.35, width: 0.87 };
 const CAMERA_TILT = 0.13;
 const WIDE = 2.8;
 /** Room for the life bars above the heads. */
@@ -66,6 +68,7 @@ export class Duel implements Act {
   readonly size = { width: 1, height: 1 };
   readonly context: CanvasRenderingContext2D;
   private readonly fighters: Record<Corner, Fighter>;
+  private readonly stand: THREE.Group;
   private readonly impact = new Impact();
   private readonly own: { dispose: () => void }[] = [];
   private readonly view = { distance: 6, middle: 0.9 };
@@ -81,7 +84,8 @@ export class Duel implements Act {
     if (!context) throw new Error("This browser cannot draw the fight.");
     this.context = context;
     this.fighters = { you: this.fighter(options.you, -1, false), rival: this.fighter(options.rival, 1, options.isHologram) };
-    this.scene.add(this.floor(), roomLights("#bfe9ff", FLOOR_RADIUS + 0.3), this.impact.group);
+    this.stand = this.floor();
+    this.scene.add(this.stand, roomLights("#bfe9ff", FLOOR_RADIUS + 0.3), this.impact.group);
     this.scene.environment = theatre.room("#bfe9ff");
     this.scene.environmentIntensity = ROOM.reflections;
   }
@@ -182,6 +186,7 @@ export class Duel implements Act {
     Object.assign(this.view, { distance, middle: middle - FLOOR_SHOWN });
     this.camera.fov = lens;
     this.camera.aspect = width / Math.max(1, height);
+    this.stand.scale.x = this.camera.aspect < NARROW.below ? NARROW.width : 1;
     this.camera.near = 0.5;
     this.camera.far = distance + 8;
     this.isStale = true;

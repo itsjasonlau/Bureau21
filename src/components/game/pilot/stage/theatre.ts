@@ -34,6 +34,8 @@ export class Theatre {
 
   constructor(readonly pilot: GLTF, readonly wardrobe: GLTF, onLost: () => void) {
     this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    // Reading each error log stops the page for about 60 ms.
+    this.renderer.debug.checkShaderErrors = false;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = ROOM.exposure;
     this.renderer.shadowMap.enabled = true;
@@ -57,6 +59,9 @@ export class Theatre {
     this.rooms.set(tint, texture);
     return texture;
   }
+
+  /** Prepares everything an act draws with while the page stays free, so its first picture does not freeze it. */
+  async warm({ scene, camera }: Act): Promise<void> { await this.renderer.compileAsync(scene, camera); }
 
   enter(act: Act): void {
     this.acts.add(act);

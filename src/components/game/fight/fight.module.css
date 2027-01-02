@@ -64,7 +64,7 @@
 .pop {
   position: absolute;
   z-index: 2;
-  top: 24%;
+  top: 15%;
   left: calc(50% - var(--out));
   translate: -50% 0;
   font-family: var(--font-display), "Segoe UI", sans-serif;
@@ -75,7 +75,7 @@
 }
 .pop[data-on="rival"] { left: calc(50% + var(--out)); }
 .pop[data-kind="crit"] { color: #ffd27a; font-size: calc(1.6rem + 1.7rem * var(--weight, 0)); }
-.pop[data-kind="dodge"] { color: #b2c2c6; font-family: inherit; font-size: 1rem; }
+.pop[data-kind="dodge"] { font-family: inherit; font-size: 1.1rem; }
 @keyframes pop {
   from { opacity: 0; transform: translateY(14px) scale(0.6); }
   22% { opacity: 1; transform: translateY(-4px) scale(1.08); }

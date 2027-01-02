@@ -32,7 +32,7 @@ export function CrewSheet({ view, act, onClose }: CrewSheetProps) {
           <li key={s.id} className="rounded-2xl bg-[#f4e9cf] p-3">
             <div className="flex items-baseline justify-between gap-2">
               <h3 className="font-bold">{s.name}</h3>
-              <span className="text-xs text-[#4b665b]">{money(calcWagePerHour(s, discount))} cr an hour</span>
+              <span className="text-xs text-[#4b665b]">{money(calcWagePerHour(s, discount))} credits an hour</span>
             </div>
             <p className="text-sm text-[#4b665b]">{ROLE_TEXT[s.role].name}, skill {s.skillLevel}. {ROLE_TEXT[s.role].job}</p>
             <div className="mt-2 flex items-center gap-2">
@@ -62,9 +62,9 @@ export function CrewSheet({ view, act, onClose }: CrewSheetProps) {
               <li key={role} className="flex items-center gap-3 rounded-2xl bg-[#f4e9cf] p-3">
                 <div className="min-w-0 flex-1">
                   <p className="font-semibold">{ROLE_TEXT[role].name}</p>
-                  <p className="text-xs text-[#4b665b]">{ROLE_TEXT[role].job} {money(wage(role))} cr an hour.</p>
+                  <p className="text-xs text-[#4b665b]">{ROLE_TEXT[role].job} {money(wage(role))} credits an hour.</p>
                 </div>
-                <Act disabled={room <= 0 || credits < getHireCost(skill)} onClick={() => act({ action: "hireStaff", role, skillLevel: skill })}>{money(getHireCost(skill))} cr</Act>
+                <Act disabled={room <= 0 || credits < getHireCost(skill)} onClick={() => act({ action: "hireStaff", role, skillLevel: skill })}>{money(getHireCost(skill))} credits</Act>
               </li>
             ))}
           </ul>

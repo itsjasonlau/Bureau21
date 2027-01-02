@@ -20,7 +20,7 @@ export type LabelNodes = Map<string, HTMLElement>;
 function put(node: HTMLElement, x: number, y: number, isShown: boolean): void {
   const shown = isShown && x > EDGE && x < 1 - EDGE && y > 0.07 && y < 0.97;
   node.style.visibility = shown ? "visible" : "hidden";
-  if (shown) node.style.transform = `translate(-50%, -100%) translate(${(x * 100).toFixed(2)}cqw, ${(y * 100).toFixed(2)}cqh)`;
+  if (shown) node.style.transform = `translate(-50%, -100%) translate(clamp(50% + 8px, ${(x * 100).toFixed(2)}cqw, 100cqw - 50% - 8px), ${(y * 100).toFixed(2)}cqh)`;
 }
 
 /** Keys: a landmark as `id:dome`, `next`, `yard` and `bed`, whose target is in `data-plot`. */

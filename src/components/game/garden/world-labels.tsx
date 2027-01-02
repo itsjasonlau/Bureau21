@@ -54,7 +54,7 @@ export function WorldLabels({ state, guide, next, nextCost, nodes, onOpen, onFin
       {guide === null && next && (
         <button ref={keep("next")} type="button" style={{ visibility: "hidden" }} onClick={() => onOpen({ kind: "next" })} className="garden-label pointer-events-auto absolute left-0 top-0 rounded-2xl border border-[#8fe3ff]/60 bg-[#08222e]/85 px-3.5 py-2 text-center text-[#d8f6ff] transition-colors hover:bg-[#10394a] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#ffd27a]">
           <span className="block whitespace-nowrap text-sm font-bold">{name}</span>
-          <span className="block text-xs">{money(nextCost)} cr</span>
+          <span className="block text-xs">{money(nextCost)} credits</span>
         </button>
       )}
       {guide === null && (

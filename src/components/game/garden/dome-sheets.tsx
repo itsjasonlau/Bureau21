@@ -42,7 +42,7 @@ export function NextDomeSheet({ view, propertyId, pictures, act, onClose }: Dome
         </p>
       ))}
       <div className="mt-4 flex items-center gap-3">
-        <Act disabled={short > 0} onClick={() => { act({ action: "buyProperty", propertyId }); onClose(); }}>Open for {money(def.cost)} cr</Act>
+        <Act disabled={short > 0} onClick={() => { act({ action: "buyProperty", propertyId }); onClose(); }}>Open for {money(def.cost)} credits</Act>
         {short > 0 && <p className="text-sm text-[#4b665b]">{money(short)} more to go.</p>}
       </div>
     </Sheet>
@@ -70,7 +70,7 @@ export function ToolsSheet({ view, propertyId, act, onClose }: DomeProps) {
               </div>
               {!isResting && (level >= e.maxLevel
                 ? <span className="text-sm font-bold text-[#1e6b52]">Full</span>
-                : <Act disabled={view.credits < cost} label={`${level ? "Improve" : "Fit"} ${text.name} for ${money(cost)} credits`} onClick={() => act({ action: "upgradeEquipment", propertyId, equipmentId: e.id })}>{money(cost)} cr</Act>)}
+                : <Act disabled={view.credits < cost} label={`${level ? "Improve" : "Fit"} ${text.name} for ${money(cost)} credits`} onClick={() => act({ action: "upgradeEquipment", propertyId, equipmentId: e.id })}>{money(cost)} credits</Act>)}
             </li>
           );
         })}
