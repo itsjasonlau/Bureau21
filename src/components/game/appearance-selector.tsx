@@ -6,6 +6,7 @@ import { getStarterCharacter } from "@/lib/starter-characters";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 
+const GENDER_NAMES: Record<Gender, string> = { male: "Male", female: "Female", "non-binary": "Non-binary", unspecified: "Prefer not to say" };
 const CHANGE_COST = 100;
 
 type Gender = "male" | "female" | "non-binary" | "unspecified";
@@ -119,7 +120,7 @@ export function AppearanceSelector({
         <div className="grid gap-4 sm:grid-cols-2 rounded-panel border border-edge bg-surface-raised p-4">
           {askCallsign ? (
             <label className="block">
-              <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-ink-muted">Pilot Name</span>
+              <span className="text-[13px] font-semibold text-ink">Pilot name</span>
               <input
                 type="text"
                 value={callsign}
@@ -132,31 +133,31 @@ export function AppearanceSelector({
               <p id="callsign-hint" className="mt-1 text-[12px] text-ink-muted">
                 Every player can see this. Do not use your real name.
               </p>
-              <p className="mt-1 text-[10px] text-ink-muted">{callsign.length}/24 characters</p>
+              <p className="mt-1 text-[12px] text-ink-muted">{callsign.length}/24 characters</p>
             </label>
           ) : (
             <div>
-              <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-ink-muted">Pilot Name</p>
+              <p className="text-[13px] font-semibold text-ink">Pilot name</p>
               <p className="mt-1.5 break-words text-lg font-semibold text-ink">{initialCallsign}</p>
-              <p className="mt-1 text-[11px] text-ink-muted">You can change it later in Settings.</p>
+              <p className="mt-1 text-[13px] text-ink-muted">You can change it later in Settings.</p>
             </div>
           )}
 
           <fieldset>
-            <legend className="text-[10px] font-semibold uppercase tracking-[0.2em] text-ink-muted">Gender</legend>
+            <legend className="text-[13px] font-semibold text-ink">Gender</legend>
             <div className="mt-1.5 grid grid-cols-2 gap-2">
               {(["male", "female", "non-binary", "unspecified"] as Gender[]).map((g) => (
                 <button
                   key={g}
                   type="button"
                   onClick={() => setGender(g)}
-                  className={`rounded-lg border min-h-[44px] px-3 py-2.5 text-[13px] capitalize transition ${
+                  className={`rounded-lg border min-h-[44px] px-3 py-2.5 text-[13px] transition ${
                     gender === g
                       ? "border-accent bg-accent/15 font-semibold text-ink"
                       : "border-edge-strong bg-surface-sunken text-ink-muted hover:border-accent hover:text-ink"
                   }`}
                 >
-                  {g === "non-binary" ? "Non-Binary" : g === "unspecified" ? "Prefer not to say" : g}
+                  {GENDER_NAMES[g]}
                 </button>
               ))}
             </div>
@@ -164,16 +165,7 @@ export function AppearanceSelector({
         </div>
       )}
 
-      <div className="rounded-panel border border-edge bg-surface-raised p-3 text-[11px] text-ink-muted">
-        <p className="uppercase tracking-[0.15em] text-ink-faint">Appearance Change Policy</p>
-        <p className="mt-1">
-          First model lock-in is <span className="text-success">free</span>. Every change after that costs
-          <span className="text-warning"> {CHANGE_COST} credits</span>.
-        </p>
-        <p className="mt-1 text-ink-muted">Current credits: <span className="text-accent">{credits}</span></p>
-      </div>
-
-      <div className="flex flex-wrap items-center gap-3 rounded-panel border border-edge bg-surface-raised p-3">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
         <button
           type="button"
           onClick={currentCost > 0 ? () => setConfirming(true) : saveAppearance}
@@ -183,12 +175,15 @@ export function AppearanceSelector({
           {loading
             ? "Saving..."
             : setupMode
-            ? "Confirm Alien Model"
+            ? "Start playing"
             : currentCost === 0
-            ? "Save Appearance (Free)"
-            : `Save Appearance (${currentCost} cr)`}
+            ? "Save for free"
+            : `Save for ${currentCost} credits`}
         </button>
 
+        <p className="text-[13px] text-ink-muted">
+          {currentCost === 0 ? `Your first look is free. A new one later costs ${CHANGE_COST} credits.` : `You have ${credits.toLocaleString("en-US")} credits.`}
+        </p>
         {!canAfford && currentCost > 0 ? (
           <p className="text-xs text-danger">Not enough credits for this change.</p>
         ) : null}

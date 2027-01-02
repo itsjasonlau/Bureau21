@@ -1899,11 +1899,11 @@ export function PixelBanner({ scene, title, subtitle, accentColor, children }: P
         </svg>
 
         {/* Text overlay */}
-        <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/90 via-black/60 to-transparent px-5 pb-3.5 pt-10">
+        <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black via-black/80 to-transparent px-5 pb-3.5 pt-10">
           <div className="flex items-end justify-between">
             <div>
-              <h1 className="text-lg sm:text-xl font-black uppercase tracking-[0.15em] drop-shadow-lg" style={{ color: `${borderColor}cc`, textShadow: `0 0 16px ${borderColor}55` }}>{title}</h1>
-              {subtitle && <p className="mt-0.5 text-[11px] text-slate-400">{subtitle}</p>}
+              <h1 className="text-lg sm:text-xl font-black uppercase tracking-[0.15em] drop-shadow-lg" style={{ color: borderColor, textShadow: `0 0 16px ${borderColor}55` }}>{title}</h1>
+              {subtitle && <p className="mt-0.5 text-[13px] text-slate-200">{subtitle}</p>}
             </div>
             {children && <div className="hidden sm:block text-right">{children}</div>}
           </div>

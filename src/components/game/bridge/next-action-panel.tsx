@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { TimeLeft } from "@/components/game/bridge/clock";
 import { AlarmMark } from "@/components/game/fleet/holding-mark";
-import { actionButtonClass } from "@/components/ui/action-button";
+import { ActionButton, actionButtonClass } from "@/components/ui/action-button";
 import type { FleetArt } from "@/lib/bridge/art";
 import type { NextAction } from "@/lib/bridge/next-action";
 
@@ -49,9 +49,18 @@ function PanelArt({ art }: { art?: FleetArt }) {
   );
 }
 
+interface NextActionPanelProps {
+  next: NextAction;
+  busy: boolean;
+  onClaim: (contractId: string) => void;
+  children?: React.ReactNode;
+}
+
+const BUTTON_SIZE = "w-full shrink-0 md:w-auto md:min-w-[190px]";
+
 /** The one thing to do next, over the station or the thing it is about. */
-export function NextActionPanel({ next, children }: { next: NextAction; children?: React.ReactNode }) {
-  const { title, detail, action, clock, isUrgent, isWaiting, art } = next;
+export function NextActionPanel({ next, busy, onClaim, children }: NextActionPanelProps) {
+  const { claimId, title, detail, action, clock, isUrgent, isWaiting, art } = next;
   return (
     <section
       aria-labelledby="next-action-title"
@@ -78,12 +87,15 @@ export function NextActionPanel({ next, children }: { next: NextAction; children
               </p>
             ) : null}
           </div>
-          <Link
-            href={action.href}
-            className={actionButtonClass({ variant: isWaiting ? "secondary" : "primary", className: "w-full shrink-0 md:w-auto md:min-w-[190px]" })}
-          >
-            {action.label}
-          </Link>
+          {claimId ? (
+            <ActionButton variant="primary" className={BUTTON_SIZE} disabled={busy} onClick={() => onClaim(claimId)}>
+              {action.label}
+            </ActionButton>
+          ) : (
+            <Link href={action.href} className={actionButtonClass({ variant: isWaiting ? "secondary" : "primary", className: BUTTON_SIZE })}>
+              {action.label}
+            </Link>
+          )}
         </div>
       </div>
       {children}

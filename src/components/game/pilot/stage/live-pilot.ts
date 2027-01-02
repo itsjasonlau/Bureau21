@@ -177,6 +177,9 @@ export class LivePilot implements Act {
     this.mixer.uncacheRoot(this.root);
     this.dresser.strip();
     this.own.forEach((o) => o.dispose());
-    this.scene.traverse((o) => { if (o instanceof THREE.DirectionalLight) o.dispose(); });
+    this.scene.traverse((o) => {
+      if (o instanceof THREE.DirectionalLight) o.dispose();
+      if (o instanceof THREE.SkinnedMesh) o.skeleton.dispose();
+    });
   }
 }

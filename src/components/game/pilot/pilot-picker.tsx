@@ -94,7 +94,7 @@ export function PilotPicker({ label, selectedSlug, currentSlug, worn = ISSUED, o
           difference ? (
             <div key={slug} className="mt-4 border-l-2 border-edge-strong pl-3 text-[13px] leading-relaxed">
               <p className="font-semibold text-ink">
-                {name}: {difference.label}
+                Only {name} plays differently: {difference.label}
               </p>
               {slug === selected.slug ? <p className="mt-0.5 max-w-[56ch] text-ink-muted">{difference.detail}</p> : null}
             </div>

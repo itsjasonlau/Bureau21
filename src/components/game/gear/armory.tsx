@@ -52,6 +52,7 @@ export function Armory({ offers, owned: firstOwned, slotMax, credits: firstCredi
   const isLocked = (o: Offer) => !isUnrestricted && pilot.level < o.level;
 
   function select(id: string) {
+    if (isBusy) return;
     setSelectedId(id === selectedId ? null : id);
     setBoughtId(null);
     setMessage(null);

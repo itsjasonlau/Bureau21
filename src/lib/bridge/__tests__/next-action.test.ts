@@ -28,6 +28,7 @@ describe("chooseNextAction for a new pilot", () => {
   it("puts contract pay ahead of the checklist", () => {
     const next = chooseNextAction(input({ steps: newPilot, contracts: [contract({ status: "ready" })] }));
     expect(next.action.href).toBe("#contracts");
+    expect(next.claimId).toBe(contract({ status: "ready" }).id);
   });
 });
 

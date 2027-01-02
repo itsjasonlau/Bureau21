@@ -1,7 +1,6 @@
 import { authOptions } from "@/auth";
 import { ActiveCorps } from "@/components/game/active-corps";
 import { BattleHub } from "@/components/game/battle-hub";
-import { StatAllocator } from "@/components/game/stat-allocator";
 import { TopBar } from "@/components/layout/top-bar";
 import { Breadcrumb } from "@/components/ui/breadcrumb";
 import { loadPilotForPlay } from "@/lib/pilot-sync";
@@ -70,15 +69,6 @@ export default async function BattlePage({
 
           <ActiveCorps heroes={activeHeroes} />
 
-          {/* Stat Allocation */}
-          {pilot.unspentPoints > 0 && (
-            <StatAllocator
-              unspentPoints={pilot.unspentPoints}
-              level={pilot.level}
-              hpPerPoint={hpPerPoint(pilot.level)}
-              confidenceCap={getConfidenceCap(pilot.characterSlug)}
-            />
-          )}
         </div>
       </main>
     </>

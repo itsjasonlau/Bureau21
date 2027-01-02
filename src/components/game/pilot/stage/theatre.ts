@@ -1,7 +1,7 @@
 /**
  * One graphics context draws every live pilot on the page. Each pilot is drawn
  * into a corner of it and copied to that pilot's own canvas, so a page with two
- * pilots, or the next page, never loads the models twice.
+ * pilots, or the next page, does not load the models again.
  */
 import * as THREE from "three";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
@@ -41,9 +41,11 @@ export class Theatre {
     this.shortestFrame = window.matchMedia("(pointer: coarse)").matches ? PHONE_FRAME_S : 0;
     this.renderer.domElement.addEventListener("webglcontextlost", () => {
       cancelAnimationFrame(this.frame);
-      for (const act of this.acts) act.fail();
+      const acts = [...this.acts];
       this.acts.clear();
       onLost();
+      this.renderer.dispose();
+      for (const act of acts) act.fail();
     });
   }
 

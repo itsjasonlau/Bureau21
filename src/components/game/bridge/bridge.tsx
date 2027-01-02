@@ -60,6 +60,11 @@ export function Bridge({ pilot: firstPilot, counts, contracts: firstContracts, f
     contracts.filter((contract) => contract.status === "claimed").length;
   const steps = checklist(pilot, { ...counts, completedMissionCount: Math.max(counts.completedMissionCount, doneHere) });
 
+  function claimById(id: string) {
+    const contract = contracts.find((c) => c.id === id);
+    if (contract) void game.claim(contract);
+  }
+
   function top(loaded: FleetState | null, hasFleet: boolean) {
     const state = loaded && !hasFleet ? { ...loaded, ore: pilot.ore } : loaded;
     const next = chooseNextAction({
@@ -75,7 +80,7 @@ export function Bridge({ pilot: firstPilot, counts, contracts: firstContracts, f
     const groups = [{ name: "Enrollment", steps }, ...(state ? [{ name: "First fleet", steps: fleetPathSteps(state) }] : [])];
     return (
       <>
-        <NextActionPanel next={next}>
+        <NextActionPanel next={next} busy={game.busy} onClaim={claimById}>
           <PathPanel groups={groups} current={next.step} />
         </NextActionPanel>
         {state && hasFleet ? <FleetGlance state={state} /> : null}

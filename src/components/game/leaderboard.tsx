@@ -125,7 +125,7 @@ export function Leaderboard({ compact = false }: LeaderboardProps) {
                 <th className="pb-2 pr-3 text-left">Callsign</th>
                 <th className="pb-2 pr-3 text-right">Lvl</th>
                 <th className="pb-2 pr-3 text-right">XP</th>
-                <th className="pb-2 pr-3 text-right">Credits</th>
+                {!compact && <th className="pb-2 pr-3 text-right">Credits</th>}
                 {!compact && <th className="pb-2 pr-3 text-right">Kills</th>}
                 {!compact && <th className="pb-2 text-left hidden md:table-cell">Sector</th>}
               </tr>
@@ -167,7 +167,7 @@ export function Leaderboard({ compact = false }: LeaderboardProps) {
                   </td>
                   <td className={`py-0.5 pr-3 text-right tabular-nums ${columnClass("level", hl)}`}>{entry.level}</td>
                   <td className={`py-0.5 pr-3 text-right tabular-nums ${columnClass("xp", hl)}`}>{entry.xp.toLocaleString("en-US")}</td>
-                  <td className={`py-0.5 pr-3 text-right tabular-nums ${columnClass("credits", hl)}`}>{entry.credits.toLocaleString("en-US")}</td>
+                  {!compact && <td className={`py-0.5 pr-3 text-right tabular-nums ${columnClass("credits", hl)}`}>{entry.credits.toLocaleString("en-US")}</td>}
                   {!compact && <td className={`py-0.5 pr-3 text-right tabular-nums ${columnClass("kills", hl)}`}>{entry.kills}</td>}
                   {!compact && <td className="py-0.5 text-ink-muted hidden md:table-cell">{entry.sector}</td>}
                 </tr>

@@ -10,6 +10,10 @@ import type { LivePilot } from "./stage/live-pilot";
 const SHARPEST = { phone: 1.6, desk: 2 };
 /** One sweep across the picture turns the pilot once around. */
 const KEY_STEP = Math.PI / 8;
+/** Drawing starts a little before the pilot scrolls into view. */
+const NEAR = "160px";
+/** A browser that keeps taking the graphics away keeps the picture. */
+const MOST_STARTS = 4;
 const FULL_TURN = Math.PI * 2;
 
 interface PilotStageProps {
@@ -37,6 +41,7 @@ export function PilotStage({ slug, worn, children, isTurnable = false, isMirrore
   const live = useRef<LivePilot | null>(null);
   const held = useRef<number | null>(null);
   const [isLive, setIsLive] = useState(false);
+  const [starts, setStarts] = useState(1);
   const key = outfitKey(worn);
   const latest = useRef(key);
 
@@ -49,6 +54,11 @@ export function PilotStage({ slug, worn, children, isTurnable = false, isMirrore
     const ratio = Math.min(window.devicePixelRatio || 1, window.matchMedia("(pointer: coarse)").matches ? SHARPEST.phone : SHARPEST.desk);
     const fit = () => { if (parent.clientWidth > 0) live.current?.resize(parent.clientWidth, parent.clientHeight, ratio); };
     const giveUp = () => { if (!isGone) setIsLive(false); };
+    // The browser took the graphics away, as phones do in the background. Start over with a fresh stage.
+    const startOver = () => {
+      giveUp();
+      if (!isGone) setStarts((count) => Math.min(count + 1, MOST_STARTS));
+    };
 
     async function open(target: HTMLCanvasElement) {
       const [{ theatre }, { LivePilot: Live }] = await Promise.all([import("./stage/theatre"), import("./stage/live-pilot")]);
@@ -59,7 +69,7 @@ export function PilotStage({ slug, worn, children, isTurnable = false, isMirrore
         slug, isMirrored, outfit: readKey(shown),
         isStill: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
         onShown: () => { if (!isGone) setIsLive(true); },
-        onFail: giveUp,
+        onFail: startOver,
       });
       fit();
       if (isSeen) live.current.enter();
@@ -78,7 +88,7 @@ export function PilotStage({ slug, worn, children, isTurnable = false, isMirrore
       }
       if (isSeen) live.current?.enter();
       else live.current?.leave();
-    });
+    }, { rootMargin: NEAR });
     sight.observe(parent);
     return () => {
       isGone = true;
@@ -88,7 +98,7 @@ export function PilotStage({ slug, worn, children, isTurnable = false, isMirrore
       live.current = null;
       setIsLive(false);
     };
-  }, [slug, isMirrored]);
+  }, [slug, isMirrored, starts]);
 
   useEffect(() => {
     if (latest.current === key) return;
@@ -116,7 +126,7 @@ export function PilotStage({ slug, worn, children, isTurnable = false, isMirrore
     ? {
         role: "group",
         tabIndex: 0,
-        "aria-label": "Your pilot. Turn with the left and right arrow keys.",
+        "aria-label": "Pilot. Turn with the left and right arrow keys.",
         onKeyDown: step,
         onPointerDown: (event: PointerEvent<HTMLDivElement>) => {
           held.current = event.clientX;

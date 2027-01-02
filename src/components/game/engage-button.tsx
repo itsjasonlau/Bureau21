@@ -37,6 +37,8 @@ export function EngageButton({ targetCallsign, targetSlug, targetWorn, you, winP
   const [loading, setLoading] = useState(false);
   const [outcome, setOutcome] = useState<BattleOutcome | null>(null);
   const [error, setError] = useState<string | null>(null);
+  /** The game will not start this fight at the moment, for example while the rival recovers. */
+  const [isRefused, setIsRefused] = useState(false);
   const [rewards, setRewards] = useState<{ xp: number; credits: number; confDelta: number } | null>(null);
   const [revealedRounds, setRevealedRounds] = useState(0);
 
@@ -63,6 +65,7 @@ export function EngageButton({ targetCallsign, targetSlug, targetWorn, you, winP
 
       if (!res.ok) {
         setError(data.error ?? "Battle failed.");
+        setIsRefused(data.isFightClosed === true);
         return;
       }
 
@@ -88,7 +91,7 @@ export function EngageButton({ targetCallsign, targetSlug, targetWorn, you, winP
     const resultVariant = !revealDone ? "default" : won ? "success" : "danger";
     return (
       <Panel variant={resultVariant} glow className="space-y-3">
-        <SectionHeader level={2} title="Combat!" eyebrow={`vs ${targetCallsign}`} />
+        <SectionHeader level={2} title={`You against ${targetCallsign}`} />
         <PilotVersus
           you={you}
           rival={{ callsign: targetCallsign, slug: targetSlug, worn: targetWorn }}
@@ -174,30 +177,16 @@ export function EngageButton({ targetCallsign, targetSlug, targetWorn, you, winP
   // ── Pre-battle: Snoop Analysis + Engage ──
   return (
     <Panel variant="warning" glow>
-      <SectionHeader level={3} tone="warning" title="Snoop Analysis" />
-      <p className="mb-3 mt-2 text-[12px] leading-relaxed text-ink-muted">
-        Based on a combat simulation analysis comparing your current stats, equipment,
-        and loadout against this pilot&apos;s known configuration:
-      </p>
-
-      {/* Win chance meter */}
-      <div className="mb-3">
-        <div className="mb-1 flex items-center justify-between text-[12px]">
-          <span className="text-ink-muted">Estimated Victory Chance</span>
-          <span className={`font-mono font-bold ${tone.text}`}>{winPct}%</span>
-        </div>
-        <div className="h-3 w-full overflow-hidden rounded-full bg-surface-sunken">
-          <div className={`h-3 rounded-full transition-all ${tone.bar}`} style={{ width: `${winPct}%` }} />
-        </div>
+      <SectionHeader tone="warning" title="Your chances" />
+      <div className="mb-1 mt-3 flex items-baseline justify-between gap-4">
+        <p className="text-[14px] text-ink">You won {winPct} of 100 test fights at full health.</p>
+        <span className={`font-display text-2xl tabular-nums ${tone.text}`}>{winPct}%</span>
       </div>
-
-      <div className="grid grid-cols-2 gap-2">
-        <StatTile label="Avg Rounds" value={avgRounds} />
-        <StatTile label="Avg Life Force Left (Win)" value={avgLfRemaining} tone="success" />
+      <div className="h-3 w-full overflow-hidden rounded-full bg-surface-sunken">
+        <div className={`h-3 rounded-full ${tone.bar}`} style={{ width: `${winPct}%` }} />
       </div>
-
-      <p className="mt-3 text-[12px] italic text-ink-muted">
-        Simulation based on 100 engagements at full health. Actual results may vary.
+      <p className="mt-2 text-[14px] text-ink-muted">
+        A fight takes about {avgRounds} rounds.{winPct > 0 ? ` When you win, you keep about ${avgLfRemaining} Life Force.` : ""}
       </p>
 
       {error && (
@@ -206,9 +195,9 @@ export function EngageButton({ targetCallsign, targetSlug, targetWorn, you, winP
         </p>
       )}
 
-      <div className="mt-3 text-center">
-        <ActionButton variant="danger" className="max-w-full [overflow-wrap:anywhere]" onClick={handleEngage} loading={loading} loadingLabel="Engaging...">
-          {`Engage ${targetCallsign}`}
+      <div className="mt-4">
+        <ActionButton variant="danger" className="max-w-full [overflow-wrap:anywhere]" onClick={handleEngage} disabled={isRefused} loading={loading} loadingLabel="Fighting">
+          {isRefused ? "Not now" : `Fight ${targetCallsign}`}
         </ActionButton>
       </div>
     </Panel>

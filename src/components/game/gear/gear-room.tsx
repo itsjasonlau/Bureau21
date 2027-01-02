@@ -37,6 +37,7 @@ export function GearRoom({ initialItems, slotMax, pilot }: GearRoomProps) {
   const shown = selected && isOnTrial ? tryOn(items, selected) : items;
 
   function select(item: GearItem) {
+    if (isBusy) return;
     setSelectedId(item.id === selectedId ? null : item.id);
     setIsConfirming(false);
     setMessage(null);
@@ -84,7 +85,9 @@ export function GearRoom({ initialItems, slotMax, pilot }: GearRoomProps) {
   }
 
   const count = (id: Filter) => (id === "all" ? items.length : items.filter((i) => i.type === id).length);
-  const visible = filter === "all" ? items : items.filter((i) => i.type === filter);
+  // The last item of a kind may just have been discarded.
+  const shelf = count(filter) > 0 ? filter : "all";
+  const visible = shelf === "all" ? items : items.filter((i) => i.type === shelf);
 
   return (
     <>
@@ -116,7 +119,7 @@ export function GearRoom({ initialItems, slotMax, pilot }: GearRoomProps) {
         </div>
         <ShelfFilter
           label="Show"
-          current={filter}
+          current={shelf}
           onChange={setFilter}
           tabs={FILTERS.filter((id) => id === "all" || count(id) > 0).map((id) => ({ id, label: FILTER_NAMES[id], count: count(id) }))}
         />

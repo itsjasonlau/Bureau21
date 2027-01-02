@@ -162,21 +162,6 @@ export function SpecialItemOverlay({
             {info?.description ?? "A unique item."}
           </p>
 
-          {/* Cardholder details */}
-          <div className={`space-y-2 rounded-control border p-4 ${isGodCard ? "border-purple-500/30 bg-purple-500/10" : "border-warning/30 bg-warning/10"}`}>
-            <div className={`mb-2 text-center text-[11px] font-semibold uppercase tracking-[0.15em] ${accentDim}`}>Cardholder Information</div>
-            <div className="grid grid-cols-2 gap-3">
-              <div className="text-center">
-                <div className="text-[11px] uppercase tracking-wider text-ink-faint">Callsign</div>
-                <div className={`text-sm font-bold ${accentText}`}>{pilotCallsign ?? "Unknown"}</div>
-              </div>
-              <div className="text-center">
-                <div className="text-[11px] uppercase tracking-wider text-ink-faint">Pilot ID</div>
-                <div className="font-mono text-xs text-ink-muted">{maskedId}</div>
-              </div>
-            </div>
-          </div>
-
           <div className="mt-4 text-center">
             <div className={`inline-flex items-center gap-1.5 rounded-chip border px-3 py-1.5 ${isGodCard ? "border-purple-500/30 bg-purple-500/10" : "border-success/30 bg-success/10"}`}>
               <span className={`text-[11px] font-semibold ${isGodCard ? VIOLET_DIM : "text-success"}`}>{isGodCard ? "All Level & Area Restrictions Bypassed" : "Wealth Management Access Granted"}</span>

@@ -139,9 +139,14 @@ export class Dresser {
   }
 
   strip(): void {
-    for (const o of this.worn) o.removeFromParent();
+    for (const o of this.worn) {
+      o.removeFromParent();
+      if (o instanceof THREE.SkinnedMesh) o.skeleton.dispose();
+    }
     this.materials.forEach((m) => m.dispose());
     this.whole.forEach((geometry, mesh) => {
+      // Other pilots still draw from the shared corners, so only the list of triangles is freed.
+      for (const key of Object.keys(mesh.geometry.attributes)) mesh.geometry.deleteAttribute(key);
       mesh.geometry.dispose();
       mesh.geometry = geometry;
     });

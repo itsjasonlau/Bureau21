@@ -29,6 +29,9 @@ import { requireUser } from "@/lib/require-user";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
+/** Sent with a refusal that trying again at once will not change, so the fight button can rest. */
+const FIGHT_CLOSED = { isFightClosed: true };
+
 const schema = z.object({
   targetUserId: z.string().min(1).optional(),
   targetCallsign: z.string().min(1).max(40).optional(),
@@ -91,17 +94,19 @@ async function assertBattleAllowed(tx: Db, attacker: Combatant, defender: Combat
 
   // Newbie protection: young, low-level pilots cannot be attacked by anyone.
   if (isPilotNewbieProtected(defender, now)) {
-    throw new EconomyError("That pilot is under newbie protection and cannot be attacked yet.", 403);
+    throw new EconomyError("That pilot is under newbie protection and cannot be attacked yet.", 403, FIGHT_CLOSED);
   }
 
   const attackerMinLf = pvpMinLifeForce(attacker);
   if (attacker.lifeForce < attackerMinLf) {
     throw new EconomyError(
-      `Too injured to fight. You need at least ${attackerMinLf} Life Force to attack.`
+      `Too injured to fight. You need at least ${attackerMinLf} Life Force to attack.`,
+      400,
+      FIGHT_CLOSED
     );
   }
   if (defender.lifeForce < pvpMinLifeForce(defender)) {
-    throw new EconomyError("That pilot is recovering and cannot be attacked right now.", 409);
+    throw new EconomyError("That pilot is recovering and cannot be attacked right now.", 409, FIGHT_CLOSED);
   }
 
   // The defender's own cooldown, never shorter than the global minimum.
@@ -114,7 +119,8 @@ async function assertBattleAllowed(tx: Db, attacker: Combatant, defender: Combat
       const remaining = Math.ceil((cooldownMs - elapsed) / MS_PER_MINUTE);
       throw new EconomyError(
         `That pilot was attacked recently. Try again in ~${remaining} minute(s).`,
-        429
+        429,
+        FIGHT_CLOSED
       );
     }
   }
@@ -132,7 +138,8 @@ async function assertBattleAllowed(tx: Db, attacker: Combatant, defender: Combat
   if (recentBetweenPair >= GAME_CONSTANTS.PVP_PAIR_DAILY_CAP) {
     throw new EconomyError(
       `You have already fought ${defender.callsign} ${GAME_CONSTANTS.PVP_PAIR_DAILY_CAP} times in the last 24 hours.`,
-      429
+      429,
+      FIGHT_CLOSED
     );
   }
 }

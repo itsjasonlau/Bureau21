@@ -144,7 +144,7 @@ export default async function PilotProfilePage({ params }: { params: Promise<{ i
               <SectionHeader title="Condition" className="mb-2" />
               <StatList
                 rows={[
-                  { label: "Life Force", value: `${pilot.lifeForce} of ${maxLF}`, tone: "success" },
+                  { label: "Life Force", value: `${pilot.lifeForce} of ${maxLF}`, tone: pilot.lifeForce * 2 < maxLF ? "danger" : "success" },
                   { label: "XP", value: `${pilot.xp} of ${maxXp}` },
                   { label: "Strength", value: pilot.strength.toFixed(2) },
                   { label: "Speed", value: pilot.speed.toFixed(2) },

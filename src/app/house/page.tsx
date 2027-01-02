@@ -196,9 +196,9 @@ export default async function HousePage() {
                   rows={[
                     { label: "Strength", value: pilot.strength.toFixed(2) },
                     { label: "Speed", value: pilot.speed.toFixed(2) },
-                    { label: "Endurance", value: pilot.endurance.toFixed(4) },
+                    { label: "Endurance", value: pilot.endurance.toFixed(2) },
                     { label: "Confidence", value: `${formatStat(pilot.confidence)} of ${getConfidenceCap(pilot.characterSlug)}` },
-                    { label: "Panic", value: pilot.panic.toFixed(4) },
+                    { label: "Panic", value: pilot.panic.toFixed(2) },
                     { label: "Strength put into attack", value: `${pilot.atkSplit}%` },
                     { label: "Can be attacked every", value: `${Math.max(GAME_CONSTANTS.PVP_MIN_DEFENDER_COOLDOWN_MINUTES, pilot.battleCooldown)} min` },
                     { label: "Gym streak", value: `${pilot.gymStreak} ${pilot.gymStreak === 1 ? "day" : "days"}` },
@@ -315,7 +315,7 @@ export default async function HousePage() {
                           </span>
                         </div>
                         <div className="shrink-0 text-right font-mono text-[12px] text-ink-faint">
-                          +{log.xpGained} XP · {log.roundsCount}r
+                          +{log.xpGained} XP, {log.roundsCount} rounds
                         </div>
                       </li>
                     ))}

@@ -9,8 +9,9 @@ export async function gearRequest<T>(url: string, method: "POST" | "DELETE", bod
       method,
       ...(body ? { headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {}),
     });
-    const data = (await response.json()) as T & { error?: string };
-    return response.ok ? { ok: true, data } : { ok: false, error: data.error ?? "That did not work. Try again." };
+    // A crash page is not JSON.
+    const data = (await response.json().catch(() => null)) as (T & { error?: string }) | null;
+    return response.ok && data ? { ok: true, data } : { ok: false, error: data?.error ?? "That did not work. Try again." };
   } catch {
     return { ok: false, error: LOST };
   }

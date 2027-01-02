@@ -15,6 +15,8 @@ export interface NextAction {
   title: string;
   detail: string;
   action: { label: string; href: string };
+  /** A contract whose pay the button collects at once. */
+  claimId?: string;
   /** The step of the path this belongs to, if any. */
   step?: PathStep["id"];
   isUrgent?: boolean;
@@ -89,7 +91,8 @@ function claimAction({ contracts }: NextActionInput): NextAction | null {
   return {
     title: `Claim your pay for ${ready.name}`,
     detail: `The contract is done. ${pay(ready)}`,
-    action: { label: "Go to contracts", href: "#contracts" },
+    action: { label: `Claim ${ready.rewardCredits} credits`, href: "#contracts" },
+    claimId: ready.id,
     step: "contract",
   };
 }

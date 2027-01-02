@@ -33,5 +33,5 @@ export function coveredTriangles(mesh: THREE.SkinnedMesh, cover: Cover, isLight:
     const corners = [index[i], index[i + 1], index[i + 2]];
     if (!corners.every(isCovered)) kept.push(...corners);
   }
-  return new THREE.BufferAttribute(new Uint16Array(kept), 1);
+  return new THREE.BufferAttribute(index instanceof Uint32Array ? new Uint32Array(kept) : new Uint16Array(kept), 1);
 }

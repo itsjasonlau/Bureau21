@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { HERO_MAX_ACTIVE, HERO_TEMPLATES } from "@/lib/hero-data";
+import { actionButtonClass } from "@/components/ui/action-button";
 import { Panel } from "@/components/ui/panel";
 import { SectionHeader } from "@/components/ui/section-header";
 import { MechaPortrait } from "./mecha-portrait";
@@ -11,16 +12,17 @@ interface ActiveCorpsProps {
 /** The pilot's active mechas, shown on the battle screen as portrait art. */
 export function ActiveCorps({ heroes }: ActiveCorpsProps) {
   return (
-    <Panel padding="sm">
+    <Panel>
       <SectionHeader
-        level={3}
-        title={`Battle Corps (${heroes.length}/${HERO_MAX_ACTIVE})`}
+        title={`Mechas with you, ${heroes.length} of ${HERO_MAX_ACTIVE}`}
         action={
-          <Link href="/heroes" className="inline-flex min-h-[44px] items-center text-accent hover:underline">
-            Manage →
+          <Link href="/heroes" className={actionButtonClass({ size: "sm" })}>
+            Choose mechas
           </Link>
         }
       />
+      {heroes.length === 0 ? <p className="text-[14px] text-ink-muted">None yet. Mechas you bring fight next to you.</p> : null}
+      {heroes.length > 0 ? (
       <ul className="mt-1 grid grid-cols-3 gap-2">
         {Array.from({ length: HERO_MAX_ACTIVE }, (_, i) => {
           const hero = heroes[i];
@@ -29,7 +31,7 @@ export function ActiveCorps({ heroes }: ActiveCorpsProps) {
             return (
               <li
                 key={`empty-${i}`}
-                className="flex min-h-[96px] flex-col items-center justify-center rounded-control border border-dashed border-edge text-[11px] text-ink-faint"
+                className="flex min-h-[96px] flex-col items-center justify-center rounded-control border border-dashed border-edge text-[12px] text-ink-faint"
               >
                 Empty bay
               </li>
@@ -39,11 +41,12 @@ export function ActiveCorps({ heroes }: ActiveCorpsProps) {
             <li key={hero.id} className={`rarity-${template.rarity} flex flex-col items-center gap-1 text-center`}>
               <MechaPortrait slug={template.slug} rarity={template.rarity} alt="" size="md" className="w-full" />
               <p className="w-full truncate text-[12px] font-semibold rarity-text">{template.name}</p>
-              <p className="text-[11px] text-ink-faint">Lvl {hero.level}</p>
+              <p className="text-[12px] text-ink-faint">Lvl {hero.level}</p>
             </li>
           );
         })}
       </ul>
+      ) : null}
     </Panel>
   );
 }

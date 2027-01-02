@@ -55,7 +55,7 @@ function Contract({ contract, pilot, busy, onClaim }: ContractProps) {
         <ProgressBar label={`${contract.name} progress`} value={contract.currentCount} max={contract.targetCount} />
         <div className="mt-2 flex min-h-[44px] items-center">
           {contract.status === "ready" ? (
-            <ActionButton variant="primary" size="sm" block disabled={busy} onClick={() => onClaim(contract)}>
+            <ActionButton size="sm" block disabled={busy} onClick={() => onClaim(contract)}>
               Claim<span className="sr-only"> {contract.name}:</span> {contract.rewardCredits} credits
             </ActionButton>
           ) : contract.status === "claimed" ? (
@@ -97,7 +97,7 @@ export function DailyContracts({ contracts, pilot, busy, onClaim, onRetry }: Dai
           </ActionButton>
         </div>
       ) : (
-        <ul className="grid divide-y divide-edge border-t border-edge md:grid-cols-3 md:divide-x md:divide-y-0">
+        <ul className={`grid divide-y divide-edge border-t border-edge md:divide-x md:divide-y-0 ${contracts.length === 4 ? "md:grid-cols-2 xl:grid-cols-4" : "md:grid-cols-3"}`}>
           {contracts.map((contract) => (
             <Contract key={contract.id} contract={contract} pilot={pilot} busy={busy} onClaim={onClaim} />
           ))}
