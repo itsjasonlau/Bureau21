@@ -69,11 +69,8 @@ export default function GlobalError({ error, retry, reset }: GlobalErrorProps) {
   return (
     <html lang="en">
       <body style={page}>
-        <title>Bureau 21 · System fault</title>
+        <title>Bureau 21</title>
         <main style={panel}>
-          <p style={{ margin: 0, fontSize: 11, letterSpacing: "0.2em", textTransform: "uppercase", color: "#f87171" }}>
-            Critical system fault
-          </p>
           <h1 style={{ margin: "10px 0 12px", fontSize: 22 }}>The station lost power</h1>
           <p style={{ margin: 0, lineHeight: 1.5, color: "#94a3b8" }}>
             Something failed before the station could load. Your pilot and credits are safe.
@@ -84,7 +81,7 @@ export default function GlobalError({ error, retry, reset }: GlobalErrorProps) {
             </button>
           ) : (
             <a href="/lobby" style={{ ...button, display: "inline-block", textDecoration: "none" }}>
-              Back to lobby
+              Back to the Bridge
             </a>
           )}
           {digest ? (

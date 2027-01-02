@@ -2,6 +2,7 @@ import { Prisma, type PilotState } from "@prisma/client";
 import { NextResponse } from "next/server";
 import { INVENTORY_CAP } from "@/lib/constants";
 import { applyLevelProgression } from "@/lib/game-state";
+import { creditsHeadroom } from "@/lib/int32";
 import { prisma } from "@/lib/prisma";
 
 /**
@@ -114,6 +115,29 @@ export async function settleLevelProgression(
 
 export { INVENTORY_CAP };
 
+/**
+ * Refuse to add an item to a full inventory. Call it after the guarded charge in
+ * the same transaction: the charge locks the pilot, and the error undoes it.
+ */
+export async function requireInventoryRoom(tx: Db, pilotId: string): Promise<void> {
+  const owned = await tx.inventoryItem.count({ where: { pilotId } });
+  if (owned >= INVENTORY_CAP) {
+    throw new EconomyError(`Inventory full (${INVENTORY_CAP}/${INVENTORY_CAP}). Sell or discard an item first.`);
+  }
+}
+
+/**
+ * Pay a reward inside a transaction, never past what the credits column holds.
+ * Returns the credits paid, or null when there is no such pilot.
+ */
+export async function payReward(tx: Db, userId: string, reward: { credits: number; xp: number }): Promise<number | null> {
+  const pilot = await guardedPilotUpdate(tx, userId, {}, { xp: { increment: reward.xp } });
+  if (!pilot) return null;
+  const credits = creditsHeadroom(pilot.credits, reward.credits);
+  await guardedPilotUpdate(tx, userId, {}, { credits: { increment: credits } });
+  return credits;
+}
+
 type NewInventoryItem = Omit<Prisma.InventoryItemUncheckedCreateInput, "pilotId">;
 
 /**
@@ -127,7 +151,7 @@ export async function purchaseInventoryItem(
   price: number,
   item: NewInventoryItem,
   errors: { insufficientCredits: string; inventoryFull: string }
-): Promise<PilotState> {
+): Promise<{ pilot: PilotState; itemId: string }> {
   return economyTx(async (tx) => {
     const pilot = await guardedPilotUpdate(
       tx,
@@ -140,7 +164,7 @@ export async function purchaseInventoryItem(
     const owned = await tx.inventoryItem.count({ where: { pilotId: pilot.id } });
     if (owned >= INVENTORY_CAP) throw new EconomyError(errors.inventoryFull);
 
-    await tx.inventoryItem.create({ data: { ...item, pilotId: pilot.id } });
-    return pilot;
+    const { id: itemId } = await tx.inventoryItem.create({ data: { ...item, pilotId: pilot.id }, select: { id: true } });
+    return { pilot, itemId };
   });
 }

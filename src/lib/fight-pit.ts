@@ -4,6 +4,7 @@ import { GAME_CONSTANTS } from "@/lib/constants";
 import { ARMOR, WEAPONS, type EquipmentDef } from "@/lib/equipment-data";
 import type { Rng } from "@/lib/secure-random";
 import { maxLifeForce } from "@/lib/vitals";
+import type { WornItem } from "@/lib/wardrobe/types";
 
 /** Pit fighter names by the lowest level they appear at (flavor only). */
 const PIT_FIGHTER_NAMES: ReadonlyArray<{ minLevel: number; name: string }> = [
@@ -16,8 +17,16 @@ const PIT_FIGHTER_NAMES: ReadonlyArray<{ minLevel: number; name: string }> = [
 ];
 
 /** The best vendor item for a slot a pilot of this level could own. */
-function bestGearStat(catalog: readonly EquipmentDef[], level: number): number {
-  return catalog.reduce((best, item) => (item.lvl <= level && item.stat > best ? item.stat : best), 0);
+function bestGear(catalog: readonly EquipmentDef[], level: number): EquipmentDef | undefined {
+  return catalog.reduce<EquipmentDef | undefined>((best, item) => (item.lvl <= level && item.stat > (best?.stat ?? 0) ? item : best), undefined);
+}
+
+/** The gear a computer pilot of this level fights with, so it also wears it on the floor. */
+export function referenceGear(level: number): WornItem[] {
+  return [
+    { item: bestGear(WEAPONS, level), type: "weapon" },
+    { item: bestGear(ARMOR, level), type: "armor" },
+  ].flatMap(({ item, type }) => (item ? [{ name: item.name, type, equipped: true }] : []));
 }
 
 /**
@@ -40,8 +49,8 @@ export function referencePilot(level: number, callsign = `Lv.${level} pilot`): P
     panic: 0,
     atkSplit: REFERENCE_BUILD.ATK_SPLIT,
     inventory: [
-      { type: "weapon", bonusType: "atk", bonusAmt: bestGearStat(WEAPONS, lvl), equipped: true },
-      { type: "armor", bonusType: "def", bonusAmt: bestGearStat(ARMOR, lvl), equipped: true },
+      { type: "weapon", bonusType: "atk", bonusAmt: bestGear(WEAPONS, lvl)?.stat ?? 0, equipped: true },
+      { type: "armor", bonusType: "def", bonusAmt: bestGear(ARMOR, lvl)?.stat ?? 0, equipped: true },
     ],
   };
 }

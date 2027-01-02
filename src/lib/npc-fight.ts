@@ -2,6 +2,7 @@ import type { InventoryItem, PilotState } from "@prisma/client";
 import { FIGHT_PIT_BALANCE } from "@/lib/balance";
 import { panicGainOnLoss, resolvePvpBattle, simulateWinChance, type PvpPilotInput } from "@/lib/battle-engine";
 import { EconomyError, guardedPilotUpdate, settleLevelProgression } from "@/lib/economy";
+import { replayOf } from "@/lib/fight/replay";
 import { pitEntryFee } from "@/lib/fight-pit";
 import { INT32_MAX, creditsHeadroom } from "@/lib/int32";
 import { prisma } from "@/lib/prisma";
@@ -50,7 +51,7 @@ export async function resolveNpcFight(
     inventory: pilot.inventory,
   };
 
-  const odds = simulateWinChance(fighter, opponent, undefined, undefined, FIGHT_PIT_BALANCE.ODDS_SIMULATIONS, secureRandom);
+  const odds = simulateWinChance(fighter, opponent, undefined, undefined, FIGHT_PIT_BALANCE.ODDS_SIMULATIONS, secureRandom, "now");
   const outcome = resolvePvpBattle(fighter, opponent, undefined, undefined, secureRandom);
   const won = outcome.winner === "attacker";
 
@@ -84,13 +85,14 @@ export async function resolveNpcFight(
     won,
     opponent: opponent.callsign,
     opponentLevel: opponent.level,
-    /** Estimated win chance against this opponent (both at full LF), in percent. */
+    /** Estimated win chance with the Life Force the pilot walked in with, in percent. */
     winChance: odds.winPct,
     rounds: outcome.rounds.map((r) =>
       r.dodged
         ? `R${r.round}: ${r.defender} dodges ${r.attacker}.`
         : `R${r.round}: ${r.attacker} hits ${r.defender} for ${r.damage} damage${r.crit ? " [CRIT]" : ""}.`
     ),
+    replay: replayOf(outcome),
     // Gross credits returned on a win: the fee back plus the purse.
     creditsReward: won ? entryFee + payout.purse : 0,
     entryFee,

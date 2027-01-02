@@ -1,0 +1,93 @@
+/* A fight on one floor: life on top, both pilots below, the report under them. */
+.stage {
+  --tall: clamp(300px, 84vw, 440px);
+  /* How far each pilot stands from the middle. Follows the camera in stage/duel.ts. */
+  --out: min(25.7%, var(--tall) * 0.279);
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--t-radius-panel);
+  background: radial-gradient(70% 62% at 50% 62%, #26353a, #0d1518 72%);
+  color: #eaf1ee;
+}
+.lives {
+  position: absolute;
+  z-index: 2;
+  inset: 12px 12px auto;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+.life:last-child { text-align: right; }
+.lifeTop {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.life:last-child .lifeTop { flex-direction: row-reverse; }
+.name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.number { flex: none; font-variant-numeric: tabular-nums; }
+.bar {
+  position: relative;
+  height: 10px;
+  margin-top: 6px;
+  overflow: hidden;
+  border-radius: var(--t-radius-chip);
+  background: #05090b;
+}
+.fill, .lost {
+  position: absolute;
+  inset: 0;
+  transform: scaleX(var(--left));
+  transform-origin: left;
+}
+.life:last-child .fill, .life:last-child .lost { transform-origin: right; }
+.fill { background: var(--pilot); transition: transform 90ms ease-out; }
+.lost { background: #f4efe0; transition: transform 380ms ease-in 160ms; }
+
+.floor { position: relative; height: var(--tall); }
+.canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 240ms ease-out; }
+.stills {
+  position: absolute;
+  inset: 60px 4% 12px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  transition: opacity 200ms ease-out;
+}
+.stills > * { height: 100%; max-width: 100%; margin: 0 auto; }
+.floor[data-live="true"] .canvas { opacity: 1; }
+.floor[data-live="true"] .stills { opacity: 0; }
+
+/* What the last blow did, over the pilot it hit. */
+.pop {
+  position: absolute;
+  z-index: 2;
+  top: max(15%, 84px);
+  left: calc(50% - var(--out));
+  translate: -50% 0;
+  font-size: calc(1.2rem + 1.5rem * var(--weight, 0));
+  font-weight: 800;
+  text-shadow: 0 2px 0 #0d1518, 0 0 10px #0d1518;
+  animation: pop 620ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.pop[data-on="rival"] { left: calc(50% + var(--out)); }
+.pop[data-kind="crit"] { color: #ffd27a; font-size: calc(1.6rem + 1.7rem * var(--weight, 0)); }
+.pop[data-kind="dodge"] { font-size: 1.1rem; }
+@keyframes pop {
+  from { opacity: 0; transform: translateY(14px) scale(0.6); }
+  22% { opacity: 1; transform: translateY(-4px) scale(1.08); }
+  70% { opacity: 1; }
+  to { opacity: 0; transform: translateY(-22px) scale(1); }
+}
+.under { display: flex; min-height: 44px; align-items: center; justify-content: center; font-size: 14px; color: rgb(var(--t-ink-muted)); }
+
+.report { animation: report 320ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+@keyframes report { from { opacity: 0; transform: translateY(18px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .pop { display: none; }
+  .report { animation: none; }
+  .fill, .lost, .canvas, .stills { transition: none; }
+}

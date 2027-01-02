@@ -37,6 +37,10 @@ export const SIMULATOR_BALANCE = {
   CREDIT_MULTIPLIER: 30,
   /** XP per session = level x this. */
   XP_MULTIPLIER: 6,
+  /** The opponent is a copy of the pilot with this share of strength, speed and confidence. */
+  HOLOGRAM_STRENGTH: 0.75,
+  /** A lost session still pays this share. */
+  LOSS_SHARE: 0.5,
 } as const;
 
 /* ── 4/5. PvP combat (src/lib/battle-engine.ts) ─────────────────────────── */
@@ -150,19 +154,45 @@ export interface WeightedOutcome {
   chance: number;
 }
 
-export const SMUGGLER_BALANCE = {
-  MOTIVATION_COST: 25,
-  /** Fine when busted: FINE_RATIO of credits on hand, at most FINE_MAX. */
-  FINE_RATIO: 0.1,
-  FINE_MAX: 150,
-  OUTCOMES: [
-    { key: "busted", chance: 0.1, credits: 0 },
-    { key: "close_call", chance: 0.15, credits: 50 },
-    { key: "standard", chance: 0.3, credits: 125 },
-    { key: "express", chance: 0.25, credits: 200 },
-    { key: "vip", chance: 0.15, credits: 300 },
-    { key: "jackpot", chance: 0.05, credits: 600 },
-  ],
+export interface SmugglerRun {
+  key: "quiet" | "cargo" | "restricted";
+  name: string;
+  description: string;
+  motivation: number;
+  /** Credits paid on delivery. */
+  pay: number;
+  /** Chance of being caught: no pay, and a fine. */
+  risk: number;
+}
+
+/** Safest first. Riskier runs pay a little more on average per motivation. */
+export const SMUGGLER_RUNS: readonly SmugglerRun[] = [
+  { key: "quiet", name: "Quiet drop", description: "A small parcel nobody checks.", motivation: 10, pay: 60, risk: 0 },
+  { key: "cargo", name: "Cargo haul", description: "A full crate past a routine patrol.", motivation: 25, pay: 190, risk: 0.1 },
+  { key: "restricted", name: "Restricted freight", description: "A big load on a guarded route.", motivation: 50, pay: 470, risk: 0.25 },
+];
+
+const SMUGGLER_FINE_RATIO = 0.1;
+const SMUGGLER_FINE_MAX = 150;
+
+/** What a pilot holding `credits` pays if caught: a tenth of the balance, at most 150. */
+export function smugglerFine(run: SmugglerRun, credits: number): number {
+  return run.risk > 0 ? Math.min(SMUGGLER_FINE_MAX, Math.floor(credits * SMUGGLER_FINE_RATIO)) : 0;
+}
+
+/** Average credits from one run. */
+export function smugglerAverage(run: SmugglerRun, fine: number): number {
+  return (1 - run.risk) * run.pay - run.risk * fine;
+}
+
+/**
+ * Fixed Salvage Yard prices by item tier: fewer credits than the Armory, plus
+ * motivation. Always above what the pawn shop pays (salvage-route.test.ts).
+ */
+export const SALVAGE_PRICES = {
+  1: { credits: 80, motivation: 5 },
+  2: { credits: 200, motivation: 12 },
+  3: { credits: 500, motivation: 30 },
 } as const;
 
 export const FISHING_BALANCE = {

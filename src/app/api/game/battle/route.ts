@@ -28,6 +28,10 @@ import { hasVerifiedEmail, PVP_UNVERIFIED_MESSAGE } from "@/lib/email-verificati
 import { requireUser } from "@/lib/require-user";
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { findPilotByCallsign } from "@/lib/callsign";
+
+/** Sent with a refusal that trying again at once will not change, so the fight button can rest. */
+const FIGHT_CLOSED = { isFightClosed: true };
 
 const schema = z.object({
   targetUserId: z.string().min(1).optional(),
@@ -70,15 +74,16 @@ async function loadCombatant(tx: Db, userId: string, now: Date): Promise<Combata
   return { ...synced, confidence: daily.confidence, lastConfidenceResetAt: now };
 }
 
-async function assertNotSuspended(tx: Db, attackerUserId: string, defenderUserId: string) {
+async function assertBothCanFight(tx: Db, attackerUserId: string, defenderUserId: string) {
   const users = await tx.user.findMany({
     where: { id: { in: [attackerUserId, defenderUserId] } },
-    select: { id: true, suspended: true },
+    select: { id: true, suspended: true, pilotState: { select: { appearanceNeedsSetup: true } } },
   });
   if (users.find((u) => u.id === attackerUserId)?.suspended) {
     throw new EconomyError("Your account is suspended.", 403);
   }
-  if (users.find((u) => u.id === defenderUserId)?.suspended) {
+  const defender = users.find((u) => u.id === defenderUserId);
+  if (defender?.suspended || defender?.pilotState?.appearanceNeedsSetup) {
     throw new EconomyError("That pilot cannot be attacked.", 403);
   }
 }
@@ -91,17 +96,19 @@ async function assertBattleAllowed(tx: Db, attacker: Combatant, defender: Combat
 
   // Newbie protection: young, low-level pilots cannot be attacked by anyone.
   if (isPilotNewbieProtected(defender, now)) {
-    throw new EconomyError("That pilot is under newbie protection and cannot be attacked yet.", 403);
+    throw new EconomyError("That pilot is under newbie protection and cannot be attacked yet.", 403, FIGHT_CLOSED);
   }
 
   const attackerMinLf = pvpMinLifeForce(attacker);
   if (attacker.lifeForce < attackerMinLf) {
     throw new EconomyError(
-      `Too injured to fight. You need at least ${attackerMinLf} Life Force to attack.`
+      `Too injured to fight. You need at least ${attackerMinLf} Life Force to attack.`,
+      400,
+      FIGHT_CLOSED
     );
   }
   if (defender.lifeForce < pvpMinLifeForce(defender)) {
-    throw new EconomyError("That pilot is recovering and cannot be attacked right now.", 409);
+    throw new EconomyError("That pilot is recovering and cannot be attacked right now.", 409, FIGHT_CLOSED);
   }
 
   // The defender's own cooldown, never shorter than the global minimum.
@@ -114,7 +121,8 @@ async function assertBattleAllowed(tx: Db, attacker: Combatant, defender: Combat
       const remaining = Math.ceil((cooldownMs - elapsed) / MS_PER_MINUTE);
       throw new EconomyError(
         `That pilot was attacked recently. Try again in ~${remaining} minute(s).`,
-        429
+        429,
+        FIGHT_CLOSED
       );
     }
   }
@@ -132,7 +140,8 @@ async function assertBattleAllowed(tx: Db, attacker: Combatant, defender: Combat
   if (recentBetweenPair >= GAME_CONSTANTS.PVP_PAIR_DAILY_CAP) {
     throw new EconomyError(
       `You have already fought ${defender.callsign} ${GAME_CONSTANTS.PVP_PAIR_DAILY_CAP} times in the last 24 hours.`,
-      429
+      429,
+      FIGHT_CLOSED
     );
   }
 }
@@ -225,7 +234,7 @@ async function grantHeroXp(tx: Db, heroes: PlayerHero[], won: boolean) {
 async function runBattle(tx: Db, attackerUserId: string, defenderUserId: string): Promise<BattleOutcome> {
   const now = new Date();
   await lockCombatants(tx, attackerUserId, defenderUserId);
-  await assertNotSuspended(tx, attackerUserId, defenderUserId);
+  await assertBothCanFight(tx, attackerUserId, defenderUserId);
 
   const attacker = await loadCombatant(tx, attackerUserId, now);
   const defender = await loadCombatant(tx, defenderUserId, now);
@@ -347,12 +356,12 @@ export async function POST(request: Request) {
   // Resolve target: by userId or callsign lookup
   let resolvedTargetUserId = parsed.data.targetUserId;
   if (!resolvedTargetUserId && parsed.data.targetCallsign) {
-    const found = await prisma.pilotState.findFirst({
-      where: { callsign: { equals: parsed.data.targetCallsign, mode: "insensitive" } },
-      select: { userId: true },
-    });
-    if (!found) return NextResponse.json({ error: "Pilot not found." }, { status: 404 });
-    resolvedTargetUserId = found.userId;
+    const found = await findPilotByCallsign(prisma, parsed.data.targetCallsign);
+    if (found.status === "ambiguous") {
+      return NextResponse.json({ error: "More than one pilot uses that callsign. Fight them from their profile." }, { status: 409 });
+    }
+    if (found.status === "not_found") return NextResponse.json({ error: "Pilot not found." }, { status: 404 });
+    resolvedTargetUserId = found.pilot.userId;
   }
   if (!resolvedTargetUserId) return NextResponse.json({ error: "Target required." }, { status: 400 });
   if (resolvedTargetUserId === attackerUserId) return NextResponse.json({ error: "You cannot fight yourself." }, { status: 400 });

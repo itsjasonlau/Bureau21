@@ -1,4 +1,5 @@
 import { getOrCreatePilotState } from "@/lib/game-state";
+import { FINDABLE_PILOT } from "@/lib/pilot-visibility";
 import { prisma } from "@/lib/prisma";
 import { GAME_CONSTANTS } from "@/lib/constants";
 import type { Prisma } from "@prisma/client";
@@ -40,7 +41,7 @@ export async function POST(request: Request) {
   const pageSize = GAME_CONSTANTS.SCANNER_PAGE_SIZE;
 
   // Each filter adds one clause; Prisma ANDs them.
-  const and: Prisma.PilotStateWhereInput[] = [{ userId: { not: auth.userId } }];
+  const and: Prisma.PilotStateWhereInput[] = [{ userId: { not: auth.userId } }, FINDABLE_PILOT];
 
   // Level range
   if (filters.levelMin) and.push({ level: { gte: filters.levelMin } });

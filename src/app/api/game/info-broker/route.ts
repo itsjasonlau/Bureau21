@@ -1,9 +1,11 @@
 import { guardedPilotUpdate } from "@/lib/economy";
+import { itemTierLabel } from "@/lib/item-labels";
 import { prisma } from "@/lib/prisma";
 import { throttleUser } from "@/lib/rate-limit";
 import { requireUser } from "@/lib/require-user";
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { sameText } from "@/lib/same-text";
 
 const INTEL_COST = 150;
 
@@ -32,7 +34,7 @@ export async function POST(request: Request) {
   }
 
   const target = await prisma.pilotState.findFirst({
-    where: { callsign: { equals: parsed.data.targetCallsign, mode: "insensitive" } },
+    where: { callsign: sameText(parsed.data.targetCallsign) },
     include: {
       inventory: { where: { equipped: true } },
       syndicateMember: { include: { syndicate: { select: { name: true, tag: true } } } },
@@ -82,6 +84,7 @@ export async function POST(request: Request) {
         name: i.name,
         type: i.type,
         tier: i.tier,
+        tierLabel: itemTierLabel(i),
       })),
       syndicate: target.syndicateMember
         ? { name: target.syndicateMember.syndicate.name, tag: target.syndicateMember.syndicate.tag }

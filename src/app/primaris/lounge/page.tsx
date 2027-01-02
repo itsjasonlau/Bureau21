@@ -1,86 +1,81 @@
 import { authOptions } from "@/auth";
-import { TopBar } from "@/components/layout/top-bar";
+import { count } from "@/components/game/errand/post";
+import { PrimarisPlace } from "@/components/game/errand/primaris-place";
+import { PilotAvatar } from "@/components/game/pilot/pilot-art";
+import { actionButtonClass } from "@/components/ui/action-button";
+import { Panel } from "@/components/ui/panel";
+import { FINDABLE_PILOT } from "@/lib/pilot-visibility";
 import { prisma } from "@/lib/prisma";
 import { getServerSession } from "next-auth";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { PixelBanner } from "@/components/layout/pixel-banner";
+
+const MINUTE_MS = 60_000;
+const SEEN_WITHIN_MINUTES = 30;
+const SHOWN_MAX = 50;
+
+interface Guest { userId: string; callsign: string; level: number; characterSlug: string; currentSector: string; updatedAt: Date }
 
 export default async function LoungePage() {
   const session = await getServerSession(authOptions);
   if (!session?.user) redirect("/");
 
-  // Find pilots active in the last 30 minutes
-  const now = Date.now();
-  const thirtyMinAgo = new Date(now - 30 * 60 * 1000);
-  const recentPilots = await prisma.pilotState.findMany({
-    where: { updatedAt: { gte: thirtyMinAgo } },
-    select: { callsign: true, level: true, characterSlug: true, currentSector: true, updatedAt: true },
-    orderBy: { updatedAt: "desc" },
-    take: 50,
-  });
-
-  // Also get total pilot count
-  const totalPilots = await prisma.pilotState.count();
+  const now = new Date();
+  const seenRecently = { ...FINDABLE_PILOT, updatedAt: { gte: new Date(now.getTime() - SEEN_WITHIN_MINUTES * MINUTE_MS) } };
+  const [guests, seenCount, totalPilots] = await Promise.all([
+    prisma.pilotState.findMany({
+      where: seenRecently,
+      select: { userId: true, callsign: true, level: true, characterSlug: true, currentSector: true, updatedAt: true },
+      orderBy: { updatedAt: "desc" },
+      take: SHOWN_MAX,
+    }),
+    prisma.pilotState.count({ where: seenRecently }),
+    prisma.pilotState.count({ where: FINDABLE_PILOT }),
+  ]);
+  const others = guests.filter(({ userId }) => userId !== session.user.id);
+  const othersCount = seenCount - (guests.length - others.length);
 
   return (
-    <>
-      <TopBar session={session} />
-      <main className="min-h-screen bg-black px-3 py-4">
-        <div className="mx-auto max-w-3xl space-y-3">
-          <div className="flex items-center gap-2 rounded-md border border-slate-800 bg-[#0a0d11] px-4 py-2.5">
-            <Link href="/primaris" className="text-[11px] text-slate-500 hover:text-cyan-300">← Primaris</Link>
-            <span className="text-slate-700">/</span>
-            <span className="text-[11px] text-pink-400">Lounge</span>
+    <PrimarisPlace href="/primaris/lounge" session={session} title="Lounge" description={`See who was on the station in the last ${SEEN_WITHIN_MINUTES} minutes.`}>
+      <Panel padding="none">
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 p-4">
+          <div>
+            <h2 className="text-[20px] font-semibold text-ink">{headline(othersCount)}</h2>
+            <p className="text-[14px] text-ink-muted">{count(totalPilots)} pilots live on the station in all.</p>
           </div>
-          <PixelBanner scene="lounge" title="Lounge" subtitle="The social hub. See who's active on the station." />
-
-          <div className="rounded-md border border-slate-800 bg-[#0a0d11] p-4">
-            <p className="text-[12px] text-slate-400">
-              The Lounge is where pilots unwind between shifts. Check who&apos;s recently been active
-              on the station — scope out potential allies or mark future targets.
-            </p>
-            <div className="mt-2 flex gap-6 text-[11px]">
-              <div><span className="text-slate-500">Total Pilots: </span><span className="font-bold text-cyan-300">{totalPilots}</span></div>
-              <div><span className="text-slate-500">Active (30m): </span><span className="font-bold text-emerald-300">{recentPilots.length}</span></div>
-            </div>
-          </div>
-
-          {recentPilots.length === 0 ? (
-            <div className="rounded-md border border-slate-800 bg-[#0a0d11] p-4 text-[12px] text-slate-500">
-              The lounge is empty. You&apos;re the only one here.
-            </div>
-          ) : (
-            <div className="rounded-md border border-slate-800 bg-[#0a0d11]">
-              <table className="w-full text-[12px]">
-                <thead>
-                  <tr className="border-b border-slate-800 text-left text-[10px] uppercase tracking-wider text-slate-500">
-                    <th className="px-3 py-2">Pilot</th>
-                    <th className="px-3 py-2">Level</th>
-                    <th className="px-3 py-2">Sector</th>
-                    <th className="px-3 py-2 text-right">Last Seen</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {recentPilots.map((p) => {
-                    const mins = Math.floor((now - new Date(p.updatedAt).getTime()) / 60000);
-                    return (
-                      <tr key={p.callsign} className="border-b border-slate-800/50 hover:bg-slate-900/30">
-                        <td className="px-3 py-1.5 font-semibold text-cyan-300">{p.callsign}</td>
-                        <td className="px-3 py-1.5 text-slate-400">{p.level}</td>
-                        <td className="px-3 py-1.5 text-slate-400">{p.currentSector}</td>
-                        <td className="px-3 py-1.5 text-right text-slate-500">
-                          {mins < 1 ? "Just now" : `${mins}m ago`}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
+          <Link href="/chat" className={actionButtonClass({ variant: "primary" })}>Say hello in Town Hall</Link>
         </div>
-      </main>
-    </>
+        {others.length > 0 ? (
+          <ul className="divide-y divide-edge border-t border-edge">
+            {others.map((guest) => <GuestRow key={guest.userId} guest={guest} now={now.getTime()} />)}
+          </ul>
+        ) : null}
+      </Panel>
+      {othersCount > others.length ? <p className="text-[14px] text-ink-muted">These are the {others.length} seen last.</p> : null}
+    </PrimarisPlace>
+  );
+}
+
+function headline(others: number): string {
+  if (others === 0) return "You are the only one here";
+  return others === 1 ? "1 other pilot is around" : `${count(others)} other pilots are around`;
+}
+
+function GuestRow({ guest, now }: { guest: Guest; now: number }) {
+  const minutes = Math.floor((now - guest.updatedAt.getTime()) / MINUTE_MS);
+  return (
+    <li>
+      <Link
+        href={`/pilot/${guest.userId}`}
+        className="group grid grid-cols-[56px_minmax(0,1fr)_auto] items-center gap-4 px-4 py-3 transition-colors hover:bg-surface-raised focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
+      >
+        <PilotAvatar slug={guest.characterSlug} size={56} decorative />
+        <span className="min-w-0">
+          <span className="block text-[18px] font-semibold text-ink underline-offset-4 [overflow-wrap:anywhere] group-hover:underline">{guest.callsign}</span>
+          <span className="block text-[14px] text-ink-muted">Level {guest.level}, in {guest.currentSector}</span>
+        </span>
+        <span className="text-right text-[14px] tabular-nums text-ink-muted">{minutes < 1 ? "Just now" : `${minutes} min ago`}</span>
+      </Link>
+    </li>
   );
 }

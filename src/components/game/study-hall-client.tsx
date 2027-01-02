@@ -1,195 +1,150 @@
 "use client";
 
 import { useState } from "react";
+import { AmountField } from "@/components/game/errand/amount-field";
+import { count, plus, postErrand } from "@/components/game/errand/post";
+import { Receipt, type Line, resultId, type ReceiptData } from "@/components/game/errand/receipt";
+import type { MotivationSeed } from "@/components/game/errand/regen";
+import { CLASS_GIVES, bonusText } from "@/components/game/errand/classes";
+import { useArrival } from "@/components/game/errand/use-arrival";
+import { useMotivation } from "@/components/game/errand/use-motivation";
+import { ActionButton } from "@/components/ui/action-button";
+import { Panel } from "@/components/ui/panel";
+import { Paper } from "@/components/ui/paper";
 import type { Course } from "@/lib/courses";
-
-interface StudyState {
-  course: string;
-  points: number;
-}
 
 interface Props {
   courses: Course[];
-  progress: StudyState[];
-  motivation: number;
+  progress: { course: string; points: number }[];
+  motivation: MotivationSeed;
   studyCost: number;
+  serverNow: number;
 }
 
-export function StudyHallClient({ courses, progress, motivation, studyCost }: Props) {
-  const [studyAmounts, setStudyAmounts] = useState<Record<string, number>>({});
-  const [progressMap, setProgressMap] = useState<Record<string, number>>(
-    Object.fromEntries(progress.map((p) => [p.course, p.points]))
-  );
-  const [mot, setMot] = useState(motivation);
-  const [loading, setLoading] = useState<string | null>(null);
-  const [message, setMessage] = useState<string | null>(null);
+interface Studied { pointsGained: number; totalPoints: number; motivationLeft: number }
 
-  const handleStudy = async (courseSlug: string) => {
-    const amount = studyAmounts[courseSlug] || 0;
-    if (amount < 1) return;
-    setLoading(courseSlug);
-    setMessage(null);
-    try {
-      const res = await fetch("/api/game/university", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ course: courseSlug, amount }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setMessage(data.error || "Failed.");
-        return;
-      }
-      setProgressMap((prev) => ({ ...prev, [courseSlug]: data.totalPoints }));
-      setMot(data.motivationLeft);
-      setMessage(data.message);
-    } catch {
-      setMessage("Network error.");
-    } finally {
-      setLoading(null);
-    }
-  };
+/** The most lessons one request may ask for. */
+const LESSONS_MAX = 100;
+const POINT_CHANCE = "7 in 10";
 
-  const handleStudyAll = async () => {
-    setMessage(null);
-    const entries = Object.entries(studyAmounts).filter(([, v]) => v > 0);
-    if (entries.length === 0) return;
-    const results: string[] = [];
-    for (const [slug, amount] of entries) {
-      setLoading(slug);
-      try {
-        const res = await fetch("/api/game/university", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ course: slug, amount }),
-        });
-        const data = await res.json();
-        if (res.ok) {
-          setProgressMap((prev) => ({ ...prev, [slug]: data.totalPoints }));
-          setMot(data.motivationLeft);
-          results.push(`${data.course}: +${data.pointsGained}`);
-        } else {
-          results.push(`${slug}: ${data.error}`);
-          break;
-        }
-      } catch {
-        results.push(`${slug}: Network error`);
+const lessons = (amount: number) => `${amount} ${amount === 1 ? "lesson" : "lessons"}`;
+
+export function StudyHallClient({ courses, progress, motivation: firstMotivation, studyCost, serverNow }: Props) {
+  const motivation = useMotivation(firstMotivation, serverNow);
+  const [points, setPoints] = useState<Readonly<Record<string, number>>>(() => Object.fromEntries(progress.map((p) => [p.course, p.points])));
+  const [amounts, setAmounts] = useState<Readonly<Record<string, number>>>({});
+  const [studyingSlug, setStudyingSlug] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [receipt, setReceipt] = useState<ReceiptData | null>(null);
+  const receiptRef = useArrival(receipt);
+
+  const open = courses.filter(({ active }) => active);
+  const closed = courses.filter(({ active }) => !active);
+  const plan = open.map((course) => ({ course, amount: amounts[course.slug] ?? 0 })).filter(({ amount }) => amount > 0);
+  const total = plan.reduce((sum, { amount }) => sum + amount, 0);
+  const isBusy = studyingSlug !== null;
+  const blocked = total === 0 ? "Choose how many lessons you want first." : motivation.shortage(total * studyCost);
+
+  /** One class after the other. The first refusal ends the day. */
+  async function study() {
+    setError(null);
+    setReceipt(null);
+    const lines: Line[] = [];
+    const taken = new Set<string>();
+    let gained = 0;
+    for (const { course, amount } of plan) {
+      setStudyingSlug(course.slug);
+      const reply = await postErrand<Studied>("/api/game/university", { course: course.slug, amount });
+      if (!reply.ok) {
+        setError(`${course.name}: ${reply.error}`);
         break;
       }
+      const { pointsGained, totalPoints, motivationLeft } = reply.data;
+      gained += pointsGained;
+      lines.push({ label: `${course.name}, ${lessons(amount)}`, value: plus(pointsGained) });
+      taken.add(course.slug);
+      setPoints((current) => ({ ...current, [course.slug]: totalPoints }));
+      motivation.settle(motivationLeft);
     }
-    setLoading(null);
-    setMessage(results.join(" · "));
-  };
+    setStudyingSlug(null);
+    if (lines.length === 0) return;
+    setAmounts((current) => Object.fromEntries(Object.entries(current).filter(([slug]) => !taken.has(slug))));
+    setReceipt({
+      id: resultId(),
+      title: gained === 1 ? "You earned 1 point" : `You earned ${count(gained)} points`,
+      note: gained === 0 ? "Bad luck. Every lesson is a new chance." : undefined,
+      stamp: gained > 0 ? "Passed" : "Try again",
+      isGood: gained > 0,
+      lines,
+    });
+  }
 
   return (
-    <div className="space-y-3">
-      <div className="rounded-md border border-slate-800 bg-[#0a0d11] p-4">
-        <p className="text-[12px] leading-relaxed text-slate-400">
-          Countless generations of scholars have rounded off their education at the Bureau 21 Institute.
-          Those who did not succumb to complete and utter insanity went on to live productive, even enlightened, lives.
-          The skills one can learn in these hallowed halls are vital to a successful stay aboard the station.
-        </p>
-        <p className="mt-3 text-[12px] leading-relaxed text-slate-400">
-          <strong className="text-slate-300">So, what class(es) would you like to attend?</strong>{" "}
-          Fill in the boxes to study more than one session at a time. You have{" "}
-          <span className="font-bold text-amber-300">{mot}</span> motivation ({Math.floor(mot / studyCost)} studies available).
-        </p>
-        <p className="mt-2 text-[11px] text-slate-500">
-          Each class costs {studyCost} motivation. Each study has a 70% chance to earn 1 point (max 1,000 per course).
-        </p>
-      </div>
+    <div className="space-y-4">
+      <div ref={receiptRef} role="status" tabIndex={-1} className="scroll-mt-20 outline-none">{receipt ? <Paper subject="Class results"><Receipt {...receipt} /></Paper> : null}</div>
+      <Panel padding="none">
+        <ul className="divide-y divide-edge">
+          {open.map((course) => (
+            <ClassRow
+              key={course.slug}
+              course={course}
+              points={points[course.slug] ?? 0}
+              amount={amounts[course.slug] ?? 0}
+              isLocked={isBusy}
+              onAmount={(amount) => setAmounts((current) => ({ ...current, [course.slug]: amount }))}
+            />
+          ))}
+        </ul>
+        <div className="flex flex-wrap items-center justify-between gap-4 border-t border-edge-strong p-4">
+          <div>
+            <p className="text-[18px] font-semibold tabular-nums text-ink">{total === 0 ? `You have ${motivation.have} motivation` : `${lessons(total)}, ${count(total * studyCost)} motivation`}</p>
+            <p className="text-[14px] text-ink-muted">{isBusy ? "In class now." : blocked ?? `You have ${motivation.have} motivation.`}</p>
+          </div>
+          <ActionButton variant="primary" className="w-full sm:w-52" onClick={study} disabled={!isBusy && blocked !== null} loading={isBusy} loadingLabel="Studying">Study</ActionButton>
+        </div>
+      </Panel>
+      {error ? <p role="alert" className="text-[14px] font-semibold text-danger">{error}</p> : null}
+      <p className="text-[14px] text-ink-muted">A lesson takes {studyCost} motivation. {POINT_CHANCE} lessons earn a point.</p>
+      <p className="text-[14px] leading-relaxed text-ink-muted">
+        <span className="font-semibold text-ink">Not open yet:</span> {closed.map(({ name }) => name).join(", ")}.
+      </p>
+    </div>
+  );
+}
 
-      {message && (
-        <div className="rounded-md border border-cyan-900/40 bg-cyan-950/20 px-4 py-2 text-[11px] text-cyan-300">
-          {message}
+interface ClassRowProps { course: Course; points: number; amount: number; isLocked: boolean; onAmount: (amount: number) => void }
+
+function ClassRow({ course, points, amount, isLocked, onAmount }: ClassRowProps) {
+  const isDone = points >= course.maxPoints;
+  return (
+    <li className="grid items-center gap-x-6 gap-y-3 p-4 sm:grid-cols-[minmax(0,1fr)_12rem_auto]">
+      <div className="min-w-0">
+        <h2 className="text-[18px] font-semibold text-ink">{course.name}</h2>
+        <p className="text-[14px] text-ink-muted">{CLASS_GIVES[course.slug] ?? course.description}</p>
+      </div>
+      <div>
+        <p className="flex items-baseline justify-between gap-3 text-[14px] tabular-nums text-ink-muted">
+          <span><span className="text-[18px] font-semibold text-ink">{count(points)}</span> of {count(course.maxPoints)}</span>
+          <span>{bonusText(course.slug, points)}</span>
+        </p>
+        <div aria-hidden="true" className="mt-1.5 h-2 overflow-hidden rounded-chip bg-surface-sunken ring-1 ring-edge">
+          <div className="h-full origin-left bg-accent transition-transform duration-300 motion-reduce:transition-none" style={{ transform: `scaleX(${Math.min(1, points / course.maxPoints)})` }} />
+        </div>
+      </div>
+      {isDone ? <p className="text-[14px] font-semibold text-success sm:w-36">Finished</p> : (
+        <div className="flex items-center gap-2 sm:w-36">
+          <AmountField
+            aria-label={`Lessons in ${course.name}`}
+            value={amount}
+            min={0}
+            max={LESSONS_MAX}
+            disabled={isLocked}
+            onChange={onAmount}
+            className="w-20 border-edge-strong bg-surface-sunken text-center text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+          />
+          <span aria-hidden="true" className="text-[14px] text-ink-muted">lessons</span>
         </div>
       )}
-
-      {/* Course table */}
-      <div className="overflow-x-auto rounded-md border border-slate-800 bg-[#0a0d11]">
-        <table className="w-full text-[12px]">
-          <thead>
-            <tr className="border-b border-slate-800 text-left text-[10px] uppercase tracking-wider text-slate-500">
-              <th className="px-3 py-2">Class</th>
-              <th className="px-3 py-2 text-right">Current Points</th>
-              <th className="px-3 py-2 text-right">Study More</th>
-            </tr>
-          </thead>
-          <tbody>
-            {courses.map((course) => {
-              const pts = progressMap[course.slug] ?? 0;
-              const isMax = pts >= course.maxPoints;
-              const isLoading = loading === course.slug;
-              return (
-                <tr key={course.slug} className="border-b border-slate-800/50 hover:bg-slate-900/30">
-                  <td className="px-3 py-1.5">
-                    <span
-                      className={`font-semibold ${
-                        !course.active ? "text-slate-500" : isMax ? "text-emerald-400" : "text-cyan-400"
-                      }`}
-                      title={course.description}
-                    >
-                      {course.name}
-                    </span>
-                    {course.active && (
-                      <span className="mt-0.5 block text-[10px] text-slate-500">{course.description}</span>
-                    )}
-                  </td>
-                  <td className="px-3 py-1.5 text-right font-mono text-slate-300">
-                    {pts} / {course.maxPoints.toLocaleString("en-US")}
-                  </td>
-                  <td className="px-3 py-1.5 text-right">
-                    {!course.active ? (
-                      <span className="text-[10px] uppercase tracking-wider text-slate-400">Coming soon</span>
-                    ) : isMax ? (
-                      <span className="text-[10px] text-emerald-500">MASTERED</span>
-                    ) : (
-                      <input aria-label={`Points to study for ${course.name}`}
-                        type="number"
-                        min={0}
-                        max={100}
-                        value={studyAmounts[course.slug] ?? 0}
-                        onChange={(e) =>
-                          setStudyAmounts((prev) => ({
-                            ...prev,
-                            [course.slug]: Math.max(0, Math.min(100, parseInt(e.target.value) || 0)),
-                          }))
-                        }
-                        disabled={isLoading}
-                        className="w-14 rounded border border-slate-700 bg-slate-900 px-2 py-0.5 text-center text-base sm:text-[11px] text-slate-200 focus:border-cyan-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70 disabled:opacity-50"
-                      />
-                    )}
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-          <tfoot>
-            <tr>
-              <td colSpan={2} />
-              <td className="px-3 py-2 text-right">
-                <button
-                  onClick={handleStudyAll}
-                  disabled={loading !== null}
-                  className="rounded border border-cyan-800 bg-cyan-950/40 px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-cyan-300 transition hover:bg-cyan-900/40 disabled:opacity-50"
-                >
-                  Study
-                </button>
-              </td>
-            </tr>
-          </tfoot>
-        </table>
-      </div>
-
-      <div className="rounded-md border border-slate-800 bg-[#0a0d11] p-4">
-        <p className="text-[11px] font-bold text-slate-300">Quick Tip:</p>
-        <p className="mt-1 text-[11px] text-slate-500">
-          Each class costs {studyCost} motivation per session. Each study session has a random chance of earning a point.
-          The more study points you accumulate in a subject, the more benefits you unlock across the station.
-          Four classes are open now: Asteroid Mining, Void Fishing, Ore Smelting and Xenobiology. Each gives up to a 10% bonus
-          at mastery, growing with every point. The other classes are coming soon.
-        </p>
-      </div>
-    </div>
+    </li>
   );
 }

@@ -1,29 +1,28 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { StatusScreen, statusActionClass, statusSecondaryActionClass } from "@/components/layout/status-screen";
+import { StatusScreen } from "@/components/layout/status-screen";
+import { actionButtonClass } from "@/components/ui/action-button";
 
 export const metadata: Metadata = {
-  title: "Sector not found | Bureau 21",
+  title: "Page not found | Bureau 21",
 };
 
 export default function NotFound() {
   return (
     <StatusScreen
-      code="Error 404"
-      title="Sector not found"
-      tone="warn"
+      title="There is nothing here"
       actions={
         <>
-          <Link href="/lobby" className={statusActionClass}>
-            Back to lobby
+          <Link href="/lobby" className={actionButtonClass({ variant: "primary" })}>
+            Back to the Bridge
           </Link>
-          <Link href="/primaris" className={statusSecondaryActionClass}>
+          <Link href="/primaris" className={actionButtonClass()}>
             Primaris
           </Link>
         </>
       }
     >
-      <p>No deck, pilot, or corridor is charted at this address. The link may be old, or the sector may have been sealed off.</p>
+      <p>The link may be old, or typed wrong.</p>
     </StatusScreen>
   );
 }

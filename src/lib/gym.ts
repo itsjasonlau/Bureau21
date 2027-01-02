@@ -3,6 +3,7 @@ import { hktDayNumber, hktDayStart } from "./hkt";
 
 const MS_PER_HOUR = 60 * 60 * 1000;
 const HOURS_PER_DAY = 24;
+export const MAX_GYM_STREAK_DAYS = 30;
 
 export interface GymEnergyState {
   gymEnergy: number;
@@ -22,6 +23,22 @@ export function resolveGymEnergy(pilot: GymEnergyState, now: Date = new Date()):
     return { energy: max, didReset: true };
   }
   return { energy: Math.min(pilot.gymEnergy, max), didReset: false };
+}
+
+/** Whole HKT days without training since the last session. Yesterday or today counts as none. */
+export function missedGymDays(lastGymAt: Date | null, now: Date): number {
+  return lastGymAt ? Math.max(0, hktDayNumber(now) - hktDayNumber(lastGymAt) - 1) : 0;
+}
+
+/**
+ * The streak a session at `now` counts with: the next HKT day adds one, the
+ * same day keeps it, and each missed day takes one off. It never resets.
+ */
+export function nextGymStreak(streak: number, lastGymAt: Date | null, now: Date): number {
+  if (!lastGymAt) return 0;
+  const missed = missedGymDays(lastGymAt, now);
+  if (missed > 0) return Math.max(0, streak - missed);
+  return hktDayNumber(now) > hktDayNumber(lastGymAt) ? Math.min(streak + 1, MAX_GYM_STREAK_DAYS) : streak;
 }
 
 /**

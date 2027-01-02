@@ -1,10 +1,12 @@
 import { guardedPilotUpdate, settleLevelProgression } from "@/lib/economy";
 import { getOrCreatePilotState } from "@/lib/game-state";
 import { prisma } from "@/lib/prisma";
-import { SIMULATOR_BALANCE } from "@/lib/balance";
+import { replayOf } from "@/lib/fight/replay";
 import { GAME_CONSTANTS, xpForLevel } from "@/lib/constants";
 import { throttleUser } from "@/lib/rate-limit";
 import { requireUser } from "@/lib/require-user";
+import { secureRandom } from "@/lib/secure-random";
+import { fightHologram, simulatorPay, simulatorTrainsToday } from "@/lib/simulator-fight";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
@@ -12,32 +14,20 @@ const schema = z.object({
   type: z.enum(["credits", "xp"]),
 });
 
-/** Reset daily training count if a new day has started */
-function resolveSimReset(trainsToday: number, lastTrainAt: Date | null): { trainsToday: number; didReset: boolean } {
-  if (!lastTrainAt) return { trainsToday: 0, didReset: true };
-  const now = new Date();
-  const hktNow = new Date(now.getTime() + 8 * 60 * 60 * 1000);
-  const hktLast = new Date(lastTrainAt.getTime() + 8 * 60 * 60 * 1000);
-  const nowDay = `${hktNow.getUTCFullYear()}-${hktNow.getUTCMonth()}-${hktNow.getUTCDate()}`;
-  const lastDay = `${hktLast.getUTCFullYear()}-${hktLast.getUTCMonth()}-${hktLast.getUTCDate()}`;
-  if (nowDay !== lastDay) return { trainsToday: 0, didReset: true };
-  return { trainsToday, didReset: false };
-}
-
 export async function GET() {
   const auth = await requireUser();
   if (!auth.ok) return auth.response;
 
   const pilot = await getOrCreatePilotState(auth.userId, auth.name);
-  const { trainsToday } = resolveSimReset(pilot.simTrainsToday, pilot.lastSimTrainAt);
+  const trainsToday = simulatorTrainsToday(pilot, new Date());
   const remaining = Math.max(0, GAME_CONSTANTS.BATTLE_VILLAGE_TRAINS_PER_DAY - trainsToday);
 
   return NextResponse.json({
     trainsToday,
     trainsRemaining: remaining,
     maxTrains: GAME_CONSTANTS.BATTLE_VILLAGE_TRAINS_PER_DAY,
-    creditReward: Math.floor(pilot.level * SIMULATOR_BALANCE.CREDIT_MULTIPLIER),
-    xpReward: Math.floor(pilot.level * SIMULATOR_BALANCE.XP_MULTIPLIER),
+    creditReward: simulatorPay(pilot.level, true).credits,
+    xpReward: simulatorPay(pilot.level, true).xp,
     level: pilot.level,
     xp: pilot.xp,
     credits: pilot.credits,
@@ -54,8 +44,8 @@ export async function POST(request: Request) {
   const parsed = schema.safeParse(body);
   if (!parsed.success) return NextResponse.json({ error: "Invalid request." }, { status: 400 });
 
-  const pilot = await getOrCreatePilotState(auth.userId, auth.name);
-  const { trainsToday } = resolveSimReset(pilot.simTrainsToday, pilot.lastSimTrainAt);
+  const pilot = await getOrCreatePilotState(auth.userId, auth.name, { inventory: true });
+  const trainsToday = simulatorTrainsToday(pilot, new Date());
 
   if (trainsToday >= GAME_CONSTANTS.BATTLE_VILLAGE_TRAINS_PER_DAY) {
     return NextResponse.json({ error: "No training sessions remaining today." }, { status: 429 });
@@ -63,17 +53,12 @@ export async function POST(request: Request) {
 
   const type = parsed.data.type;
   const newTrainCount = trainsToday + 1;
-  let message = "";
-  let creditsGain = 0;
-  let xpGain = 0;
-
-  if (type === "credits") {
-    creditsGain = Math.floor(pilot.level * SIMULATOR_BALANCE.CREDIT_MULTIPLIER);
-    message = `Combat simulation complete. Earned ${creditsGain.toLocaleString()} credits.`;
-  } else {
-    xpGain = Math.floor(pilot.level * SIMULATOR_BALANCE.XP_MULTIPLIER);
-    message = `Training drill finished. Gained ${xpGain} XP.`;
-  }
+  // Practice: the fight is real, the wounds are not. Life Force is never touched.
+  const outcome = fightHologram(pilot, secureRandom);
+  const isWon = outcome.winner === "attacker";
+  const pay = simulatorPay(pilot.level, isWon);
+  const creditsGain = type === "credits" ? pay.credits : 0;
+  const xpGain = type === "xp" ? pay.xp : 0;
 
   // Apply results. The daily counter is claimed with a compare-and-swap on
   // (simTrainsToday, lastSimTrainAt): of N parallel sessions computed from the
@@ -108,7 +93,8 @@ export async function POST(request: Request) {
   const remaining = Math.max(0, GAME_CONSTANTS.BATTLE_VILLAGE_TRAINS_PER_DAY - newTrainCount);
 
   return NextResponse.json({
-    message,
+    isWon,
+    replay: replayOf(outcome),
     type,
     creditsGain,
     xpGain,

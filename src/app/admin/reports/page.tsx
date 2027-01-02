@@ -48,7 +48,7 @@ export default async function AdminReportsPage({ searchParams }: Props) {
           <Link href="/admin" className="inline-flex min-h-[44px] items-center text-[12px] text-ink-muted hover:text-accent">
             ← Admin
           </Link>
-          <h1 className="font-display text-2xl uppercase text-ink sm:text-3xl">Player reports</h1>
+          <h1 className="font-display text-2xl text-ink sm:text-3xl">Player reports</h1>
 
           {queue ? (
             <>

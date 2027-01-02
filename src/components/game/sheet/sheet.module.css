@@ -1,0 +1,52 @@
+/* Form controls printed on cream paper. Paper stays cream in every theme, so these read the paper tokens. */
+.label { display: block; font-size: 16px; font-weight: 600; }
+.faint { color: rgb(var(--t-paper-faint)); }
+.bad { color: rgb(var(--t-stamp-bad)); }
+.field {
+  width: 100%;
+  min-height: 52px;
+  padding: 8px 14px;
+  border: 1px solid rgb(var(--t-paper-faint));
+  border-radius: var(--t-radius-control);
+  background: rgb(255 255 255 / 0.45);
+  color: rgb(var(--t-paper-ink));
+  font-size: 16px;
+}
+.field::placeholder { color: rgb(var(--t-paper-faint)); opacity: 1; }
+.field:focus-visible { outline: 2px solid rgb(var(--t-paper-ink)); outline-offset: 2px; }
+.field option { background: rgb(var(--t-paper)); }
+.amount { font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.quick {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid rgb(var(--t-paper-edge));
+  border-radius: var(--t-radius-control);
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.quick:not(:disabled):hover { border-color: rgb(var(--t-paper-ink)); }
+.quick:focus-visible { outline: 2px solid rgb(var(--t-paper-ink)); outline-offset: 2px; }
+.quick[aria-pressed="true"] { border-color: rgb(var(--t-paper-ink)); background: rgb(var(--t-paper-ink) / 0.08); }
+.choice {
+  display: flex;
+  min-height: 56px;
+  cursor: pointer;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border: 1px solid rgb(var(--t-paper-faint));
+  border-radius: var(--t-radius-control);
+}
+.choice:hover { border-color: rgb(var(--t-paper-ink)); }
+.choice:has(:checked) { border-color: rgb(var(--t-paper-ink)); background: rgb(var(--t-paper-ink) / 0.09); box-shadow: inset 0 0 0 1px rgb(var(--t-paper-ink)); }
+.dot { flex: none; width: 18px; height: 18px; border: 1px solid rgb(var(--t-paper-faint)); border-radius: 9999px; }
+.choice:has(:checked) .dot { border: 6px solid rgb(var(--t-paper-ink)); }
+.choice:has(:focus-visible) { outline: 2px solid rgb(var(--t-paper-ink)); outline-offset: 2px; }
+.choice:has(:disabled) { cursor: not-allowed; border-style: dashed; border-color: rgb(var(--t-paper-edge)); color: rgb(var(--t-paper-faint)); }
+.facts > div { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 10px 0; border-top: 1px solid rgb(var(--t-paper-edge)); font-size: 14px; }
+.facts dd { text-align: right; font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.range { width: 100%; height: 44px; accent-color: rgb(var(--t-paper-ink)); cursor: pointer; }
+.range:focus-visible { outline: 2px solid rgb(var(--t-paper-ink)); outline-offset: -4px; }
+.sheetTitle { font-size: 20px; font-weight: 600; line-height: 1.25; }
+.sheetTitle:focus { outline: none; }

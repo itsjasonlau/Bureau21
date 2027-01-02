@@ -1,3 +1,4 @@
+import { ADMIN_ROLE } from "@/lib/access";
 import { getBlockedUserIds, visibleAuthors } from "@/lib/comms-block";
 import { prisma } from "@/lib/prisma";
 import { claimOnce, durableRateLimit, releaseClaim, tooManyRequests } from "@/lib/rate-limit";
@@ -9,6 +10,9 @@ const VALID_CATEGORIES = [
   "announcements", "bugfix", "game-discussion", "game-help", "suggestions", "trading",
   "non-game", "for-fun", "video-games", "entertainment", "tech", "foodies", "sports", "book-club",
 ] as const;
+
+/** News about the game. Everyone reads it, only admins write it. */
+const ADMIN_BOARD = "announcements";
 
 const POST_WINDOW_MS = 10 * 60_000;
 const POST_MAX_PER_WINDOW = 5;
@@ -42,6 +46,10 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid post data.", details: parsed.error.flatten() }, { status: 400 });
   }
 
+  if (parsed.data.category === ADMIN_BOARD && auth.role !== ADMIN_ROLE) {
+    return NextResponse.json({ error: "Only the game team can post here." }, { status: 403 });
+  }
+
   const limit = await durableRateLimit(`board-post:${auth.userId}`, POST_MAX_PER_WINDOW, POST_WINDOW_MS);
   if (limit.limited) {
     return tooManyRequests("You are posting too quickly. Try again later.", limit.retryAfterMs);
@@ -54,7 +62,7 @@ export async function POST(request: Request) {
       body: parsed.data.body.trim(),
       category: parsed.data.category,
     },
-    include: { author: { select: { id: true, name: true } } },
+    include: { author: { select: { id: true, name: true, pilotState: { select: { characterSlug: true } } } } },
   });
 
   return NextResponse.json({ post });
@@ -75,7 +83,7 @@ export async function GET(request: Request) {
     },
     orderBy: { createdAt: "desc" },
     take: 50,
-    include: { author: { select: { id: true, name: true } } },
+    include: { author: { select: { id: true, name: true, pilotState: { select: { characterSlug: true } } } } },
   });
 
   // Now behind a session check, so it must not sit in a shared cache.

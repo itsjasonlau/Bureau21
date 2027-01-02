@@ -1,29 +1,14 @@
 "use client";
 
-import {
-  BONUS_LABELS,
-  HERO_MAX_ACTIVE,
-  HERO_MAX_LEVEL,
-  HERO_MAX_ROSTER,
-  HERO_TEMPLATES,
-  PACK_FREE_COOLDOWN_HOURS,
-  RARITY_DISPLAY,
-  heroEffectiveBonus,
-  heroXpForLevel,
-  type HeroTemplate,
-} from "@/lib/hero-data";
-import { springs } from "@/lib/motion-tokens";
-import { motion } from "motion/react";
-import { useCallback, useEffect, useState } from "react";
-import { useMotionPreference } from "@/components/auth/use-motion-preference";
-import { ActionButton } from "@/components/ui/action-button";
+import { useState } from "react";
+import { HERO_MAX_ACTIVE, HERO_MAX_ROSTER, type HeroTemplate } from "@/lib/hero-data";
+import type { MechaOffer } from "@/lib/mecha-offer";
+import { cx } from "@/components/ui/cx";
 import { Panel } from "@/components/ui/panel";
-import { SectionHeader } from "@/components/ui/section-header";
-import { MechaPortrait } from "./mecha-portrait";
+import { MechaCard } from "./mecha-card";
+import { TodaysMechas } from "./todays-mechas";
 
-// ─── Types ───────────────────────────────────────────────────────────────────
-
-interface HeroRecord {
+export interface HeroRecord {
   id: string;
   heroSlug: string;
   level: number;
@@ -33,415 +18,113 @@ interface HeroRecord {
   template: HeroTemplate | null;
 }
 
-interface PackResult {
-  hero: HeroRecord;
-  template: HeroTemplate;
-  isNew: boolean;
-  xpGain: number;
-}
-
 interface Props {
   initialHeroes: HeroRecord[];
-  freePackCooldownMs: number;
+  offer: MechaOffer;
+  pickedToday: boolean;
+  msUntilNextOffer: number;
 }
 
-// ─── Countdown helper ────────────────────────────────────────────────────────
-
-/** Counts down to 0, and restarts from any value passed to `restart`. */
-function useCooldownTimer(initialMs: number) {
-  const [remaining, setRemaining] = useState(initialMs);
-  const isRunning = remaining > 0;
-
-  useEffect(() => {
-    if (!isRunning) return;
-    const id = setInterval(() => setRemaining((ms) => Math.max(0, ms - 1000)), 1000);
-    return () => clearInterval(id);
-  }, [isRunning]);
-
-  return { remaining, restart: setRemaining };
+/** Few mechas stand larger, so the row is always full. */
+function bayGrid(count: number): string {
+  const columns = count >= 4 ? "lg:grid-cols-4" : count === 3 ? "lg:grid-cols-3" : "";
+  return cx("mt-4 grid gap-x-5 gap-y-8 sm:grid-cols-2", columns);
 }
 
-function formatMs(ms: number) {
-  const h = Math.floor(ms / 3600000);
-  const m = Math.floor((ms % 3600000) / 60000);
-  const s = Math.floor((ms % 60000) / 1000);
-  if (h > 0) return `${h}h ${m}m`;
-  if (m > 0) return `${m}m ${s}s`;
-  return `${s}s`;
+function EmptyBay({ text }: { text: string }) {
+  return <li className="flex min-h-[96px] items-center justify-center rounded-control border border-dashed border-edge-strong p-4 text-center text-[16px] text-ink-muted sm:h-80">{text}</li>;
 }
 
-function formatBonus(template: HeroTemplate, level: number): string {
-  const bonusVal = heroEffectiveBonus(template, level);
-  const bonusLabel = BONUS_LABELS[template.bonusType];
-  if (template.bonusType === "speed_flat") return `+${bonusVal.toFixed(1)} ${bonusLabel}`;
-  if (template.bonusType === "confidence_flat") return `+${bonusVal.toFixed(0)} ${bonusLabel}`;
-  return `+${bonusVal.toFixed(1)}% ${bonusLabel}`;
-}
+const emptyBays = (count: number) => Array.from({ length: count }, (_, index) => <EmptyBay key={index} text="Empty place" />);
 
-const RARITY_ODDS = { common: "60%", rare: "28%", epic: "10%", legendary: "2%" } as const;
+const post = (url: string, body: Record<string, unknown>) =>
+  fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
 
-// ─── Single hero card ─────────────────────────────────────────────────────────
+export default function HeroesClient({ initialHeroes, offer, pickedToday, msUntilNextOffer }: Props) {
+  const [heroes, setHeroes] = useState(initialHeroes);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [error, setError] = useState<{ id: string; text: string } | null>(null);
+  const [news, setNews] = useState("");
+  const squad = heroes.filter((hero) => hero.active);
+  const reserve = heroes.filter((hero) => !hero.active);
+  const isSquadFull = squad.length >= HERO_MAX_ACTIVE;
 
-function HeroCard({
-  record,
-  onToggle,
-  onRelease,
-  activeCount,
-  toggling,
-}: {
-  record: HeroRecord;
-  onToggle: (id: string, active: boolean) => void;
-  /** Only given for reserve mechas: an active one must be deactivated first. */
-  onRelease?: (record: HeroRecord, name: string) => void;
-  activeCount: number;
-  toggling: string | null;
-}) {
-  const template = record.template ?? HERO_TEMPLATES.find((t) => t.slug === record.heroSlug);
-  if (!template) return null;
+  const addPicked = (picked: HeroRecord) =>
+    setHeroes((prev) => (prev.some((h) => h.id === picked.id) ? prev.map((h) => (h.id === picked.id ? picked : h)) : [...prev, picked]));
 
-  const rd = RARITY_DISPLAY[template.rarity];
-  const xpNeeded = heroXpForLevel(record.level);
-  const xpPct = record.level >= HERO_MAX_LEVEL ? 100 : Math.min(100, Math.round((record.xp / xpNeeded) * 100));
-  const bonusStr = formatBonus(template, record.level);
-
-  const canActivate = !record.active && activeCount < HERO_MAX_ACTIVE;
-  const isToggling = toggling === record.id;
-
-  return (
-    <article
-      className={`ui-panel rarity-${template.rarity} flex flex-col gap-3 p-3 ${record.active ? "rarity-border ui-panel--glow" : ""}`}
-      style={record.active ? ({ "--panel-tone": "var(--rarity)" } as React.CSSProperties) : undefined}
-    >
-      {/* Header */}
-      <div className="flex items-start gap-3">
-        <MechaPortrait slug={template.slug} rarity={template.rarity} alt="" size="md" />
-        <div className="min-w-0 flex-1">
-          <span className="rarity-chip inline-block px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider">
-            {rd.label}
-          </span>
-          <h3 className="mt-1 text-sm font-semibold leading-tight rarity-text">{template.name}</h3>
-          <p className="mt-0.5 text-[11px] text-ink-faint">{template.soul} · {template.hull}</p>
-          <p className="mt-1.5 font-mono text-[12px] text-success">{bonusStr}</p>
-        </div>
-      </div>
-
-      {/* Level + XP */}
-      <div>
-        <div className="mb-1 flex justify-between text-[11px] text-ink-muted">
-          <span>Lvl {record.level}{record.level >= HERO_MAX_LEVEL ? " (MAX)" : ""}</span>
-          <span className="tabular-nums">
-            {record.level >= HERO_MAX_LEVEL ? "MAX" : `${record.xp} / ${xpNeeded} XP`}
-          </span>
-        </div>
-        <div className="h-1.5 overflow-hidden rounded-full bg-surface-sunken">
-          <div className="rarity-bar h-full rounded-full transition-all" style={{ width: `${xpPct}%` }} />
-        </div>
-      </div>
-
-      {/* Toggle button */}
-      <ActionButton
-        onClick={() => onToggle(record.id, !record.active)}
-        disabled={isToggling || (!record.active && !canActivate)}
-        variant={record.active ? "danger" : "secondary"}
-        size="sm"
-        block
-        className="mt-auto"
-      >
-        {isToggling ? "…" : record.active ? "Deactivate" : activeCount >= HERO_MAX_ACTIVE ? "Squad Full" : "Activate"}
-      </ActionButton>
-      {onRelease && (
-        <ActionButton
-          onClick={() => onRelease(record, template.name)}
-          disabled={isToggling}
-          variant="danger"
-          size="sm"
-          block
-          aria-label={`Release ${template.name}`}
-        >
-          Release
-        </ActionButton>
-      )}
-    </article>
-  );
-}
-
-// ─── Pack reveal card ─────────────────────────────────────────────────────────
-
-function PackReveal({ result, onDismiss }: { result: PackResult; onDismiss: () => void }) {
-  const reduceMotion = useMotionPreference();
-  const rd = RARITY_DISPLAY[result.template.rarity];
-  const bonusStr = formatBonus(result.template, 1);
-
-  // Escape closes; Confirm is the only control, so Tab stays on it.
-  function handleKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
-    if (event.key === "Escape") {
-      event.preventDefault();
-      onDismiss();
-    } else if (event.key === "Tab") {
-      event.preventDefault();
+  async function toggle(hero: HeroRecord, name: string) {
+    if (busyId) return;
+    setBusyId(hero.id);
+    setError(null);
+    try {
+      const res = await post("/api/game/heroes", { heroId: hero.id, active: !hero.active });
+      const data = await res.json();
+      if (!res.ok) {
+        setError({ id: hero.id, text: data.error ?? "That did not go through. Try again." });
+        return;
+      }
+      setHeroes((prev) => prev.map((h) => (h.id === hero.id ? { ...data.hero, template: data.template } : h)));
+      setNews(hero.active ? `${name} is resting.` : `${name} is in your squad.`);
+    } catch {
+      setError({ id: hero.id, text: "Connection error. Try again." });
+    } finally {
+      setBusyId(null);
     }
   }
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
-      <motion.div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="pack-reveal-title"
-        onKeyDown={handleKeyDown}
-        initial={reduceMotion ? false : { opacity: 0, scale: 0.92, y: 16 }}
-        animate={{ opacity: 1, scale: 1, y: 0 }}
-        transition={reduceMotion ? { duration: 0 } : springs.gentle}
-        className={`ui-panel ui-panel--raised ui-panel--glow rarity-${result.template.rarity} rarity-border w-full max-w-xs p-6 text-center`}
-        style={{ "--panel-tone": "var(--rarity)" } as React.CSSProperties}
-      >
-        <p className="mb-4 text-[11px] uppercase tracking-widest text-ink-faint">
-          {result.isNew ? "New Mecha Acquired!" : "Duplicate — Bonus XP Awarded"}
-        </p>
-        <MechaPortrait
-          slug={result.template.slug}
-          rarity={result.template.rarity}
-          alt=""
-          size="lg"
-          className="mx-auto mb-4"
-        />
-        <h2 id="pack-reveal-title" className="mb-1 text-xl font-bold rarity-text">{result.template.name}</h2>
-        <p className="mb-2 text-sm text-ink-muted">{result.template.soul} · {result.template.hull}</p>
-        <span className="rarity-chip mb-3 inline-block px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider">{rd.label}</span>
-        <p className="mb-3 text-sm italic text-ink-muted">&ldquo;{result.template.description}&rdquo;</p>
-        <p className="mb-4 font-mono text-sm text-success">
-          {bonusStr} per level
-        </p>
-        {!result.isNew && (
-          <p className="mb-4 text-[12px] text-warning">+{result.xpGain} XP added to existing mecha</p>
-        )}
-        <ActionButton variant="primary" block onClick={onDismiss} autoFocus>
-          Confirm
-        </ActionButton>
-      </motion.div>
-    </div>
+  async function release(hero: HeroRecord, name: string) {
+    if (busyId) return;
+    if (!confirm(`Release ${name} (level ${hero.level})? It leaves for good, along with its level and XP.`)) return;
+    setBusyId(hero.id);
+    setError(null);
+    try {
+      const res = await post("/api/game/heroes/release", { heroId: hero.id });
+      const data = await res.json();
+      if (!res.ok) {
+        setError({ id: hero.id, text: data.error ?? "It was not released. Try again." });
+        return;
+      }
+      setHeroes((prev) => prev.filter((h) => h.id !== hero.id));
+      setNews(`${name} was released.`);
+    } catch {
+      setError({ id: hero.id, text: "Connection error. Reload the page to check your mechas." });
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  const card = (hero: HeroRecord) => (
+    <MechaCard key={hero.id} record={hero} isSquadFull={isSquadFull} isBusy={busyId === hero.id} isHeld={busyId !== null} error={error?.id === hero.id ? error.text : null} onToggle={toggle} onRelease={release} />
   );
-}
-
-// ─── Main component ───────────────────────────────────────────────────────────
-
-export default function HeroesClient({
-  initialHeroes,
-  freePackCooldownMs,
-}: Props) {
-  const [heroes, setHeroes] = useState<HeroRecord[]>(initialHeroes);
-  const [ripLoading, setRipLoading] = useState(false);
-  const [ripResult, setRipResult] = useState<PackResult | null>(null);
-  const [ripError, setRipError] = useState<string | null>(null);
-  const [toggling, setToggling] = useState<string | null>(null);
-  const [toggleError, setToggleError] = useState<string | null>(null);
-  const [releaseError, setReleaseError] = useState<string | null>(null);
-  const { remaining: cooldownMs, restart: restartCooldown } = useCooldownTimer(freePackCooldownMs);
-
-  const activeHeroes = heroes.filter((h) => h.active);
-  const inactiveHeroes = heroes.filter((h) => !h.active);
-
-  const ripPack = useCallback(async () => {
-    setRipLoading(true);
-    setRipError(null);
-    try {
-      const res = await fetch("/api/game/heroes/pack", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ type: "free" }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setRipError(data.error ?? "Pack rip failed");
-        return;
-      }
-      restartCooldown(PACK_FREE_COOLDOWN_HOURS * 60 * 60 * 1000);
-
-      const heroWithTpl: HeroRecord = { ...data.hero, template: data.template };
-      setHeroes((prev) => {
-        const idx = prev.findIndex((h) => h.id === data.hero.id);
-        if (idx >= 0) {
-          const next = [...prev];
-          next[idx] = heroWithTpl;
-          return next;
-        }
-        return [...prev, heroWithTpl];
-      });
-      setRipResult(data as PackResult);
-    } catch {
-      setRipError("Connection error. Try again.");
-    } finally {
-      setRipLoading(false);
-    }
-  }, [restartCooldown]);
-
-  const toggleActive = useCallback(async (heroId: string, active: boolean) => {
-    setToggling(heroId);
-    setToggleError(null);
-    try {
-      const res = await fetch("/api/game/heroes", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ heroId, active }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setToggleError(data.error ?? "Could not update hero");
-        return;
-      }
-      const updated: HeroRecord = { ...data.hero, template: data.template };
-      setHeroes((prev) => prev.map((h) => (h.id === heroId ? updated : h)));
-    } catch {
-      setToggleError("Connection error.");
-    } finally {
-      setToggling(null);
-    }
-  }, []);
-
-  const releaseHero = useCallback(async (record: HeroRecord, name: string) => {
-    if (!confirm(`Release ${name} (level ${record.level})? It leaves your roster for good, along with its level and XP.`)) return;
-    setToggling(record.id);
-    setReleaseError(null);
-    try {
-      const res = await fetch("/api/game/heroes/release", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ heroId: record.id }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setReleaseError(data.error ?? "Could not release this mecha.");
-        return;
-      }
-      setHeroes((prev) => prev.filter((h) => h.id !== record.id));
-    } catch {
-      setReleaseError("Connection error. Reload the page to check your roster.");
-    } finally {
-      setToggling(null);
-    }
-  }, []);
-
-  const freeOnCooldown = cooldownMs > 0;
 
   return (
-    <div className="space-y-6">
-      {/* ── Pack Depot ─────────────────────────────────────────────── */}
-      <section aria-labelledby="pack-depot-title" className="space-y-3">
-        <SectionHeader id="pack-depot-title" level={2} eyebrow="Recruitment" title="Pack Depot" />
-        {/* Free Pack */}
-        <Panel variant="accent" glow className="flex flex-col gap-3">
-          <div>
-            <h3 className="text-sm font-semibold text-ink">Daily Free Pack</h3>
-            <p className="mt-0.5 text-[12px] text-ink-faint">1 free pack every {PACK_FREE_COOLDOWN_HOURS}h</p>
-          </div>
-          {freeOnCooldown ? (
-            <p className="font-mono text-[12px] text-warning">Ready in {formatMs(cooldownMs)}</p>
-          ) : (
-            <p className="text-[12px] text-success">Ready!</p>
-          )}
-          <ActionButton
-            variant="primary"
-            onClick={ripPack}
-            disabled={freeOnCooldown || ripLoading || heroes.length >= 15}
-            loading={ripLoading}
-            loadingLabel="Opening…"
-          >
-            Rip Free Pack
-          </ActionButton>
-        </Panel>
+    <div className="space-y-5">
+      <TodaysMechas key={offer.day} offer={offer} pickedToday={pickedToday} msUntilNextOffer={msUntilNextOffer} ownedSlugs={heroes.map((hero) => hero.heroSlug)} onPicked={addPicked} />
+      <p role="status" className="sr-only">{news}</p>
 
-        {/* Odds table */}
-        <Panel variant="inset" padding="sm">
-          <dl className="grid grid-cols-4 gap-2 text-center text-[12px]">
-            {(["common", "rare", "epic", "legendary"] as const).map((r) => (
-              <div key={r} className={`rarity-${r}`}>
-                <dt className="font-semibold rarity-text">{RARITY_DISPLAY[r].label}</dt>
-                <dd className="tabular-nums text-ink-muted">{RARITY_ODDS[r]}</dd>
-              </div>
-            ))}
-          </dl>
-        </Panel>
-
-        {ripError && (
-          <p role="alert" className="text-[12px] text-danger">{ripError}</p>
-        )}
-      </section>
-
-      {/* ── Active Battle Corps ─────────────────────────────────────── */}
-      <section aria-labelledby="active-corps-title" className="space-y-3">
-        <SectionHeader
-          id="active-corps-title"
-          level={2}
-          eyebrow="Deployed"
-          title={`Active Battle Corps (${activeHeroes.length}/${HERO_MAX_ACTIVE})`}
-        />
-        <div className="grid gap-3 sm:grid-cols-3">
-          {Array.from({ length: HERO_MAX_ACTIVE }).map((_, i) => {
-            const hero = activeHeroes[i];
-            if (hero) {
-              return (
-                <HeroCard
-                  key={hero.id}
-                  record={hero}
-                  onToggle={toggleActive}
-                  activeCount={activeHeroes.length}
-                  toggling={toggling}
-                />
-              );
-            }
-            return (
-              <div
-                key={i}
-                className="flex min-h-[120px] flex-col items-center justify-center gap-1 rounded-panel border border-dashed border-edge-strong bg-surface-sunken/40 p-4 text-center"
-              >
-                <span aria-hidden="true" className="text-2xl text-ink-faint">+</span>
-                <span className="text-[11px] uppercase tracking-wider text-ink-faint">Empty bay</span>
-              </div>
-            );
-          })}
+      <Panel aria-labelledby="squad-title">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-6">
+          <h2 id="squad-title" className="text-[18px] font-semibold text-ink">Your squad</h2>
+          <p className="text-[16px] tabular-nums text-ink-muted">{squad.length} of {HERO_MAX_ACTIVE}</p>
         </div>
-        {toggleError && (
-          <p role="alert" className="text-[12px] text-danger">{toggleError}</p>
-        )}
-      </section>
+        {squad.length === 0
+          ? <p className="mt-2 text-[16px] text-ink-muted">{heroes.length === 0 ? "You have no mechas yet. Pick your first one above." : "Nobody is helping you yet. Add a mecha from your hangar below."}</p>
+          : <ul className={bayGrid(HERO_MAX_ACTIVE)}>{squad.map(card)}{emptyBays(HERO_MAX_ACTIVE - squad.length)}</ul>}
+      </Panel>
 
-      {/* ── Full Roster ─────────────────────────────────────────────── */}
-      {inactiveHeroes.length > 0 && (
-        <section aria-labelledby="reserve-title" className="space-y-3">
-          <SectionHeader id="reserve-title" level={2} eyebrow="Hangar" title={`Reserve Roster (${inactiveHeroes.length})`} />
-          {heroes.length >= HERO_MAX_ROSTER && (
-            <p className="text-[12px] text-warning">
-              Your roster is full ({heroes.length}/{HERO_MAX_ROSTER}). Release a reserve mecha to make room for a new one.
-            </p>
-          )}
-          {releaseError && (
-            <p role="alert" className="text-[12px] text-danger">{releaseError}</p>
-          )}
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {inactiveHeroes.map((hero) => (
-              <HeroCard
-                key={hero.id}
-                record={hero}
-                onToggle={toggleActive}
-                onRelease={releaseHero}
-                activeCount={activeHeroes.length}
-                toggling={toggling}
-              />
-            ))}
+      {reserve.length > 0 ? (
+        <Panel aria-labelledby="hangar-title">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-6">
+            <h2 id="hangar-title" className="text-[18px] font-semibold text-ink">Hangar</h2>
+            <p className="text-[16px] tabular-nums text-ink-muted">{heroes.length} of {HERO_MAX_ROSTER} mechas owned</p>
           </div>
-        </section>
-      )}
-
-      {heroes.length === 0 && (
-        <p className="py-8 text-center text-sm text-ink-muted">
-          No mechas yet. Rip your first pack to recruit support!
-        </p>
-      )}
-
-      {/* Pack reveal modal */}
-      {ripResult && (
-        <PackReveal result={ripResult} onDismiss={() => setRipResult(null)} />
-      )}
+          {isSquadFull ? <p className="mt-1 text-[14px] text-ink-muted">Your squad is full. Rest one to add another.</p> : null}
+          <ul className={bayGrid(Math.max(reserve.length, 2))}>
+            {reserve.map(card)}
+            {reserve.length === 1 ? <EmptyBay text="You can pick one more each day" /> : null}
+          </ul>
+        </Panel>
+      ) : null}
     </div>
   );
 }

@@ -6,7 +6,7 @@ type HeaderTone = "default" | "accent" | "danger" | "warning";
 
 interface SectionHeaderProps {
   title: ReactNode;
-  /** Small uppercase label above the title. */
+  /** Small label above the title. */
   eyebrow?: ReactNode;
   description?: ReactNode;
   /** Right-aligned slot, e.g. a link or a count. */
@@ -18,9 +18,9 @@ interface SectionHeaderProps {
 }
 
 const TITLE_CLASS: Record<HeadingLevel, string> = {
-  1: "font-display text-2xl uppercase tracking-[0.06em] sm:text-3xl",
-  2: "font-display text-[13px] uppercase tracking-[0.18em]",
-  3: "text-[12px] font-semibold uppercase tracking-[0.16em]",
+  1: "font-display text-2xl sm:text-3xl",
+  2: "text-[18px] font-semibold",
+  3: "text-[16px] font-semibold",
 };
 
 const TONE_CLASS: Record<HeaderTone, string> = {
@@ -46,14 +46,14 @@ export function SectionHeader({
     <div className={cx("flex items-start justify-between gap-3", className)}>
       <div className="min-w-0">
         {eyebrow ? (
-          <p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.22em] text-ink-faint">{eyebrow}</p>
+          <p className="mb-1 text-[14px] text-ink-faint">{eyebrow}</p>
         ) : null}
         <Heading id={id} className={cx(TITLE_CLASS[level], TONE_CLASS[tone])}>
           {title}
         </Heading>
-        {description ? <p className="mt-1.5 text-[13px] leading-relaxed text-ink-muted">{description}</p> : null}
+        {description ? <p className="mt-1 text-[14px] leading-relaxed text-ink-muted">{description}</p> : null}
       </div>
-      {action ? <div className="shrink-0 text-[12px]">{action}</div> : null}
+      {action ? <div className="shrink-0 text-[14px]">{action}</div> : null}
     </div>
   );
 }

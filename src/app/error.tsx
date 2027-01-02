@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useEffect } from "react";
-import { StatusScreen, statusActionClass, statusSecondaryActionClass } from "@/components/layout/status-screen";
+import { StatusScreen } from "@/components/layout/status-screen";
+import { actionButtonClass } from "@/components/ui/action-button";
 
 interface ErrorPageProps {
   error: Error & { digest?: string };
@@ -22,26 +23,23 @@ export default function ErrorPage({ error, retry, reset }: ErrorPageProps) {
 
   return (
     <StatusScreen
-      code="System Fault"
       title="Something broke on our end"
-      tone="alert"
       actions={
         <>
           {recover ? (
-            <button type="button" onClick={() => recover()} className={statusActionClass}>
+            <button type="button" onClick={() => recover()} className={actionButtonClass({ variant: "primary" })}>
               Try again
             </button>
           ) : null}
-          <Link href="/lobby" className={statusSecondaryActionClass}>
-            Back to lobby
+          <Link href="/lobby" className={actionButtonClass()}>
+            Back to the Bridge
           </Link>
         </>
       }
     >
-      <p>The station hit an unexpected fault while loading this deck. Your pilot and credits are safe.</p>
-      <p>Try again in a moment. If it keeps happening, head back to the lobby.</p>
+      <p>This page did not load. Your pilot and credits are safe.</p>
       {error.digest ? (
-        <p className="t-text-faint font-mono text-[11px] text-slate-400">Fault reference: {error.digest}</p>
+        <p className="text-[14px]">If you report this, give the number {error.digest}</p>
       ) : null}
     </StatusScreen>
   );

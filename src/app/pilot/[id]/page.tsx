@@ -1,19 +1,28 @@
 import { authOptions } from "@/auth";
+import { PageFrame } from "@/components/layout/page-frame";
 import { TopBar } from "@/components/layout/top-bar";
-import { StarterCharacterPortrait } from "@/components/game/starter-character-portrait";
+import { formatStat } from "@/components/format";
+import { PilotHero } from "@/components/game/pilot/pilot-hero";
+import { LoadoutList } from "@/components/game/gear/loadout-list";
 import { ProfileSafety } from "@/components/game/profile-safety";
 import { EngageButton } from "@/components/game/engage-button";
-import { calculateATK, calculateDEF, xpForLevel, GAME_CONSTANTS, getConfidenceCap, getCombatBonuses } from "@/lib/constants";
-import { getStarterCharacter } from "@/lib/starter-characters";
+import { actionButtonClass } from "@/components/ui/action-button";
+import { Panel } from "@/components/ui/panel";
+import { SectionHeader } from "@/components/ui/section-header";
+import { StatList } from "@/components/ui/stat-list";
+import { wornBy } from "@/lib/wardrobe/outfit";
+import type { WornItem } from "@/lib/wardrobe/types";
+import { calculateATK, calculateDEF, xpForLevel, getConfidenceCap, getCombatBonuses } from "@/lib/constants";
 import { getOrCreatePilotState } from "@/lib/game-state";
 import { simulateWinChance } from "@/lib/battle-engine";
 import { isCommsBlocked } from "@/lib/comms-block";
+import { ADMIN_ROLE } from "@/lib/access";
+import { FINDABLE_PILOT } from "@/lib/pilot-visibility";
 import { prisma } from "@/lib/prisma";
 import { displayMaxLifeForce } from "@/lib/vitals";
 import { getServerSession } from "next-auth";
 import Link from "next/link";
 import { redirect, notFound } from "next/navigation";
-import { PixelBanner } from "@/components/layout/pixel-banner";
 
 export default async function PilotProfilePage({ params }: { params: Promise<{ id: string }> }) {
   const session = await getServerSession(authOptions);
@@ -21,20 +30,14 @@ export default async function PilotProfilePage({ params }: { params: Promise<{ i
 
   const { id } = await params;
 
+  const isOwnProfile = id === session.user.id;
+  const canSeeHidden = isOwnProfile || session.user.role === ADMIN_ROLE;
   const pilot = await prisma.pilotState.findFirst({
-    where: { userId: id },
+    where: { userId: id, ...(canSeeHidden ? {} : FINDABLE_PILOT) },
     include: { inventory: true, user: { select: { role: true, createdAt: true } } },
   });
 
   if (!pilot) notFound();
-
-  const character = getStarterCharacter(pilot.characterSlug);
-
-  const equipped = pilot.inventory.filter((i) => i.equipped);
-  const weaponItem = equipped.find((i) => i.type === "weapon");
-  const shieldItem = equipped.find((i) => i.type === "shield");
-  const engineItem = equipped.find((i) => i.type === "engine");
-  const armorItem = equipped.find((i) => i.type === "armor");
 
   const { weaponBonus, armorBonus } = getCombatBonuses(pilot.inventory);
   const atk = calculateATK(pilot.strength, pilot.atkSplit, weaponBonus);
@@ -59,16 +62,17 @@ export default async function PilotProfilePage({ params }: { params: Promise<{ i
     (now - new Date(pilot.lastActionAt).getTime()) / 1000 < 300;
 
   // ── Snoop Analysis: simulate win chance ──
-  const isOwnProfile = pilot.userId === session.user.id;
   const isBlocked = !isOwnProfile && (await isCommsBlocked(session.user.id, pilot.userId));
+  let viewerPilot: { callsign: string; slug: string; worn: WornItem[] } | null = null;
   let snoopAnalysis: { winPct: number; avgRounds: number; avgLfRemaining: number } | null = null;
 
   if (!isOwnProfile) {
     const viewer = await getOrCreatePilotState(session.user.id, session.user.name);
     const viewerInventory = await prisma.inventoryItem.findMany({
       where: { pilotId: viewer.id },
-      select: { type: true, bonusType: true, bonusAmt: true, equipped: true },
+      select: { name: true, type: true, bonusType: true, bonusAmt: true, equipped: true },
     });
+    viewerPilot = { callsign: viewer.callsign, slug: viewer.characterSlug, worn: wornBy(viewerInventory) };
 
     snoopAnalysis = simulateWinChance(
       {
@@ -98,179 +102,80 @@ export default async function PilotProfilePage({ params }: { params: Promise<{ i
     );
   }
 
-  const TIER_COLORS: Record<number, string> = {
-    1: "text-slate-300",
-    2: "text-cyan-300",
-    3: "text-amber-300",
-  };
-  const TYPE_ICONS: Record<string, string> = {
-    weapon: "⚔",
-    shield: "🛡",
-    engine: "⚡",
-  };
+  const fights = battleLogs.length;
+  const winRate = fights > 0 ? `${Math.round((totalWins / fights) * 100)}%` : "No fights yet";
 
   return (
     <>
       <TopBar session={session} />
-      <main className="min-h-screen bg-black px-3 py-4">
-        <div className="mx-auto max-w-3xl space-y-3">
-          {/* Breadcrumb */}
-          <PixelBanner scene="house" title="Pilot Profile" subtitle={pilot.callsign} />
-
-          {/* Profile card */}
-          <div className="grid gap-3 md:grid-cols-[220px_minmax(0,1fr)]">
-            {/* LEFT — Portrait */}
-            <section className="rounded-md border border-slate-800 bg-[#0a0d11] p-4">
-              <div className="flex justify-center">
-                <StarterCharacterPortrait slug={pilot.characterSlug} size="lg" />
-              </div>
-              <div className="mt-3 text-center">
-                <div className="flex items-center justify-center gap-2">
-                  <p className="text-lg font-semibold text-cyan-200">{pilot.callsign}</p>
-                  {isOnline && (
-                    <span className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_4px_rgba(52,211,153,0.6)]" />
-                  )}
-                </div>
-                <p className="text-[10px] uppercase tracking-[0.18em] text-slate-500">
-                  {character.title}
-                </p>
-                <p className="mt-2 text-[11px] leading-relaxed text-slate-400">
-                  {character.summary}
-                </p>
-              </div>
-              <div className="mt-3 grid grid-cols-2 gap-1 border-t border-slate-800 pt-3 text-[11px]">
-                <span className="text-slate-500">Level</span>
-                <span className="text-right text-slate-300">{pilot.level}</span>
-                <span className="text-slate-500">Role</span>
-                <span className="text-right capitalize text-slate-300">{pilot.user.role}</span>
-                <span className="text-slate-500">Sector</span>
-                <span className="text-right text-slate-300">{pilot.currentSector}</span>
-                <span className="text-slate-500">Account Age</span>
-                <span className="text-right text-slate-300">{accountAgeDays}d</span>
-                <span className="text-slate-500">Kills</span>
-                <span className="text-right text-slate-300">{pilot.kills}</span>
-                <span className="text-slate-500">Bounty</span>
-                <span className="text-right text-amber-300">{pilot.bounty} Cr</span>
-              </div>
-            </section>
-
-            {/* RIGHT — Stats */}
-            <div className="space-y-3">
-              {/* Combat overview */}
-              <section className="rounded-md border border-slate-800 bg-[#0a0d11] p-4">
-                <p className="mb-3 text-[10px] font-bold uppercase tracking-[0.15em] text-slate-400 underline decoration-slate-700 underline-offset-4">
-                  Combat Profile
-                </p>
-                <div className="grid grid-cols-[1fr_auto_1fr_auto] gap-x-6 gap-y-1 text-[11px]">
-                  <span className="font-semibold text-slate-400">ATK:</span>
-                  <span className="text-cyan-200">{atk}</span>
-                  <span className="font-semibold text-slate-400">DEF:</span>
-                  <span className="text-cyan-200">{def}</span>
-
-                  <span className="font-semibold text-slate-400">Strength:</span>
-                  <span className="text-slate-200">{pilot.strength.toFixed(2)}</span>
-                  <span className="font-semibold text-slate-400">Speed:</span>
-                  <span className="text-slate-200">{pilot.speed.toFixed(2)}</span>
-
-                  <span className="font-semibold text-slate-400">Confidence:</span>
-                  <span className="text-slate-200">{pilot.confidence}/{getConfidenceCap(pilot.characterSlug)}</span>
-                  <span className="font-semibold text-slate-400">Gym Streak:</span>
-                  <span className="text-slate-200">{pilot.gymStreak}d</span>
-                </div>
-              </section>
-
-              {/* Battle record */}
-              <section className="rounded-md border border-slate-800 bg-[#0a0d11] p-4">
-                <p className="mb-3 text-[10px] font-bold uppercase tracking-[0.15em] text-slate-400 underline decoration-slate-700 underline-offset-4">
-                  Battle Record
-                </p>
-                <div className="grid grid-cols-[1fr_auto_1fr_auto] gap-x-6 gap-y-1 text-[11px]">
-                  <span className="font-semibold text-slate-400">Wins:</span>
-                  <span className="text-emerald-300">{totalWins}</span>
-                  <span className="font-semibold text-slate-400">Losses:</span>
-                  <span className="text-red-400">{totalLosses}</span>
-
-                  <span className="font-semibold text-slate-400">Stalemates:</span>
-                  <span className="text-slate-200">{totalStalemates}</span>
-                  <span className="font-semibold text-slate-400">Total:</span>
-                  <span className="text-slate-200">{battleLogs.length}</span>
-
-                  <span className="font-semibold text-slate-400">Win Rate:</span>
-                  <span className="text-slate-200">
-                    {battleLogs.length > 0 ? Math.round((totalWins / battleLogs.length) * 100) : 0}%
-                  </span>
-                  <span className="font-semibold text-slate-400">K/D:</span>
-                  <span className="text-slate-200">
-                    {totalLosses > 0 ? (totalWins / totalLosses).toFixed(2) : totalWins.toFixed(2)}
-                  </span>
-                </div>
-              </section>
-
-              {/* Equipped gear */}
-              <section className="rounded-md border border-slate-800 bg-[#0a0d11] p-3">
-                <p className="mb-2 text-[10px] uppercase tracking-[0.15em] text-slate-500">
-                  Equipped Loadout
-                </p>
-                {[
-                  { label: "Weapon", item: weaponItem },
-                  { label: "Shield", item: shieldItem },
-                  { label: "Engine", item: engineItem },
-                ].map(({ label, item }) => (
-                  <div
-                    key={label}
-                    className="mb-1 flex items-center justify-between rounded border border-slate-800 bg-slate-900/40 px-2 py-1.5"
-                  >
-                    <span className="text-[10px] uppercase tracking-wide text-slate-400">
-                      {label}
-                    </span>
-                    {item ? (
-                      <span className={`text-[11px] font-medium ${TIER_COLORS[item.tier]}`}>
-                        {TYPE_ICONS[item.type]} {item.name}
-                      </span>
-                    ) : (
-                      <span className="text-[11px] text-slate-400">Empty</span>
-                    )}
-                  </div>
-                ))}
-              </section>
-
-              {/* Status */}
-              <section className="rounded-md border border-slate-800 bg-[#0a0d11] p-4">
-                <p className="mb-3 text-[10px] uppercase tracking-[0.15em] text-slate-500">
-                  Status
-                </p>
-                <div className="grid grid-cols-[1fr_auto_1fr_auto] gap-x-6 gap-y-1 text-[11px]">
-                  <span className="font-semibold text-slate-400">Life Force:</span>
-                  <span className="text-emerald-300">{pilot.lifeForce}/{maxLF}</span>
-                  <span className="font-semibold text-slate-400">XP:</span>
-                  <span className="text-cyan-200">{pilot.xp}/{maxXp}</span>
-
-                  <span className="font-semibold text-slate-400">Gender:</span>
-                  <span className="capitalize text-slate-200">{pilot.gender}</span>
-                  <span className="font-semibold text-slate-400">Status:</span>
-                  <span className={isOnline ? "text-emerald-300" : "text-slate-400"}>
-                    {isOnline ? "Online" : "Offline"}
-                  </span>
-                </div>
-              </section>
-
-              {/* ── Snoop Analysis ── */}
-              {snoopAnalysis && (
-                <EngageButton
-                  targetCallsign={pilot.callsign}
-                  winPct={snoopAnalysis.winPct}
-                  avgRounds={snoopAnalysis.avgRounds}
-                  avgLfRemaining={snoopAnalysis.avgLfRemaining}
-                />
-              )}
-
-              {!isOwnProfile && (
-                <ProfileSafety userId={pilot.userId} callsign={pilot.callsign} initialBlocked={isBlocked} />
-              )}
-            </div>
+      <PageFrame title="Pilot profile" description={isOwnProfile ? "Your pilot, gear and record. Other pilots cannot see your exact stats." : "Who this pilot is, and how a fight would go."}>
+        <PilotHero
+          slug={pilot.characterSlug}
+          callsign={pilot.callsign}
+          worn={wornBy(pilot.inventory)}
+          online={isOnline}
+          facts={[
+            { label: "Level", value: pilot.level },
+            ...(isOwnProfile ? [{ label: "Attack", value: atk }, { label: "Defence", value: def }] : []),
+            { label: "Kills", value: pilot.kills },
+            { label: "Bounty", value: `${pilot.bounty.toLocaleString("en-US")} credits` },
+            { label: "On the station for", value: `${accountAgeDays} ${accountAgeDays === 1 ? "day" : "days"}` },
+          ]}
+        >
+          <div className="mt-5 border-t border-edge pt-4">
+            <h2 className="mb-3 text-[14px] font-semibold text-ink">Wearing</h2>
+            <LoadoutList items={pilot.inventory} />
+            {isOwnProfile ? <Link href="/inventory" className={actionButtonClass({ size: "sm", className: "mt-4" })}>Change gear</Link> : null}
           </div>
+        </PilotHero>
+
+        {snoopAnalysis && viewerPilot && (
+          <EngageButton
+            targetUserId={pilot.userId}
+            target={{ callsign: pilot.callsign, slug: pilot.characterSlug, worn: wornBy(pilot.inventory) }}
+            you={viewerPilot}
+            winPct={snoopAnalysis.winPct}
+            avgRounds={snoopAnalysis.avgRounds}
+            avgLfRemaining={snoopAnalysis.avgLfRemaining}
+          />
+        )}
+
+        <div className="grid items-start gap-5 md:grid-cols-2">
+          <Panel>
+            <SectionHeader title={`${pilot.callsign}'s condition`} className="mb-2" />
+            {isOwnProfile ? <StatList
+              rows={[
+                { label: "Life Force", value: `${pilot.lifeForce} of ${maxLF}`, tone: pilot.lifeForce * 2 < maxLF ? "danger" : "success" },
+                { label: "XP", value: `${pilot.xp} of ${maxXp}` },
+                { label: "Strength", value: pilot.strength.toFixed(2) },
+                { label: "Speed", value: pilot.speed.toFixed(2) },
+                { label: "Confidence", value: `${formatStat(pilot.confidence)} of ${getConfidenceCap(pilot.characterSlug)}` },
+                { label: "Gym streak", value: `${pilot.gymStreak} ${pilot.gymStreak === 1 ? "day" : "days"}` },
+              ]}
+            /> : (
+              <>
+                <p className="text-[15px] leading-relaxed text-ink-muted">Exact stats are private. The Info Broker sells a file with all of them.</p>
+                <Link href="/primaris/info-broker" className={actionButtonClass({ className: "mt-4" })}>Go to the Info Broker</Link>
+              </>
+            )}
+          </Panel>
+          <Panel>
+            <SectionHeader title="Fight record" className="mb-2" />
+            <StatList
+              rows={[
+                { label: "Fights", value: fights },
+                { label: "Won", value: totalWins, tone: "success" },
+                { label: "Lost", value: totalLosses, tone: "danger" },
+                { label: "Drawn", value: totalStalemates },
+                { label: "Win rate", value: winRate },
+                { label: "Sector", value: <span className="capitalize">{pilot.currentSector}</span> },
+              ]}
+            />
+          </Panel>
         </div>
-      </main>
+
+        {!isOwnProfile && <ProfileSafety userId={pilot.userId} callsign={pilot.callsign} initialBlocked={isBlocked} />}
+      </PageFrame>
     </>
   );
 }

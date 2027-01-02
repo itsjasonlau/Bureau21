@@ -1,6 +1,6 @@
 import type { ContractAction } from "@/lib/daily-contracts";
 import { getDailyContracts, recordContractProgress } from "@/lib/daily-contracts-store";
-import { economyTx, guardedPilotUpdate, settleLevelProgression } from "@/lib/economy";
+import { economyTx, guardedPilotUpdate, payReward, settleLevelProgression } from "@/lib/economy";
 import {
   applyEquipmentBonuses,
   checkCooldown,
@@ -11,8 +11,10 @@ import {
   describeLootDrop,
   tryDropItem,
 } from "@/lib/game-state";
-import { PATROL_HULL_BALANCE, SCAN_BALANCE } from "@/lib/balance";
+import { PATROL_HULL_BALANCE } from "@/lib/balance";
+import { BASE_ACTIONS, fuelNeeded, REPAIR } from "@/lib/console-actions";
 import { GAME_CONSTANTS } from "@/lib/constants";
+import { creditsHeadroom, INT32_MAX } from "@/lib/int32";
 import { syncVitals } from "@/lib/pilot-sync";
 import { prisma } from "@/lib/prisma";
 import { secureRandom } from "@/lib/secure-random";
@@ -39,20 +41,7 @@ const CONTRACT_ACTIONS: Partial<Record<Action, ContractAction>> = {
 };
 
 const RECHARGING_ERROR = "Recharging... try again in a moment.";
-const REPAIR_COST = 20;
-const REPAIR_HULL = 22;
 const SECTORS = ["Fringe Expanse", "Void Corridor", "Meridian Rift", "Bastion Hub"];
-
-const BASE_ACTIONS: Record<
-  Exclude<Action, "repair" | "use_herb">,
-  { credits: number; xp: number; hullDamage: number; fuelCost: number }
-> = {
-  // Scan fuel is rolled per scan (scanFuelCost): 1 fuel 40% of the time.
-  scan: { credits: 8, xp: 12, hullDamage: 0, fuelCost: 0 },
-  mine: { credits: 24, xp: 18, hullDamage: 0, fuelCost: 1 },
-  patrol: { credits: 16, xp: 30, hullDamage: 6, fuelCost: 2 },
-  jump: { credits: 35, xp: 42, hullDamage: 0, fuelCost: 3 },
-};
 
 function loadFinalState(userId: string) {
   return prisma.pilotState.findUnique({
@@ -76,13 +65,7 @@ async function progressMission(userId: string, mission: Mission): Promise<boolea
     });
     if (progressed.count !== 1 || !isCompleted) return false;
 
-    await tx.pilotState.update({
-      where: { userId },
-      data: {
-        xp: { increment: mission.rewardXp },
-        credits: { increment: mission.rewardCredits },
-      },
-    });
+    await payReward(tx, userId, { credits: mission.rewardCredits, xp: mission.rewardXp });
     return true;
   });
 }
@@ -159,20 +142,22 @@ export async function POST(request: Request) {
   let message = "";
 
   if (action === "repair") {
-    if (current.credits < REPAIR_COST) {
+    if (current.hull >= HULL_CAP) {
+      return NextResponse.json({ error: "Your hull is already full." }, { status: 400 });
+    }
+    if (current.credits < REPAIR.COST) {
       return NextResponse.json({ error: "Not enough credits." }, { status: 400 });
     }
-    creditsDelta = -REPAIR_COST;
-    hullDelta = Math.max(0, Math.min(HULL_CAP, current.hull + REPAIR_HULL) - current.hull);
-    xpGain = 6;
+    creditsDelta = -REPAIR.COST;
+    hullDelta = Math.max(0, Math.min(HULL_CAP, current.hull + REPAIR.HULL) - current.hull);
+    xpGain = REPAIR.XP;
     message = "Dockside repair complete: hull integrity restored.";
   } else {
     const base =
       action === "scan"
         ? { ...BASE_ACTIONS.scan, fuelCost: scanFuelCost(secureRandom) }
         : BASE_ACTIONS[action];
-    const fuelNeeded = action === "scan" ? SCAN_BALANCE.MIN_FUEL : base.fuelCost;
-    if (current.fuel < fuelNeeded) {
+    if (current.fuel < fuelNeeded(action)) {
       return NextResponse.json({ error: "Not enough fuel." }, { status: 400 });
     }
     if (action === "patrol" && isHullTooLowToPatrol(current.hull)) {
@@ -196,7 +181,7 @@ export async function POST(request: Request) {
       credits: Math.round(equipped.credits * hullMult),
       xp: Math.round(equipped.xp * hullMult),
     };
-    creditsDelta = bonused.credits;
+    creditsDelta = creditsHeadroom(current.credits, bonused.credits);
     xpGain = bonused.xp;
     fuelCost = Math.min(current.fuel, bonused.fuelCost);
     hullDelta = Math.max(1, current.hull - bonused.hullDamage) - current.hull;
@@ -217,7 +202,7 @@ export async function POST(request: Request) {
     userId,
     {
       lastActionAt: current.lastActionAt,
-      ...(creditsDelta < 0 ? { credits: { gte: -creditsDelta } } : {}),
+      credits: { gte: Math.max(0, -creditsDelta), lte: INT32_MAX - Math.max(0, creditsDelta) },
       ...(fuelCost > 0 ? { fuel: { gte: fuelCost } } : {}),
       ...(hullDelta < 0 ? { hull: { gte: -hullDelta } } : {}),
     },

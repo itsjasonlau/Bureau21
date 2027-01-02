@@ -1,88 +1,91 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useState } from "react";
+import { ErrandSheet } from "@/components/game/errand/errand-sheet";
+import { FindList } from "@/components/game/errand/find-list";
+import { chanceText, type CatchOdds } from "@/components/game/errand/odds";
+import { count, plus, postErrand } from "@/components/game/errand/post";
+import { resultId, type ReceiptData } from "@/components/game/errand/receipt";
+import type { MotivationSeed } from "@/components/game/errand/regen";
+import { useMotivation } from "@/components/game/errand/use-motivation";
+import { FISHING_BALANCE } from "@/lib/balance";
 
-interface Props { motivation: number; credits: number; fish: number; }
+interface Cast { catchName: string; catchValue: number; totalFish: number; credits: number; motivationLeft: number }
 
-export function FishingHutClient({ motivation: initMot, credits: initCredits, fish: initFish }: Props) {
-  const [motivation, setMotivation] = useState(initMot);
-  const [credits, setCredits] = useState(initCredits);
-  const [fish, setFish] = useState(initFish);
-  const [loading, setLoading] = useState(false);
-  const [result, setResult] = useState<{ catchName: string; catchValue: number; rarity: string } | null>(null);
-  const [history, setHistory] = useState<{ id: number; name: string; value: number; rarity: string }[]>([]);
-  const nextHistoryId = useRef(0);
+interface Props { motivation: MotivationSeed; fish: number; odds: readonly CatchOdds[]; serverNow: number }
 
-  const cast = async () => {
-    setLoading(true);
-    setResult(null);
-    try {
-      const res = await fetch("/api/game/fishing", { method: "POST" });
-      const data = await res.json();
-      if (!res.ok) { setResult({ catchName: data.error, catchValue: 0, rarity: "miss" }); return; }
-      setResult(data);
-      setMotivation(data.motivationLeft);
-      setCredits(data.credits);
-      setFish(data.totalFish);
-      if (data.catchValue > 0) {
-        const id = nextHistoryId.current++;
-        setHistory((h) => [{ id, name: data.catchName, value: data.catchValue, rarity: data.rarity }, ...h.slice(0, 9)]);
-      }
-    } catch { setResult({ catchName: "Network error.", catchValue: 0, rarity: "miss" }); }
-    finally { setLoading(false); }
+const COST = FISHING_BALANCE.MOTIVATION_COST;
+
+function toReceipt({ catchName, catchValue, credits, motivationLeft }: Cast): ReceiptData {
+  const isCatch = catchValue > 0;
+  return {
+    id: resultId(),
+    title: isCatch ? catchName : "Nothing on the line",
+    stamp: isCatch ? "Caught" : "No catch",
+    isGood: isCatch,
+    lines: [
+      ...(isCatch ? [{ label: "Sold for", value: `${plus(catchValue)} credits` }] : []),
+      { label: "Your credits", value: count(credits) },
+      { label: "Motivation left", value: motivationLeft },
+    ],
   };
+}
 
-  const rarityColor: Record<string, string> = {
-    legendary: "text-amber-300",
-    rare: "text-purple-300",
-    uncommon: "text-cyan-300",
-    common: "text-slate-300",
-    junk: "text-slate-500",
-    miss: "text-red-400",
-  };
+export function FishingHutClient({ motivation: firstMotivation, fish: firstFish, odds, serverNow }: Props) {
+  const motivation = useMotivation(firstMotivation, serverNow);
+  const [fish, setFish] = useState(firstFish);
+  const [isBusy, setIsBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [latest, setLatest] = useState<{ name: string; receipt: ReceiptData } | null>(null);
+  const [times, setTimes] = useState<Readonly<Record<string, number>>>({});
+
+  async function cast() {
+    setIsBusy(true);
+    setError(null);
+    const reply = await postErrand<Cast>("/api/game/fishing");
+    setIsBusy(false);
+    if (!reply.ok) {
+      setLatest(null);
+      setError(reply.error);
+      return;
+    }
+    const { data } = reply;
+    setLatest({ name: data.catchName, receipt: toReceipt(data) });
+    setFish(data.totalFish);
+    motivation.settle(data.motivationLeft);
+    setTimes((current) => ({ ...current, [data.catchName]: (current[data.catchName] ?? 0) + 1 }));
+  }
 
   return (
-    <div className="space-y-3">
-      <div className="rounded-md border border-slate-800 bg-[#0a0d11] p-4">
-        <p className="text-[12px] text-slate-400">
-          Cast your line into the void between bulkheads. Strange things swim in the station&apos;s coolant channels
-          and exterior hull pockets. Each cast costs 10 motivation.
-        </p>
-        <div className="mt-3 flex gap-6 text-[11px]">
-          <div><span className="text-slate-500">Fish Caught: </span><span className="font-bold text-cyan-300">{fish}</span></div>
-          <div><span className="text-slate-500">Credits: </span><span className="font-bold text-amber-300">{credits.toLocaleString("en-US")}</span></div>
-          <div><span className="text-slate-500">Motivation: </span><span className="font-bold text-amber-300">{motivation}</span></div>
-        </div>
-      </div>
-
-      <button
-        onClick={cast}
-        disabled={loading || motivation < 10}
-        className="w-full rounded-md border border-cyan-800 bg-cyan-950/30 px-4 py-3 text-[12px] font-bold uppercase tracking-wider text-cyan-300 transition hover:bg-cyan-900/30 disabled:opacity-50"
-      >
-        {loading ? "Reeling in..." : "Cast Line (10 MOT)"}
-      </button>
-
-      {result && (
-        <div className="rounded-md border border-slate-800 bg-[#0a0d11] p-4 text-[12px]">
-          <p className={`font-bold ${rarityColor[result.rarity] || "text-slate-300"}`}>{result.catchName}</p>
-          {result.catchValue > 0 && <p className="mt-1 font-mono text-emerald-400">+{result.catchValue} credits</p>}
-        </div>
-      )}
-
-      {history.length > 0 && (
-        <div className="rounded-md border border-slate-800 bg-[#0a0d11] p-4">
-          <p className="text-[10px] uppercase tracking-wider text-slate-500">Recent Catches</p>
-          <div className="mt-2 space-y-1">
-            {history.map((h) => (
-              <div key={h.id} className="flex items-center justify-between text-[11px]">
-                <span className={rarityColor[h.rarity] || "text-slate-300"}>{h.name}</span>
-                <span className="text-emerald-400">+{h.value}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
+    <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+      <ErrandSheet
+        subject="Fishing permit"
+        title="One line, one catch"
+        intro="Whatever you catch is sold for you straight away."
+        costs={[
+          { label: "One cast takes", value: `${COST} motivation` },
+          { label: "You have", value: `${motivation.have} motivation` },
+        ]}
+        receipt={latest?.receipt ?? null}
+        button={latest ? "Cast again" : "Cast your line"}
+        busyLabel="Waiting for a bite"
+        isBusy={isBusy}
+        blocked={motivation.shortage(COST)}
+        error={error}
+        onRun={cast}
+      />
+      <FindList
+        title="What bites here"
+        note={fish === 0 ? "You have not caught a fish yet." : `You have caught ${count(fish)} fish in all.`}
+        latest={latest?.name ?? null}
+        finds={odds.map((row) => ({
+          key: row.name,
+          name: row.name,
+          pays: row.credits > 0 ? `${count(row.credits)} credits` : "No credits",
+          chance: chanceText(row),
+          times: times[row.name] ?? 0,
+        }))}
+      />
     </div>
   );
 }

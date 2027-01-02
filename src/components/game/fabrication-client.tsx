@@ -1,263 +1,191 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { useCallback, useEffect, useState } from "react";
+import { ItemPicture } from "@/components/game/gear/item-picture";
+import { waitText, whole } from "@/components/game/sheet/amount";
+import { ChoiceList, ResultSheet, SheetNote } from "@/components/game/sheet/sheet-parts";
+import { useCountdown } from "@/components/game/sheet/use-countdown";
+import { ActionButton, actionButtonClass } from "@/components/ui/action-button";
+import { Panel } from "@/components/ui/panel";
+import { Paper } from "@/components/ui/paper";
+import { Skeleton } from "@/components/ui/skeleton";
+import { itemBonusText } from "@/lib/item-bonus";
 
-interface Recipe {
-  tier: number;
-  oreCost: number;
-  label: string;
-}
+interface RecipeItem { name: string; type: string; bonusType: string; bonusAmt: number }
+interface Recipe { tier: number; oreCost: number; items: RecipeItem[] }
 
 interface FabState {
   ore: number;
-  mineReady: boolean;
   cooldownRemaining: number;
   cooldownMinutes: number;
-  level: number;
-  credits: number;
   recipes: Recipe[];
 }
 
-interface FabResult {
-  action: "mine" | "craft";
-  oreGain?: number;
-  ore: number;
-  item?: { name: string; type: string; tier: number };
-  oreCost?: number;
-  message: string;
+interface Made { name: string; type: string; tier: number; bonusType: string; bonusAmt: number; oreCost: number }
+
+const TIER_NAMES: Record<number, string> = { 1: "Common", 2: "Rare", 3: "Legendary" };
+const LOAD_FAILED = "The Fabrication page did not load. Reload the page to try again.";
+const LOST_CONNECTION = "Connection error. Reload the page to check your ore before you try again.";
+
+async function readDeck(): Promise<FabState> {
+  const res = await fetch("/api/game/fabrication");
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error ?? LOAD_FAILED);
+  return data;
 }
 
-const TIER_COLORS: Record<number, string> = {
-  1: "text-slate-300 border-slate-600",
-  2: "text-blue-300 border-blue-800",
-  3: "text-amber-300 border-amber-800",
-};
-
-const TIER_LABELS: Record<number, string> = { 1: "Common", 2: "Rare", 3: "Legendary" };
+const ask = (body: Record<string, string>) =>
+  fetch("/api/game/fabrication", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
 
 export function FabricationClient() {
   const [state, setState] = useState<FabState | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [mining, setMining] = useState(false);
-  const [crafting, setCrafting] = useState(false);
-  const [result, setResult] = useState<FabResult | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [countdown, setCountdown] = useState(0);
-  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  /** "mine", or the name of the item being made. */
+  const [busy, setBusy] = useState<string | null>(null);
+  const [tier, setTier] = useState(1);
+  const [found, setFound] = useState<number | null>(null);
+  const [made, setMade] = useState<Made | null>(null);
+  const [drillError, setDrillError] = useState<string | null>(null);
+  const [craftError, setCraftError] = useState<string | null>(null);
+  const { left, start } = useCountdown();
 
-  const loadState = useCallback(async () => {
+  const load = useCallback(async () => {
     try {
-      const res = await fetch("/api/game/fabrication");
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error);
+      const data = await readDeck();
       setState(data);
-      setCountdown(data.cooldownRemaining * 60);
-    } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : "Failed to load.");
-    } finally {
-      setLoading(false);
+      start(data.cooldownRemaining * 60);
+    } catch (err) {
+      setDrillError(err instanceof Error ? err.message : LOAD_FAILED);
     }
-  }, []);
+  }, [start]);
 
-  useEffect(() => { loadState(); }, [loadState]);
+  useEffect(() => { void load(); }, [load]);
 
-  useEffect(() => {
-    if (countdown <= 0) {
-      if (intervalRef.current) clearInterval(intervalRef.current);
-      return;
-    }
-    intervalRef.current = setInterval(() => {
-      setCountdown((c) => {
-        if (c <= 1) {
-          setState((s) => s ? { ...s, mineReady: true, cooldownRemaining: 0 } : s);
-          return 0;
-        }
-        return c - 1;
-      });
-    }, 1000);
-    return () => { if (intervalRef.current) clearInterval(intervalRef.current); };
-  }, [countdown]);
-
-  const mine = async () => {
-    setError(null);
-    setResult(null);
-    setMining(true);
+  async function mine() {
+    if (busy) return;
+    setBusy("mine");
+    setDrillError(null);
+    setFound(null);
     try {
-      const res = await fetch("/api/game/fabrication", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "mine" }),
-      });
+      const res = await ask({ action: "mine" });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error);
-      setResult(data);
-      await loadState();
-    } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : "Mining failed.");
+      if (!res.ok) {
+        setDrillError(data.error ?? "The drill did not start. Try again.");
+        return;
+      }
+      setFound(data.oreGain);
+      await load();
+    } catch {
+      setDrillError(LOST_CONNECTION);
     } finally {
-      setMining(false);
+      setBusy(null);
     }
-  };
-
-  const craft = async (tier: number) => {
-    setError(null);
-    setResult(null);
-    setCrafting(true);
-    try {
-      const res = await fetch("/api/game/fabrication", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "craft", tier }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error);
-      setResult(data);
-      await loadState();
-    } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : "Crafting failed.");
-    } finally {
-      setCrafting(false);
-    }
-  };
-
-  const fmtCountdown = (secs: number) => {
-    const m = Math.floor(secs / 60).toString().padStart(2, "0");
-    const s = (secs % 60).toString().padStart(2, "0");
-    return `${m}:${s}`;
-  };
-
-  if (loading) {
-    return <div className="flex items-center justify-center py-20 text-slate-500">Initialising drill systems…</div>;
   }
+
+  async function craft(itemName: string) {
+    if (busy) return;
+    setBusy(itemName);
+    setCraftError(null);
+    try {
+      const res = await ask({ action: "craft", itemName });
+      const data = await res.json();
+      if (!res.ok) {
+        setCraftError(data.error ?? "It was not made. Try again.");
+        return;
+      }
+      setMade({ ...data.item, oreCost: data.oreCost });
+      await load();
+    } catch {
+      setCraftError(LOST_CONNECTION);
+    } finally {
+      setBusy(null);
+    }
+  }
+
   if (!state) {
-    return <div className="rounded-xl border border-red-900/40 bg-red-900/10 p-4 text-red-400">{error ?? "Could not load Fabrication."}</div>;
+    return drillError
+      ? <Panel><p role="alert" className="text-[16px] text-danger">{drillError}</p></Panel>
+      : <Panel><p role="status" className="sr-only">Loading Fabrication</p><Skeleton className="h-80 w-full" /></Panel>;
   }
 
   return (
-    <div className="space-y-6">
-      {/* Stats */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        <div className="rounded-xl border border-slate-800 bg-[#0b0f14] p-4 text-center">
-          <div className="text-2xl font-bold text-amber-300">{state.credits.toLocaleString("en-US")}</div>
-          <div className="text-xs text-slate-500 mt-1">Credits</div>
-        </div>
-        <div className="rounded-xl border border-orange-900/40 bg-orange-900/10 p-4 text-center">
-          <div className="text-2xl font-bold text-orange-300">{state.ore}</div>
-          <div className="text-xs text-slate-500 mt-1">Ore</div>
-        </div>
-        <div className="rounded-xl border border-slate-800 bg-[#0b0f14] p-4 text-center">
-          <div className="text-2xl font-bold text-cyan-300">{state.level}</div>
-          <div className="text-xs text-slate-500 mt-1">Level</div>
-        </div>
-      </div>
+    <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+      <Panel>
+        <h2 className="text-[18px] font-semibold text-ink">Ore drill</h2>
+        <p className="mt-3 text-[14px] text-ink-muted">You have</p>
+        <p className="text-[28px] font-semibold leading-tight tabular-nums text-ink">{whole(state.ore)} ore</p>
+        <p role="status" className="min-h-[1.5rem] text-[16px] font-semibold text-success">{found === null ? "" : `+${found} ore from that run`}</p>
+        <ActionButton variant="primary" block className="mt-3" onClick={mine} disabled={left > 0 || (busy !== null && busy !== "mine")} loading={busy === "mine"} loadingLabel="Drilling">
+          {left > 0 ? `Ready in ${waitText(left)}` : "Run the drill"}
+        </ActionButton>
+        <p className="mt-3 text-[14px] text-ink-muted">Each run finds 3 to 8 ore. Then the drill cools down for {state.cooldownMinutes} minutes.</p>
+        {drillError ? <p role="alert" className="mt-2 text-[14px] text-danger">{drillError}</p> : null}
+      </Panel>
 
-      {/* Mining */}
-      <div className="rounded-xl border border-orange-900/30 bg-[#130d06] p-6">
-        <h2 className="mb-1 font-[family-name:var(--font-orbitron)] text-base font-bold text-orange-300">
-          Asteroid Mining Drill
-        </h2>
-        <p className="mb-5 text-xs text-slate-500">
-          Deploy the drill for {state.cooldownMinutes} minutes to extract ore. Yields 3–8 ore per run.
-        </p>
-
-        {state.mineReady ? (
-          <button
-            onClick={mine}
-            disabled={mining}
-            className="w-full rounded-lg bg-orange-700 py-3 text-sm font-bold text-white hover:bg-orange-600 disabled:opacity-60 transition-colors"
-          >
-            {mining ? "Mining…" : "⛏ Deploy Drill"}
-          </button>
-        ) : (
-          <div className="text-center">
-            <p className="mb-2 text-xs text-slate-500 uppercase tracking-widest">Drill returns in</p>
-            <div className="font-[family-name:var(--font-orbitron)] text-4xl font-black text-orange-300 tabular-nums">
-              {fmtCountdown(countdown)}
-            </div>
-            <div className="mt-4 h-2 w-full overflow-hidden rounded-full bg-slate-800">
-              <div
-                className="h-full rounded-full bg-orange-600 transition-all"
-                style={{ width: `${Math.max(0, 100 - (countdown / (state.cooldownMinutes * 60)) * 100)}%` }}
-              />
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* Crafting */}
-      <div className="rounded-xl border border-slate-700 bg-[#0b0f14] p-6">
-        <h2 className="mb-1 font-[family-name:var(--font-orbitron)] text-base font-bold text-slate-100">
-          Item Fabrication
-        </h2>
-        <p className="mb-5 text-xs text-slate-500">
-          Spend ore to craft equipment. Higher tiers cost more but yield stronger gear.
-        </p>
-        <div className="space-y-3">
-          {state.recipes.map((r) => {
-            const canAfford = state.ore >= r.oreCost;
-            return (
-              <div
-                key={r.tier}
-                className={`flex items-center justify-between rounded-xl border p-4 ${TIER_COLORS[r.tier]} bg-slate-900/40`}
-              >
-                <div>
-                  <div className="text-sm font-semibold">{r.label}</div>
-                  <div className="text-xs text-slate-500 mt-0.5">
-                    {TIER_LABELS[r.tier]} · Costs {r.oreCost} ore · Random weapon, shield, or engine
-                  </div>
-                </div>
-                <button
-                  onClick={() => craft(r.tier)}
-                  disabled={crafting || !canAfford}
-                  className={`ml-4 shrink-0 rounded-lg px-4 py-2 text-xs font-bold transition-colors
-                    ${canAfford
-                      ? r.tier === 3 ? "bg-amber-700 text-white hover:bg-amber-600" :
-                        r.tier === 2 ? "bg-blue-700 text-white hover:bg-blue-600" :
-                        "bg-slate-700 text-white hover:bg-slate-600"
-                      : "bg-slate-800 text-slate-400 cursor-not-allowed"}`}
-                >
-                  {crafting ? "…" : `Craft (${r.oreCost} ore)`}
-                </button>
-              </div>
-            );
-          })}
-        </div>
-        {state.ore === 0 && (
-          <p className="mt-3 text-xs text-slate-500 text-center">
-            Mine ore with the drill to unlock crafting.
-          </p>
-        )}
-      </div>
-
-      {/* Result */}
-      {result && (
-        <div className={`rounded-xl border p-4 ${result.action === "craft" ? "border-violet-800/50 bg-violet-900/10" : "border-orange-800/50 bg-orange-900/10"}`}>
-          <p className={`text-sm font-semibold ${result.action === "craft" ? "text-violet-300" : "text-orange-300"}`}>
-            {result.message}
-          </p>
-          {result.item && (
-            <p className="mt-1 text-xs text-slate-400">
-              Item: <span className="text-slate-200">{result.item.name}</span> · {result.item.type} · {TIER_LABELS[result.item.tier]}
-            </p>
-          )}
-        </div>
+      {made ? (
+        <ResultSheet
+          subject="Craft request"
+          title={made.name}
+          stamp="Made"
+          note={itemBonusText(made.bonusType, made.bonusAmt)}
+          rows={[{ label: "Ore used", value: whole(made.oreCost) }, { label: "Ore left", value: whole(state.ore) }]}
+        >
+          <Link href="/inventory" className={actionButtonClass({ variant: "primary" })}>Put it on in the Gear Room</Link>
+          <ActionButton onClick={() => setMade(null)}>Make something else</ActionButton>
+        </ResultSheet>
+      ) : (
+        <CraftSheet recipes={state.recipes} ore={state.ore} tier={tier} onTier={setTier} busy={busy} error={craftError} onCraft={craft} />
       )}
-
-      {/* Error */}
-      {error && (
-        <div className="rounded-xl border border-red-900/40 bg-red-900/10 p-3 text-sm text-red-400">{error}</div>
-      )}
-
-      {/* Info */}
-      <div className="rounded-xl border border-slate-800 bg-[#0b0f14] p-4">
-        <h3 className="mb-3 text-sm font-semibold text-slate-200">Fabrication Notes</h3>
-        <ul className="space-y-2 text-xs text-slate-400">
-          <li className="flex gap-2"><span className="text-orange-400">▸</span> Each mining run yields 3–8 ore. The drill has a {state.cooldownMinutes}-minute cooling period.</li>
-          <li className="flex gap-2"><span className="text-orange-400">▸</span> Crafted items are added directly to your Inventory and can be equipped from there.</li>
-          <li className="flex gap-2"><span className="text-orange-400">▸</span> Tier 3 items are Legendary and offer the highest stat bonuses in the game.</li>
-          <li className="flex gap-2"><span className="text-orange-400">▸</span> Item type (weapon, shield, engine) is randomised within the chosen tier.</li>
-        </ul>
-      </div>
     </div>
+  );
+}
+
+interface CraftSheetProps {
+  recipes: readonly Recipe[];
+  ore: number;
+  tier: number;
+  onTier: (tier: number) => void;
+  busy: string | null;
+  error: string | null;
+  onCraft: (itemName: string) => void;
+}
+
+function CraftSheet({ recipes, ore, tier, onTier, busy, error, onCraft }: CraftSheetProps) {
+  const recipe = recipes.find((option) => option.tier === tier) ?? recipes[0];
+  const missing = recipe.oreCost - ore;
+  return (
+    <Paper subject="Craft request">
+      <ChoiceList
+        legend="How good should it be?"
+        name="tier"
+        value={recipe.tier}
+        onChange={onTier}
+        className="grid-cols-1 sm:grid-cols-3"
+        options={recipes.map((option) => ({ value: option.tier, label: TIER_NAMES[option.tier] ?? `Tier ${option.tier}`, detail: `${option.oreCost} ore` }))}
+      />
+      <div className="mt-4"><SheetNote error={error} reason={missing > 0 ? `You need ${whole(missing)} more ore for one of these. Run the drill to get some.` : "You always get the one you pick."} /></div>
+      <ul className="mt-1 divide-y divide-[rgb(var(--t-paper-edge))]">
+        {recipe.items.map((item) => (
+          <li key={item.name} className="grid grid-cols-[56px_minmax(0,1fr)] items-center gap-x-3 gap-y-3 py-3 last:pb-0 sm:grid-cols-[56px_minmax(0,1fr)_auto]">
+            <ItemPicture name={item.name} type={item.type} tier={recipe.tier} size={56} />
+            <div className="min-w-0">
+              <h3 className="text-[16px] font-semibold leading-tight">{item.name}</h3>
+              <p className="mt-0.5 text-[14px] text-[rgb(var(--t-paper-faint))]">{itemBonusText(item.bonusType, item.bonusAmt)}</p>
+            </div>
+            <ActionButton
+              variant="primary"
+              className="col-span-2 sm:col-span-1 sm:w-40"
+              onClick={() => onCraft(item.name)}
+              disabled={missing > 0 || (busy !== null && busy !== item.name)}
+              loading={busy === item.name}
+              loadingLabel="Making"
+              aria-label={missing > 0 ? `${item.name}: needs ${recipe.oreCost} ore, you have ${ore}` : `Make ${item.name} for ${recipe.oreCost} ore`}
+            >
+              {missing > 0 ? `Needs ${recipe.oreCost} ore` : "Make it"}
+            </ActionButton>
+          </li>
+        ))}
+      </ul>
+    </Paper>
   );
 }

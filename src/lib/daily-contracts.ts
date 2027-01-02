@@ -4,13 +4,15 @@
  * Each HKT day every pilot gets DAILY_CONTRACTS_PER_DAY contracts drawn
  * deterministically (seeded by pilotId + date) from DAILY_CONTRACT_POOL.
  * They are stored in the existing Mission table under a dated title,
- * `Daily:YYYY-MM-DD:<key>`, so no schema change is needed and yesterday's
- * rows simply stop matching today's prefix.
+ * `Daily:YYYY-MM-DD:<key>`, so no schema change is needed. Yesterday's rows
+ * stop counting progress, but a finished one can still be claimed for a day.
  *
  * Row semantics: `currentCount` counts progress, `completed` means CLAIMED
  * (paid). A row with currentCount >= targetCount and completed = false is
  * ready to claim.
  */
+
+import { hktDateKey } from "@/lib/hkt";
 
 /** Server-side events that advance a contract. Each is emitted from one route. */
 export type ContractAction =
@@ -20,9 +22,9 @@ export type ContractAction =
   | "mine_belt" // POST /api/game/action {mine}
   | "dig" // POST /api/game/mining
   | "fish" // POST /api/game/fishing (any cast)
-  | "smuggle" // POST /api/game/smuggler (successful delivery)
+  | "smuggle" // POST /api/game/smuggling-run (successful delivery)
   | "explore" // POST /api/game/exploration
-  | "salvage" // POST /api/game/salvage
+  | "salvage" // POST /api/game/salvage-yard
   | "pit_win" // POST /api/game/fight-pit (won)
   | "study" // POST /api/game/university (one request = one session)
   | "refine" // POST /api/game/refinery
@@ -43,9 +45,9 @@ export const DAILY_CONTRACTS_PER_DAY = 3;
 
 /**
  * OWNER REVIEW: daily contract rewards.
- * Benchmark: one smuggling run (25 motivation) pays roughly 320 credits on
+ * Benchmark: a 25 motivation smuggling run pays roughly 156 to 171 credits on
  * average. Each contract pays 150-275 credits and 50-100 XP, so a full day of
- * three is worth about two smuggling runs.
+ * three is worth about four of those runs.
  */
 export const DAILY_CONTRACT_POOL: readonly ContractTemplate[] = [
   { key: "scan", action: "scan", name: "Sensor Sweep", description: "Run 10 deep scans.", target: 10, rewardXp: 50, rewardCredits: 150 },
@@ -54,15 +56,15 @@ export const DAILY_CONTRACT_POOL: readonly ContractTemplate[] = [
   { key: "belt", action: "mine_belt", name: "Belt Harvest", description: "Mine the belt 5 times from the console.", target: 5, rewardXp: 60, rewardCredits: 175 },
   { key: "dig", action: "dig", name: "Ore Quota", description: "Run 3 asteroid mining shifts.", target: 3, rewardXp: 60, rewardCredits: 200 },
   { key: "fish", action: "fish", name: "Void Angler", description: "Cast 4 lines at the Fishing Hut.", target: 4, rewardXp: 60, rewardCredits: 200 },
-  { key: "smuggle", action: "smuggle", name: "Quiet Delivery", description: "Deliver 1 smuggling run without getting caught.", target: 1, rewardXp: 80, rewardCredits: 250 },
+  { key: "smuggle", action: "smuggle", name: "Quiet Delivery", description: "Deliver 1 smuggling run of any size.", target: 1, rewardXp: 80, rewardCredits: 250 },
   { key: "explore", action: "explore", name: "Charting Run", description: "Launch 1 deep-space expedition.", target: 1, rewardXp: 80, rewardCredits: 200 },
-  { key: "salvage", action: "salvage", name: "Scrap Sifter", description: "Salvage 1 wreck.", target: 1, rewardXp: 60, rewardCredits: 250 },
+  { key: "salvage", action: "salvage", name: "Scrap Sifter", description: "Take 1 item from the Salvage Yard.", target: 1, rewardXp: 60, rewardCredits: 250 },
   { key: "pit", action: "pit_win", name: "Pit Champion", description: "Win 1 bout in the Fight Pit.", target: 1, rewardXp: 100, rewardCredits: 275 },
   { key: "study", action: "study", name: "Night Classes", description: "Attend 3 study sessions at the University.", target: 3, rewardXp: 50, rewardCredits: 150 },
   { key: "refine", action: "refine", name: "Refinery Run", description: "Sell ore at the refinery once.", target: 1, rewardXp: 50, rewardCredits: 150 },
   // 3 sessions fit the base 25 gym energy (strength/speed cost 8).
   { key: "gym", action: "gym", name: "Iron Discipline", description: "Complete 3 training sessions at the gym.", target: 3, rewardXp: 50, rewardCredits: 150 },
-  { key: "pvp", action: "pvp_win", name: "First Blood", description: "Win 1 battle you start in the Battle Arena.", target: 1, rewardXp: 100, rewardCredits: 275 },
+  { key: "pvp", action: "pvp_win", name: "First Blood", description: "Win 1 fight you start on the Battle page.", target: 1, rewardXp: 100, rewardCredits: 275 },
 ];
 
 /**
@@ -183,6 +185,8 @@ export interface DailyContractView {
   rewardXp: number;
   rewardCredits: number;
   status: ContractStatus;
+  /** Finished yesterday and not paid yet. It can be claimed until the end of today. */
+  isFromYesterday?: boolean;
 }
 
 /**
@@ -218,4 +222,17 @@ export function dailyContractViews(
       },
     ];
   });
+}
+
+const DAY_MS = 86_400_000;
+
+/** The HKT day before `now`. */
+export const yesterdayKey = (now: Date): string => hktDateKey(new Date(now.getTime() - DAY_MS));
+
+/** Yesterday's contracts that were finished but never claimed. */
+export function unclaimedFromYesterday(pilotId: string, rows: readonly DailyContractRow[], now: Date): DailyContractView[] {
+  const dateKey = yesterdayKey(now);
+  return dailyContractViews(rows, pickDailyContracts(pilotId, dateKey), dateKey)
+    .filter((contract) => contract.status === "ready")
+    .map((contract) => ({ ...contract, isFromYesterday: true }));
 }

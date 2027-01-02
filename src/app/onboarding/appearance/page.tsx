@@ -1,6 +1,8 @@
 import { authOptions } from "@/auth";
 import { AppearanceSelector } from "@/components/game/appearance-selector";
+import { PAGE_EDGE, PAGE_WIDTH } from "@/components/layout/page-frame";
 import { getOrCreatePilotState } from "@/lib/game-state";
+import { prisma } from "@/lib/prisma";
 import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
 
@@ -11,29 +13,31 @@ export default async function AppearanceOnboardingPage() {
   const pilot = await getOrCreatePilotState(session.user.id, session.user.name);
   if (!pilot.appearanceNeedsSetup) redirect("/lobby");
 
+  // Email sign-up already asked for the pilot name. Google sign-in did not.
+  const user = await prisma.user.findUnique({
+    where: { id: session.user.id },
+    select: { hashedPassword: true },
+  });
+  const askCallsign = !user?.hashedPassword;
+
   return (
-    <main className="relative min-h-screen overflow-hidden bg-black px-4 py-8">
-      <div
-        className="absolute inset-0 -z-20 bg-cover bg-center"
-        style={{ backgroundImage: "url('/bureau21-welcome.webp')" }}
-      />
-      <div className="absolute inset-0 -z-10 bg-slate-950/80" />
-
-      <section className="mx-auto max-w-5xl space-y-4 rounded-xl border border-cyan-900/40 bg-[#0a0d11]/90 p-4 sm:p-6">
-        <p className="text-[11px] uppercase tracking-[0.2em] text-cyan-300">Initial Loading Sequence</p>
-        <h1 className="font-display text-3xl text-slate-100 sm:text-4xl">Create Your Pilot</h1>
-        <p className="max-w-2xl text-sm text-slate-300">
-          Set your pilot name, gender, and choose an alien model. Your first selection is free. Future appearance updates cost 100 credits.
-        </p>
-
+    <main className={`min-h-screen pb-10 pt-6 ${PAGE_EDGE}`}>
+      <div className={`${PAGE_WIDTH} space-y-5`}>
+        <header>
+          <h1 className="font-display text-2xl text-ink sm:text-3xl">Create your pilot</h1>
+          <p className="mt-1.5 text-[16px] leading-relaxed text-ink-muted">
+            {askCallsign ? "Pick who you play as, then make up a pilot name." : "Pick who you play as."}
+          </p>
+        </header>
         <AppearanceSelector
           currentSlug={pilot.characterSlug}
           initialCredits={pilot.credits}
           initialSelections={pilot.appearanceSelections}
-          initialCallsign=""
+          initialCallsign={askCallsign ? "" : pilot.callsign}
           setupMode
+          askCallsign={askCallsign}
         />
-      </section>
+      </div>
     </main>
   );
 }

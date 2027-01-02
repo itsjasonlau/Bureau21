@@ -3,6 +3,7 @@ import { UserRoleManager } from "@/components/admin/user-role-manager";
 import { TopBar } from "@/components/layout/top-bar";
 import { actionButtonClass } from "@/components/ui/action-button";
 import { prisma } from "@/lib/prisma";
+import { escapeLike } from "@/lib/same-text";
 import type { Prisma } from "@prisma/client";
 import { getServerSession } from "next-auth";
 import Link from "next/link";
@@ -47,8 +48,8 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
         OR: [
           // Player reports link here with the reported account's id.
           { id: q },
-          { email: { contains: q, mode: "insensitive" } },
-          { name: { contains: q, mode: "insensitive" } },
+          { email: { contains: escapeLike(q), mode: "insensitive" } },
+          { name: { contains: escapeLike(q), mode: "insensitive" } },
         ],
       }
     : {};
@@ -85,7 +86,7 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
         <div className="absolute inset-0 -z-10 bg-[radial-gradient(circle_at_60%_20%,rgba(245,158,11,0.12),transparent_40%)]" />
         <div className="mx-auto max-w-5xl space-y-8">
           <div className="flex items-center gap-2 text-[11px] text-slate-500">
-            <Link href="/lobby" className="hover:text-cyan-300 transition-colors">← Lobby</Link>
+            <Link href="/lobby" className="hover:text-cyan-300 transition-colors">← Bridge</Link>
           </div>
           <section>
             <p className="text-xs uppercase tracking-[0.35em] text-amber-300/80">Admin Clearance</p>

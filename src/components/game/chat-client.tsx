@@ -1,10 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import Link from "next/link";
-import { formatGameTime } from "@/components/format";
-import { BlockButton, BlockedPilots } from "@/components/game/player-block";
-import { ReportButton } from "@/components/game/report-button";
+import { ChatComposer } from "@/components/game/comms/chat-composer";
+import { groupByDay } from "@/components/game/comms/chat-layout";
+import { ChatDay, ChatMessage, type ChatMsg } from "@/components/game/comms/chat-message";
+import styles from "@/components/game/comms/chat.module.css";
+import { BlockedPilots } from "@/components/game/player-block";
 import { ActionButton } from "@/components/ui/action-button";
 import { Panel } from "@/components/ui/panel";
 
@@ -15,14 +16,6 @@ const IDLE_AFTER_MS = 2 * 60_000;
 /** Every Nth poll is a full refetch (about once a minute when active). */
 const FULL_RESYNC_EVERY_POLLS = 12;
 
-interface ChatMsg {
-  id: string;
-  body: string;
-  authorId: string;
-  authorName: string;
-  createdAt: string;
-}
-
 interface Props {
   initialMessages: ChatMsg[];
   initialCursor: string | null;
@@ -32,17 +25,16 @@ interface Props {
 
 export function ChatClient({ initialMessages, initialCursor, currentUser, currentUserId }: Props) {
   const [messages, setMessages] = useState<ChatMsg[]>(initialMessages);
-  const [input, setInput] = useState("");
-  const [sending, setSending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [onlineCount, setOnlineCount] = useState<number | null>(null);
-  const bottomRef = useRef<HTMLDivElement>(null);
   const feedRef = useRef<HTMLDivElement>(null);
   const [atBottom, setAtBottom] = useState(true);
   // Mirror of atBottom for the poller, so scrolling does not restart the interval.
   const atBottomRef = useRef(true);
+  /** Every message already shown, so the "new messages" count never counts one twice. */
+  const seenRef = useRef(new Set(initialMessages.map((m) => m.id)));
   const [unread, setUnread] = useState(0);
   const [menuFor, setMenuFor] = useState<string | null>(null);
+  const [isSafetyOpen, setIsSafetyOpen] = useState(false);
 
   // Track if the user is scrolled to bottom
   function handleScroll() {
@@ -57,14 +49,25 @@ export function ChatClient({ initialMessages, initialCursor, currentUser, curren
     atBottomRef.current = atBottom;
   }, [atBottom]);
 
-  // Auto-scroll if at bottom
+  // Keep the newest message in view while the reader is at the bottom.
   useEffect(() => {
     // Do not scroll away from an open safety menu.
     if (atBottom && !messages.some((m) => m.id === menuFor)) {
-      bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+      feedRef.current?.scrollTo({ top: feedRef.current.scrollHeight });
       setUnread(0);
     }
   }, [messages, atBottom, menuFor]);
+
+  // Opening the safety notes or the phone keyboard makes the feed shorter.
+  useEffect(() => {
+    const feed = feedRef.current;
+    if (!feed) return;
+    const observer = new ResizeObserver(() => {
+      if (atBottomRef.current) feed.scrollTo({ top: feed.scrollHeight });
+    });
+    observer.observe(feed);
+    return () => observer.disconnect();
+  }, []);
 
   // Newest message id the SERVER has examined for us, which may be one hidden
   // by a block. Locally appended sends do not move it, so a message posted by
@@ -92,11 +95,12 @@ export function ChatClient({ initialMessages, initialCursor, currentUser, curren
       const data = await res.json();
       if (signal.aborted) return;
       const received: ChatMsg[] = data.messages.map(
-        (m: { id: string; body: string; author: { id: string; name: string | null }; createdAt: string }) => ({
+        (m: { id: string; body: string; author: { id: string; name: string | null; pilotState: { characterSlug: string } | null }; createdAt: string }) => ({
           id: m.id,
           body: m.body,
           authorId: m.author?.id ?? "",
           authorName: m.author?.name ?? "Unknown",
+          authorSlug: m.author?.pilotState?.characterSlug ?? null,
           createdAt: m.createdAt,
         })
       );
@@ -104,12 +108,13 @@ export function ChatClient({ initialMessages, initialCursor, currentUser, curren
       pollsSinceFullRef.current = full ? 0 : pollsSinceFullRef.current + 1;
       cursorRef.current = data.cursor ?? null;
 
+      const unseen = fetched.filter((m) => !seenRef.current.has(m.id));
+      unseen.forEach((m) => seenRef.current.add(m.id));
+      if (unseen.length > 0 && !atBottomRef.current) setUnread((u) => u + unseen.length);
+
       setMessages((prev) => {
         const known = new Set(prev.map((m) => m.id));
         const fresh = fetched.filter((m) => !known.has(m.id));
-        if (fresh.length > 0 && !atBottomRef.current) {
-          setUnread((u) => u + fresh.length);
-        }
         if (full) return fetched;
         if (fresh.length === 0) return prev;
         return [...prev, ...fresh].slice(-CHAT_WINDOW);
@@ -175,6 +180,7 @@ export function ChatClient({ initialMessages, initialCursor, currentUser, curren
     setMessages((prev) => prev.filter((m) => m.authorId !== authorId));
     setMenuFor(null);
     setJustBlocked(authorName);
+    setIsSafetyOpen(true); // where the block is confirmed and can be undone
   }
 
   function handleUnblocked(authorId: string) {
@@ -183,12 +189,8 @@ export function ChatClient({ initialMessages, initialCursor, currentUser, curren
     resyncRef.current = true;
   }
 
-  async function send() {
-    const text = input.trim();
-    if (!text || sending) return;
-    setSending(true);
-    setError(null);
-
+  /** Resolves to what went wrong, or null when the message is up. */
+  async function send(text: string): Promise<string | null> {
     try {
       const res = await fetch("/api/game/chat", {
         method: "POST",
@@ -196,154 +198,86 @@ export function ChatClient({ initialMessages, initialCursor, currentUser, curren
         body: JSON.stringify({ body: text }),
       });
       const data = await res.json();
-      if (!res.ok) {
-        setError(data.error ?? "Send failed.");
-        return;
-      }
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: data.message.id,
-          body: data.message.body,
-          authorId: data.message.author?.id ?? "",
-          authorName: currentUser,
-          createdAt: new Date().toISOString(),
-        },
-      ]);
-      setInput("");
+      if (!res.ok) return data.error ?? "Your message was not sent.";
+      const sent: ChatMsg = {
+        id: data.message.id,
+        body: data.message.body,
+        authorId: data.message.author?.id ?? "",
+        authorName: currentUser,
+        authorSlug: data.message.author?.pilotState?.characterSlug ?? null,
+        createdAt: new Date().toISOString(),
+      };
+      seenRef.current.add(sent.id);
+      setMessages((prev) => [...prev, sent]);
       setAtBottom(true);
+      return null;
     } catch {
-      setError("Connection error.");
-    } finally {
-      setSending(false);
-    }
-  }
-
-  function handleKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
-    if (e.key === "Enter" && !e.shiftKey) {
-      e.preventDefault();
-      send();
+      return "Connection error. Try again.";
     }
   }
 
   function scrollToBottom() {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+    feedRef.current?.scrollTo({ top: feedRef.current.scrollHeight });
     setAtBottom(true);
     setUnread(0);
   }
 
-  const fmt = formatGameTime;
-
   return (
-    <>
-      <Panel as="div" padding="none" className="flex h-[70vh] flex-col overflow-hidden">
-        {/* Header */}
-        <div className="flex items-center justify-between border-b border-edge bg-surface-raised/60 px-3 py-2">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-ink-muted">Station Chat</p>
-          {onlineCount != null && (
-            <div className="flex items-center gap-1.5">
-              <span className="h-1.5 w-1.5 rounded-full bg-success shadow-sm shadow-success/50" />
-              <span className="text-[11px] font-semibold text-success">{onlineCount} online</span>
+    <div className={styles.room}>
+      <Panel padding="none" aria-label="Messages" className={styles.chat}>
+        <div className="flex min-h-[52px] items-center justify-between gap-3 border-b border-edge px-4 lg:min-h-[44px]">
+          <p className="text-[14px] text-ink-muted">{!onlineCount ? "Newest at the bottom" : `${onlineCount} ${onlineCount === 1 ? "pilot" : "pilots"} active now`}</p>
+          <ActionButton size="sm" className="lg:hidden" onClick={() => setIsSafetyOpen(!isSafetyOpen)} aria-expanded={isSafetyOpen} aria-controls="chat-safety">
+            {isSafetyOpen ? "Close" : "Stay safe"}
+          </ActionButton>
+        </div>
+
+        <div ref={feedRef} onScroll={handleScroll} tabIndex={0} role="region" aria-label="Chat messages" className={`${styles.feed} px-3 py-3 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent sm:px-4`}>
+          {messages.length === 0 ? (
+            <div className="flex h-full flex-col items-center justify-center text-center">
+              <p className="text-[18px] font-semibold text-ink">It is quiet in here.</p>
+              <p className="mt-1 text-[15px] text-ink-muted">Say hello to get it started.</p>
+            </div>
+          ) : (
+            <div className="flex min-h-full flex-col justify-end">
+              {groupByDay(messages).map((rows) => (
+                <ChatDay key={rows[0].message.id} date={rows[0].message.createdAt}>
+                  {rows.map(({ message, startsRun }) => (
+                    <ChatMessage
+                      key={message.id}
+                      message={message}
+                      startsRun={startsRun}
+                      isMine={message.authorId === currentUserId}
+                      isMenuOpen={menuFor === message.id}
+                      menuRef={menuRef}
+                      onMenu={() => setMenuFor(menuFor === message.id ? null : message.id)}
+                      onBlocked={() => handleBlocked(message.authorId, message.authorName)}
+                    />
+                  ))}
+                </ChatDay>
+              ))}
             </div>
           )}
+          {unread > 0 && !atBottom ? (
+            <div className="sticky bottom-0 flex justify-center">
+              <ActionButton size="sm" className="!border-accent !bg-surface-raised !text-accent" onClick={scrollToBottom}>{unread} new {unread === 1 ? "message" : "messages"}</ActionButton>
+            </div>
+          ) : null}
         </div>
 
-        {/* Message feed */}
-        <div ref={feedRef} onScroll={handleScroll} className="relative flex-1 overflow-y-auto px-3 py-3 space-y-1.5">
-          {messages.length === 0 && (
-            <p className="py-8 text-center text-[12px] text-ink-muted">
-              No messages yet. Start the conversation.
-            </p>
-          )}
-          {messages.map((msg) => {
-            const isMe = msg.authorId === currentUserId;
-            const menuOpen = menuFor === msg.id;
-            return (
-              <div key={msg.id}>
-                <div className={`flex gap-2 ${isMe ? "flex-row-reverse" : ""}`}>
-                  <div
-                    className={`min-w-0 max-w-[75%] break-words rounded-control border px-3 py-1.5 text-[13px] text-ink ${
-                      isMe
-                        ? "border-accent/30 bg-accent/10"
-                        : "border-edge bg-surface-sunken"
-                    }`}
-                  >
-                    {!isMe && (
-                      <Link
-                        href={`/pilot/${msg.authorId}`}
-                        className="mb-0.5 block text-[11px] font-semibold text-accent underline decoration-accent/40 underline-offset-2 hover:decoration-accent"
-                      >
-                        {msg.authorName}
-                      </Link>
-                    )}
-                    <span>{msg.body}</span>
-                  </div>
-                  <span className="shrink-0 self-end whitespace-nowrap text-[11px] tabular-nums text-ink-faint">{fmt(msg.createdAt)}</span>
-                  {!isMe && msg.authorId && (
-                    <button
-                      type="button"
-                      aria-label={`Safety options for ${msg.authorName}`}
-                      aria-expanded={menuOpen}
-                      onClick={() => setMenuFor(menuOpen ? null : msg.id)}
-                      className="inline-flex h-11 w-11 shrink-0 items-center justify-center self-end rounded-control text-[16px] text-ink-muted transition-colors hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
-                    >
-                      ⋯
-                    </button>
-                  )}
-                </div>
-                {menuOpen && (
-                  <div ref={menuRef} className="mt-1 flex flex-wrap items-center gap-2">
-                    <BlockButton
-                      userId={msg.authorId}
-                      name={msg.authorName}
-                      onChange={() => handleBlocked(msg.authorId, msg.authorName)}
-                    />
-                    <ReportButton contentType="chat" contentId={msg.id} name={msg.authorName} />
-                  </div>
-                )}
-              </div>
-            );
-          })}
-          <div ref={bottomRef} />
-
-          {/* Unread badge */}
-          {unread > 0 && !atBottom && (
-            <button
-              onClick={scrollToBottom}
-              className="sticky bottom-2 left-1/2 z-10 min-h-[44px] -translate-x-1/2 rounded-chip border border-accent/40 bg-surface-raised px-4 py-1 text-[12px] font-semibold text-accent shadow-lg transition-colors hover:bg-accent/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
-            >
-              {unread} new message{unread > 1 ? "s" : ""} ↓
-            </button>
-          )}
-        </div>
-
-        {/* Input */}
-        <div className="border-t border-edge bg-surface-raised/40 p-3">
-          {error && (
-            <p className="mb-1.5 text-[12px] text-danger">{error}</p>
-          )}
-          <div className="flex gap-2">
-            <input aria-label="Chat message"
-              type="text"
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              onKeyDown={handleKeyDown}
-              placeholder="Type a message... (Enter to send)"
-              maxLength={500}
-              className="min-h-[44px] min-w-0 flex-1 rounded-control border border-edge bg-surface-sunken px-3 py-2 text-base text-ink placeholder:text-ink-faint focus:border-accent/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 sm:text-[13px]"
-            />
-            <ActionButton
-              variant="primary"
-              onClick={send}
-              disabled={!input.trim() || sending}
-            >
-              {sending ? "..." : "Send"}
-            </ActionButton>
-          </div>
-          <p className="mt-1.5 text-[11px] text-ink-faint">Auto-refreshes every 5s (15s when idle) · 3s cooldown between messages</p>
-        </div>
+        <ChatComposer onSend={send} />
       </Panel>
-      <BlockedPilots key={justBlocked} justBlocked={justBlocked} onUnblocked={handleUnblocked} />
-    </>
+
+      <aside id="chat-safety" aria-label="Staying safe" className={`${styles.safety} space-y-3`} data-open={isSafetyOpen}>
+        <Panel as="div">
+          <h2 className="text-[16px] font-semibold text-ink">Stay safe</h2>
+          <ul className="mt-2 space-y-2 text-[14px] leading-relaxed text-ink-muted">
+            <li>Do not share your real name, address or password.</li>
+            <li>Press the three dots on a message to report it or block the pilot.</li>
+          </ul>
+        </Panel>
+        <BlockedPilots key={justBlocked} justBlocked={justBlocked} onUnblocked={handleUnblocked} />
+      </aside>
+    </div>
   );
 }

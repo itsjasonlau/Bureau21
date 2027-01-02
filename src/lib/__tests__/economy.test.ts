@@ -11,6 +11,7 @@ import {
   economyErrorResponse,
   economyTx,
   guardedPilotUpdate,
+  payReward,
   purchaseInventoryItem,
   settleLevelProgression,
   type Db,
@@ -162,13 +163,17 @@ describe("purchaseInventoryItem", () => {
     withTx(db);
     db.pilotState.updateManyAndReturn.mockResolvedValue([{ id: "p1", credits: 900 }]);
     db.inventoryItem.count.mockResolvedValue(INVENTORY_CAP - 1);
+    db.inventoryItem.create.mockResolvedValue({ id: "i1" });
 
-    await expect(purchaseInventoryItem("u1", 100, item, errors)).resolves.toEqual({ id: "p1", credits: 900 });
+    await expect(purchaseInventoryItem("u1", 100, item, errors)).resolves.toEqual({ pilot: { id: "p1", credits: 900 }, itemId: "i1" });
     expect(db.pilotState.updateManyAndReturn).toHaveBeenCalledWith({
       where: { AND: [{ userId: "u1" }, { credits: { gte: 100 } }] },
       data: { credits: { decrement: 100 } },
     });
-    expect(db.inventoryItem.create).toHaveBeenCalledWith({ data: { itemId: "blade", name: "Blade", pilotId: "p1" } });
+    expect(db.inventoryItem.create).toHaveBeenCalledWith({
+      data: { itemId: "blade", name: "Blade", pilotId: "p1" },
+      select: { id: true },
+    });
   });
 
   it("aborts without creating when the debit guard fails", async () => {
@@ -186,5 +191,17 @@ describe("purchaseInventoryItem", () => {
     db.inventoryItem.count.mockResolvedValue(INVENTORY_CAP);
     await expect(purchaseInventoryItem("u1", 100, item, errors)).rejects.toThrow("Inventory full.");
     expect(db.inventoryItem.create).not.toHaveBeenCalled();
+  });
+});
+
+describe("payReward", () => {
+  it("adds XP, and credits only up to the Int32 ceiling", async () => {
+    const db = fakeDb();
+    db.pilotState.updateManyAndReturn.mockResolvedValue([{ id: "p1", credits: 2_147_483_640 }]);
+    await expect(payReward(asDb(db), "u1", { credits: 150, xp: 50 })).resolves.toBe(7);
+    expect(db.pilotState.updateManyAndReturn.mock.calls.map(([call]) => call.data)).toEqual([
+      { xp: { increment: 50 } },
+      { credits: { increment: 7 } },
+    ]);
   });
 });

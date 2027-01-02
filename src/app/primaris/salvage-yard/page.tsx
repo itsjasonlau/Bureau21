@@ -1,37 +1,32 @@
 import { authOptions } from "@/auth";
-import { TopBar } from "@/components/layout/top-bar";
+import { PrimarisPlace } from "@/components/game/errand/primaris-place";
 import { SalvageYardClient } from "@/components/game/salvage-yard-client";
-import { GAME_CONSTANTS } from "@/lib/constants";
 import { getOrCreatePilotState } from "@/lib/game-state";
+import { ARMORY_PRICES } from "@/lib/item-data";
+import { prisma } from "@/lib/prisma";
+import { salvageOffer } from "@/lib/salvage-offer";
 import { getServerSession } from "next-auth";
-import Link from "next/link";
 import { redirect } from "next/navigation";
-import { PixelBanner } from "@/components/layout/pixel-banner";
 
 export default async function SalvageYardPage() {
   const session = await getServerSession(authOptions);
   if (!session?.user) redirect("/");
   const pilot = await getOrCreatePilotState(session.user.id, session.user.name);
-
+  const held = await prisma.inventoryItem.count({ where: { pilotId: pilot.id } });
   const now = new Date();
-  const minutesElapsed = Math.floor((now.getTime() - pilot.lastMotivationAt.getTime()) / (1000 * 60));
-  const regenAmount = Math.floor(minutesElapsed / GAME_CONSTANTS.MOTIVATION_REGEN_MINUTES);
-  const currentMotivation = Math.min(pilot.motivation + regenAmount, GAME_CONSTANTS.MOTIVATION_CAP_FREE);
+  const offer = salvageOffer(now);
+  const armoryPrices = Object.fromEntries(offer.items.map((item) => [item.name, ARMORY_PRICES[item.tier]]));
 
   return (
-    <>
-      <TopBar session={session} pilot={pilot} />
-      <main className="min-h-screen bg-black px-3 py-4">
-        <div className="mx-auto max-w-3xl space-y-3">
-          <div className="flex items-center gap-2 rounded-md border border-slate-800 bg-[#0a0d11] px-4 py-2.5">
-            <Link href="/primaris" className="text-[11px] text-slate-500 hover:text-cyan-300">← Primaris</Link>
-            <span className="text-slate-700">/</span>
-            <span className="text-[11px] text-slate-300">Salvage Yard</span>
-          </div>
-          <PixelBanner scene="salvage-yard" title="Salvage Yard" subtitle="Scavenge derelict ships for parts." />
-          <SalvageYardClient motivation={currentMotivation} credits={pilot.credits} />
-        </div>
-      </main>
-    </>
+    <PrimarisPlace href="/primaris/salvage-yard" session={session} pilot={pilot} title="Salvage Yard" description="Three pieces of gear from wrecked ships, new every day.">
+      <SalvageYardClient
+        motivation={{ value: pilot.motivation, at: pilot.lastMotivationAt.getTime() }}
+        credits={pilot.credits}
+        held={held}
+        offer={offer}
+        armoryPrices={armoryPrices}
+        serverNow={now.getTime()}
+      />
+    </PrimarisPlace>
   );
 }

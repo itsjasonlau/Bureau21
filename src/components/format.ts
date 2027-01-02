@@ -16,10 +16,10 @@ function buildFormatter(options: Intl.DateTimeFormatOptions): Intl.DateTimeForma
 }
 
 const FORMATTERS = {
-  date: buildFormatter({ year: "numeric", month: "numeric", day: "numeric" }),
+  date: buildFormatter({ year: "numeric", month: "short", day: "numeric" }),
   shortDate: buildFormatter({ month: "short", day: "numeric" }),
-  time: buildFormatter({ hour: "2-digit", minute: "2-digit" }),
-  shortDateTime: buildFormatter({ month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }),
+  time: buildFormatter({ hour: "2-digit", minute: "2-digit", hourCycle: "h23" }),
+  shortDateTime: buildFormatter({ month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }),
 } as const;
 
 export type GameDateStyle = keyof typeof FORMATTERS;
@@ -30,7 +30,7 @@ function format(value: DateInput, style: GameDateStyle): string {
   return FORMATTERS[style].format(date);
 }
 
-/** "11/18/2026" */
+/** "Nov 18, 2026" */
 export function formatGameDate(value: DateInput): string {
   return format(value, "date");
 }
@@ -48,4 +48,18 @@ export function formatGameTime(value: DateInput): string {
 /** "Nov 18, 09:41 PM" */
 export function formatGameDateTime(value: DateInput): string {
   return format(value, "shortDateTime");
+}
+
+/** Confidence moves in steps of 0.0125, so four decimals are exact. */
+const STAT_DECIMALS = 4;
+
+/** A fractional stat without floating point noise: 5.1499999999999995 reads "5.15". */
+export function formatStat(value: number): string {
+  return String(Number(value.toFixed(STAT_DECIMALS)));
+}
+
+/** The same for a change, with a plus sign on gains. */
+export function formatSignedStat(change: number): string {
+  const text = formatStat(change);
+  return Number(text) > 0 ? `+${text}` : text;
 }

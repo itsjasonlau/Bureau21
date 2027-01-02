@@ -1,215 +1,75 @@
-﻿"use client";
+"use client";
 
+import { useEffect, useState } from "react";
+import { ActionButton } from "@/components/ui/action-button";
+import { cx } from "@/components/ui/cx";
+import styles from "./auth.module.css";
+import { CONNECTION_PROBLEM, signInProblem } from "./form-problems";
+import { GoogleMark } from "./google-mark";
 import { LandingExperience } from "./landing-experience";
-import { FormEvent, useMemo, useState } from "react";
+import { SIGN_IN_PROBLEM_ID, SignInForm, type SignInValues } from "./sign-in-form";
+import { SignUpForm, type SignUpValues } from "./sign-up-form";
+import { submitGoogle } from "./submit-to-nextauth";
 
 type AuthMode = "signin" | "onboarding";
 
-async function getCsrfToken(): Promise<string> {
-  const res = await fetch("/api/auth/csrf");
-  const data = await res.json();
-  return data.csrfToken;
-}
+const MODES: readonly { id: AuthMode; label: string }[] = [{ id: "signin", label: "Sign in" }, { id: "onboarding", label: "Sign up" }];
 
-function submitCredentials(csrfToken: string, email: string, password: string) {
-  const form = document.createElement("form");
-  form.method = "POST";
-  form.action = "/api/auth/callback/credentials";
-  for (const [k, v] of Object.entries({
-    csrfToken,
-    email,
-    password,
-    callbackUrl: "/lobby",
-  })) {
-    const input = document.createElement("input");
-    input.type = "hidden";
-    input.name = k;
-    input.value = v;
-    form.appendChild(input);
+const TAB_CLASS = "min-h-[48px] flex-1 border-b-2 px-3 text-[16px] font-semibold transition-colors";
+
+export function LoginPanel({ errorCode }: { errorCode: string | null }) {
+  const [mode, setMode] = useState<AuthMode>(errorCode ? "signin" : "onboarding");
+  const [isBusy, setIsBusy] = useState(false);
+  const [problem, setProblem] = useState(() => signInProblem(errorCode));
+  // Kept here so that looking at the other tab loses nothing.
+  const [signIn, setSignIn] = useState<SignInValues>({ email: "", password: "" });
+  const [signUp, setSignUp] = useState<SignUpValues>({ pilotName: "", email: "", password: "", hasAgreed: false });
+
+  // A refused sign-in reloads the page at the top, far from the form. Focus reads the reason out.
+  useEffect(() => {
+    if (!errorCode) return;
+    const reason = document.getElementById(SIGN_IN_PROBLEM_ID);
+    reason?.scrollIntoView({ behavior: "instant", block: "center" });
+    reason?.focus({ preventScroll: true });
+  }, [errorCode]);
+
+  function show(next: AuthMode) {
+    if (next !== mode) setProblem(null);
+    setMode(next);
   }
-  document.body.appendChild(form);
-  form.submit();
-}
 
-export function LoginPanel() {
-  const [mode, setMode] = useState<AuthMode>("signin");
-  const [notice, setNotice] = useState("");
-  const [loading, setLoading] = useState(false);
-
-  const [signInEmail, setSignInEmail] = useState("");
-  const [signInPassword, setSignInPassword] = useState("");
-
-  const [pilotName, setPilotName] = useState("");
-  const [onboardEmail, setOnboardEmail] = useState("");
-  const [onboardPassword, setOnboardPassword] = useState("");
-  const [acceptedPrivacy, setAcceptedPrivacy] = useState(false);
-
-  const isOnboardingValid = useMemo(() => {
-    return (
-      pilotName.trim().length >= 2 &&
-      onboardEmail.includes("@") &&
-      onboardPassword.length >= 8 &&
-      acceptedPrivacy
-    );
-  }, [pilotName, onboardEmail, onboardPassword, acceptedPrivacy]);
-
-  async function handleGoogleSignIn() {
-    setNotice("");
-    setLoading(true);
+  async function withGoogle() {
+    setProblem(null);
+    setIsBusy(true);
     try {
-      const csrfToken = await getCsrfToken();
-      const form = document.createElement("form");
-      form.method = "POST";
-      form.action = "/api/auth/signin/google";
-      for (const [k, v] of Object.entries({ csrfToken, callbackUrl: "/lobby" })) {
-        const input = document.createElement("input");
-        input.type = "hidden";
-        input.name = k;
-        input.value = v;
-        form.appendChild(input);
-      }
-      document.body.appendChild(form);
-      form.submit();
+      await submitGoogle();
     } catch {
-      setNotice("Google sign-in failed.");
-      setLoading(false);
+      setProblem(CONNECTION_PROBLEM);
+      setIsBusy(false);
     }
   }
 
-  async function handleSignIn(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setNotice("");
-
-    if (!signInEmail.includes("@") || signInPassword.length < 8) {
-      setNotice("Use a valid email and a password with at least 8 characters.");
-      return;
-    }
-
-    setLoading(true);
-
-    try {
-      const csrfToken = await getCsrfToken();
-      submitCredentials(csrfToken, signInEmail, signInPassword);
-    } catch (err) {
-      setNotice(`Sign-in error: ${err instanceof Error ? err.message : String(err)}`);
-      setLoading(false);
-    }
-  }
-
-  async function handleOnboarding(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setNotice("");
-
-    if (!isOnboardingValid) {
-      setNotice("Complete all onboarding fields and accept the privacy terms.");
-      return;
-    }
-
-    setLoading(true);
-    setNotice("Registering account...");
-
-    try {
-      const response = await fetch("/api/auth/register", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          pilotName,
-          email: onboardEmail,
-          password: onboardPassword,
-        }),
-      });
-
-      let payload: { error?: string } | null = null;
-      try { payload = await response.json(); } catch { payload = null; }
-
-      if (!response.ok) {
-        setNotice(payload?.error ?? `Registration failed (${response.status})`);
-        setLoading(false);
-        return;
-      }
-
-      setNotice("Account created! Signing in...");
-      const csrfToken = await getCsrfToken();
-      submitCredentials(csrfToken, onboardEmail, onboardPassword);
-    } catch (err) {
-      setNotice(`Error: ${err instanceof Error ? err.message : String(err)}`);
-      setLoading(false);
-    }
-  }
+  const form = { problem, onProblem: setProblem, isBusy, onBusy: setIsBusy };
 
   return (
-    <LandingExperience onBoard={() => setMode("onboarding")} onSignIn={() => setMode("signin")}>
-      <section className="relative mx-auto max-w-md px-4 pb-20 pt-4">
-        <div className="relative overflow-hidden rounded-2xl border border-slate-700/60 bg-slate-950/85 shadow-[0_8px_80px_rgba(0,0,0,0.5),0_0_40px_rgba(8,145,178,0.08)] backdrop-blur-2xl">
-          <div className="h-[2px] bg-gradient-to-r from-transparent via-cyan-400/60 to-transparent" />
-          <div className="p-5 sm:p-7">
-            <div className="mb-6 grid grid-cols-2 gap-1 rounded-lg border border-slate-800 bg-black/50 p-1 font-display text-xs uppercase tracking-[0.2em]">
-              <button type="button" aria-pressed={mode === "signin"} onClick={() => setMode("signin")} className={`rounded-md px-3 py-2.5 transition-all ${mode === "signin" ? "bg-cyan-500/20 text-cyan-200 shadow-[inset_0_1px_0_rgba(34,211,238,0.15)]" : "text-slate-500 hover:text-slate-300"}`}>Sign In</button>
-              <button type="button" aria-pressed={mode === "onboarding"} onClick={() => setMode("onboarding")} className={`rounded-md px-3 py-2.5 transition-all ${mode === "onboarding" ? "bg-amber-500/20 text-amber-200 shadow-[inset_0_1px_0_rgba(245,158,11,0.15)]" : "text-slate-500 hover:text-slate-300"}`}>Sign Up</button>
-            </div>
-
-            <button type="button" onClick={handleGoogleSignIn} disabled={loading} className="mb-5 flex w-full items-center justify-center gap-3 rounded-lg border border-slate-700/80 bg-slate-900/80 px-4 py-3 text-sm font-medium text-slate-200 transition hover:border-slate-500 hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60">
-              <svg className="h-4 w-4" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 01-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18A10.96 10.96 0 001 12c0 1.77.42 3.45 1.18 4.93l3.66-2.84z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
-              Continue with Google
+    <LandingExperience onBoard={() => show("onboarding")} onSignIn={() => show("signin")}>
+      <div className={cx(styles.onLanding, "text-ink")}>
+        <div role="group" aria-label="Sign in or sign up" className="mb-5 flex border-b border-edge">
+          {MODES.map(({ id, label }) => (
+            <button key={id} type="button" aria-pressed={mode === id} disabled={isBusy} onClick={() => show(id)} className={cx(TAB_CLASS, mode === id ? "border-accent text-ink" : "border-transparent text-ink-muted hover:text-ink")}>
+              {label}
             </button>
-
-            <div className="mb-5 flex items-center gap-3">
-              <div className="h-px flex-1 bg-gradient-to-r from-transparent via-slate-700 to-transparent" />
-              <span className="font-display text-[11px] uppercase tracking-[0.25em] text-slate-400">or</span>
-              <div className="h-px flex-1 bg-gradient-to-r from-transparent via-slate-700 to-transparent" />
-            </div>
-
-            {mode === "signin" ? (
-              <form onSubmit={handleSignIn} className="space-y-4">
-                <label htmlFor="signin-email" className="block">
-                  <span className="font-display text-[10px] uppercase tracking-[0.2em] text-slate-400">Email</span>
-                  <input id="signin-email" name="email" autoComplete="email" type="email" value={signInEmail} onChange={(e) => setSignInEmail(e.target.value)} placeholder="pilot@bureau21.net" className="mt-1.5 w-full rounded-lg border border-slate-700/80 bg-black/40 px-4 py-3 text-base sm:text-sm text-slate-100 outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70 transition placeholder:text-slate-500 focus:border-cyan-500 focus:shadow-[0_0_12px_rgba(34,211,238,0.1)]" required />
-                </label>
-                <label htmlFor="signin-password" className="block">
-                  <span className="font-display text-[10px] uppercase tracking-[0.2em] text-slate-400">Password</span>
-                  <input id="signin-password" name="password" autoComplete="current-password" type="password" value={signInPassword} onChange={(e) => setSignInPassword(e.target.value)} placeholder="At least 8 characters" className="mt-1.5 w-full rounded-lg border border-slate-700/80 bg-black/40 px-4 py-3 text-base sm:text-sm text-slate-100 outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70 transition placeholder:text-slate-500 focus:border-cyan-500 focus:shadow-[0_0_12px_rgba(34,211,238,0.1)]" required />
-                </label>
-                <button type="submit" disabled={loading} className="group relative w-full overflow-hidden rounded-lg bg-gradient-to-r from-cyan-500 to-blue-600 px-4 py-3.5 font-display text-xs font-bold uppercase tracking-[0.2em] text-white shadow-[0_0_20px_rgba(6,182,212,0.25)] transition hover:shadow-[0_0_30px_rgba(6,182,212,0.4)] disabled:cursor-not-allowed disabled:opacity-60">
-                  <span className="relative z-10">{loading ? "Authenticating..." : "Launch Session"}</span>
-                  <span className="absolute inset-0 bg-gradient-to-r from-cyan-400 to-blue-500 opacity-0 transition group-hover:opacity-100" />
-                </button>
-                <a href="/forgot-password" className="block text-center font-display text-[11px] uppercase tracking-[0.25em] text-slate-400 transition hover:text-cyan-400">Forgot credentials?</a>
-              </form>
-            ) : (
-              <form onSubmit={handleOnboarding} className="space-y-4">
-                <div className="rounded-lg border border-fuchsia-500/20 bg-fuchsia-950/20 p-3">
-                  <p className="font-display text-[10px] uppercase tracking-[0.2em] text-fuchsia-300">Alien Model</p>
-                  <p className="mt-1 text-xs text-slate-400">Choose your alien on the first loading screen after sign-up.</p>
-                </div>
-                <label htmlFor="onboard-alias" className="block">
-                  <span className="font-display text-[10px] uppercase tracking-[0.2em] text-slate-400">Pilot Alias</span>
-                  <input id="onboard-alias" name="alias" autoComplete="nickname" type="text" value={pilotName} onChange={(e) => setPilotName(e.target.value)} placeholder="Nova-21" className="mt-1.5 w-full rounded-lg border border-slate-700/80 bg-black/40 px-4 py-3 text-base sm:text-sm text-slate-100 outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70 transition placeholder:text-slate-500 focus:border-amber-500 focus:shadow-[0_0_12px_rgba(245,158,11,0.1)]" required />
-                </label>
-                <label htmlFor="onboard-email" className="block">
-                  <span className="font-display text-[10px] uppercase tracking-[0.2em] text-slate-400">Email</span>
-                  <input id="onboard-email" name="email" autoComplete="email" type="email" value={onboardEmail} onChange={(e) => setOnboardEmail(e.target.value)} placeholder="newpilot@bureau21.net" className="mt-1.5 w-full rounded-lg border border-slate-700/80 bg-black/40 px-4 py-3 text-base sm:text-sm text-slate-100 outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70 transition placeholder:text-slate-500 focus:border-amber-500 focus:shadow-[0_0_12px_rgba(245,158,11,0.1)]" required />
-                </label>
-                <label htmlFor="onboard-password" className="block">
-                  <span className="font-display text-[10px] uppercase tracking-[0.2em] text-slate-400">Password</span>
-                  <input id="onboard-password" name="password" autoComplete="new-password" type="password" value={onboardPassword} onChange={(e) => setOnboardPassword(e.target.value)} placeholder="Minimum 8 characters" className="mt-1.5 w-full rounded-lg border border-slate-700/80 bg-black/40 px-4 py-3 text-base sm:text-sm text-slate-100 outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70 transition placeholder:text-slate-500 focus:border-amber-500 focus:shadow-[0_0_12px_rgba(245,158,11,0.1)]" required />
-                </label>
-                <label htmlFor="onboard-consent" className="flex items-start gap-3 rounded-lg border border-slate-800 bg-black/30 p-3 text-[11px] text-slate-500">
-                  <input id="onboard-consent" type="checkbox" checked={acceptedPrivacy} onChange={(e) => setAcceptedPrivacy(e.target.checked)} className="mt-0.5 accent-amber-400" />
-                  I consent to account provisioning and secure session telemetry for gameplay.
-                </label>
-                <button type="submit" disabled={!isOnboardingValid || loading} className="group relative w-full overflow-hidden rounded-lg bg-gradient-to-r from-amber-500 to-orange-600 px-4 py-3.5 font-display text-xs font-bold uppercase tracking-[0.2em] text-white shadow-[0_0_20px_rgba(245,158,11,0.2)] transition hover:shadow-[0_0_30px_rgba(245,158,11,0.35)] disabled:cursor-not-allowed disabled:opacity-50">
-                  <span className="relative z-10">{loading ? "Provisioning..." : "Create Pilot Account"}</span>
-                  <span className="absolute inset-0 bg-gradient-to-r from-amber-400 to-orange-500 opacity-0 transition group-hover:opacity-100" />
-                </button>
-              </form>
-            )}
-
-            {notice ? (
-              <p role="status" aria-live="polite" className="mt-5 rounded-lg border border-cyan-500/20 bg-cyan-950/20 p-3 font-display text-[10px] uppercase tracking-[0.15em] text-cyan-200/90">{notice}</p>
-            ) : null}
-          </div>
+          ))}
         </div>
-      </section>
+
+        {mode === "signin" ? <SignInForm values={signIn} onChange={setSignIn} {...form} /> : <SignUpForm values={signUp} onChange={setSignUp} {...form} />}
+
+        <p className="my-4 text-center text-[14px] text-ink-muted">or</p>
+        <ActionButton block onClick={withGoogle} disabled={isBusy}>
+          <GoogleMark />
+          Continue with Google
+        </ActionButton>
+      </div>
     </LandingExperience>
   );
 }

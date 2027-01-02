@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   HERO_MAX_LEVEL,
   HERO_TEMPLATES,
-  RARITY_WEIGHTS,
   applyHeroXpProgression,
   computeHeroBonuses,
   heroEffectiveBonus,
@@ -22,12 +21,6 @@ describe("hero templates", () => {
     const slugs = HERO_TEMPLATES.map((t) => t.slug);
 
     expect(new Set(slugs).size).toBe(slugs.length);
-  });
-
-  it("have rarity weights that add up to 100%", () => {
-    const total = Object.values(RARITY_WEIGHTS).reduce((sum, weight) => sum + weight, 0);
-
-    expect(total).toBe(100);
   });
 });
 

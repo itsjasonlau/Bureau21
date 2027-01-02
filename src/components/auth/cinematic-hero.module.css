@@ -1,18 +1,15 @@
-.hero.hero {
-  max-width: none;
-  min-height: 760px;
-  padding: 100px max(5%, calc((100% - 1260px) / 2)) 150px;
+.hero {
+  position: relative;
   isolation: isolate;
+  display: flex;
+  align-items: center;
+  min-height: min(780px, calc(100svh - 76px));
+  padding: 56px var(--edge) 88px;
   overflow: hidden;
-  grid-template-columns: 1fr 1fr;
   background: #03090f;
 }
-.backdrop {
-  position: absolute;
-  inset: -18px;
-  z-index: -3;
-}
 .art {
+  z-index: -3;
   object-fit: cover;
   object-position: center 52%;
 }
@@ -21,165 +18,78 @@
   inset: 0;
   z-index: -1;
   background:
-    linear-gradient(90deg, #040b12ed, #040b129c 37%, #040b121a 70%),
-    linear-gradient(0deg, #080f13, transparent 28%, transparent 85%, #080f1344);
+    linear-gradient(90deg, #040b12f2, #040b12b8 38%, #040b121a 68%),
+    linear-gradient(0deg, #080f13, transparent 24%);
 }
-.hero h1 {
-  text-shadow: 0 3px 35px #0008;
+.copy {
+  max-width: 640px;
 }
-.traffic {
-  position: absolute;
-  inset: 0 0 0 40%;
-  z-index: -2;
-  pointer-events: none;
-  overflow: hidden;
-}
-.flight,
-.farFlight {
+
+/* The ship's nose points down and to the left, so that is the way it flies. */
+.flight {
   position: absolute;
   inset: 0;
+  z-index: -2;
+  pointer-events: none;
+  animation: fly-past 26s linear infinite;
 }
 .ship {
   position: absolute;
-  width: 150px;
+  top: 8%;
   left: 0;
-  top: 35%;
-  filter: drop-shadow(-10px 0 8px #69dfff55);
+  width: 170px;
+  height: auto;
 }
-.distantShip {
+.hero[data-paused="true"] .flight {
+  animation-play-state: paused;
+}
+@keyframes fly-past {
+  from { transform: translate3d(102%, -6%, 0); }
+  to { transform: translate3d(-15%, 62%, 0); }
+}
+.pause {
   position: absolute;
-  width: 65px;
-  top: 22%;
-  left: 0;
-  opacity: 0.8;
-}
-.destination {
-  position: absolute;
-  right: max(5%, calc((100% - 1260px) / 2));
-  bottom: 170px;
-  display: flex;
-  align-items: center;
-  gap: 20px;
-  padding: 18px 22px;
-  border-left: 1px solid #a6e9ef88;
-  background: #07131b8c;
-  backdrop-filter: blur(8px);
-}
-.target {
-  color: #beefdf;
-  font-size: 35px;
-  font-weight: 200;
-}
-.destination div > span {
-  font: 8px monospace;
-  letter-spacing: 0.2em;
-  color: #bdd2d5;
-}
-.destination strong {
-  display: block;
+  right: var(--edge);
+  bottom: 20px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid #63818b;
+  border-radius: 4px;
+  background: #061019cc;
+  color: #d5e1e2;
   font-size: 14px;
-  letter-spacing: 0.1em;
-  font-weight: 500;
-  margin: 8px 0;
 }
-.destination small {
-  color: #bacbd0;
-  font-size: 10px;
-}
-.arrivalBar {
-  position: absolute;
-  bottom: 30px;
-  left: max(5%, calc((100% - 1260px) / 2));
-  right: max(5%, calc((100% - 1260px) / 2));
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 20px;
-  border-top: 1px solid #88b5bd44;
-  padding-top: 20px;
-  color: #bbced2;
-  font: 9px monospace;
-  letter-spacing: 0.1em;
-}
-.arrivalBar i {
-  margin: 0 15px;
-  color: #597d87;
-}
-.arrivalBar button {
-  padding: 10px 12px;
-  border: 1px solid #63818b66;
-  background: #06101999;
-  white-space: nowrap;
-}
-.arrivalBar button:hover {
+.pause:hover {
   border-color: #beefdf;
+  color: #beefdf;
 }
-.liveDot {
-  display: inline-block;
-  width: 5px;
-  height: 5px;
-  background: #beefdf;
-  border-radius: 50%;
-  margin-right: 10px;
-}
-@media (max-width: 1000px) {
-  .hero.hero {
-    min-height: 730px;
-    grid-template-columns: 1.4fr 1fr;
-  }
-  .destination {
-    bottom: 125px;
-    padding: 14px;
-  }
-  .arrivalNote {
-    display: none;
-  }
-  .arrivalBar i {
-    display: none;
-  }
-}
+
 @media (max-width: 760px) {
-  .hero.hero {
-    min-height: 920px;
-    display: block;
-    padding: 55px 5% 390px;
-  }
-  .backdrop {
-    top: 250px;
+  .hero {
+    align-items: flex-start;
+    min-height: max(700px, calc(100svh - 64px));
+    padding-top: 28px;
   }
   .art {
-    object-position: 64% center;
+    object-position: 84% center;
+    /* The bright heart of the station shows under the button. */
+    transform: translateY(36%);
+    mask-image: linear-gradient(180deg, transparent, #000 26%);
   }
   .shade {
-    background: linear-gradient(
-      180deg,
-      #040b12 0%,
-      #040b12 35%,
-      #040b12a6 53%,
-      #040b1211 70%,
-      #080f13 98%
-    );
-  }
-  .destination {
-    bottom: 105px;
-    right: 5%;
-    left: 5%;
-    background: #07131b99;
-  }
-  .arrivalBar {
-    font-size: 7px;
-    bottom: 25px;
-    gap: 8px;
-  }
-  .arrivalBar button {
-    font-size: 9px;
-    letter-spacing: 0;
-  }
-  .traffic {
-    left: 0;
-    top: 400px;
+    background: linear-gradient(180deg, #040b12 0%, #040b12e6 46%, #040b1233 68%, #080f13 100%);
   }
   .ship {
-    width: 100px;
+    top: 46%;
+    width: 120px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .flight {
+    transform: translate3d(68%, 14%, 0);
+    animation: none;
+  }
+  .pause {
+    display: none;
   }
 }

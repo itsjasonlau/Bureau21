@@ -4,14 +4,18 @@ export type BureauNavLink = {
 };
 
 /**
- * One player-facing name per place. Top nav, lobby rail, the mobile tab bar,
+ * One player-facing name per place. Top nav, the Bridge, the mobile tab bar,
  * the "More" sheet and page breadcrumbs all read their labels from here so a
  * destination never goes by two names.
  */
 export const NAV_LABELS = {
-  lobby: "Lobby",
+  lobby: "Bridge",
   heroes: "Mechas",
   chat: "Town Hall",
+  shipyard: "Shipyard",
+  war: "Fleet Command",
+  garden: "Garden",
+  gear: "Gear Room",
 } as const;
 
 export const lobbyLink: BureauNavLink = { href: "/lobby", label: NAV_LABELS.lobby };
@@ -21,6 +25,7 @@ export const topNavLinks: BureauNavLink[] = [
   { href: "/gym", label: "Gym" },
   { href: "/primaris", label: "Primaris" },
   { href: "/battle", label: "Battle" },
+  { href: "/war", label: NAV_LABELS.war },
   { href: "/heroes", label: NAV_LABELS.heroes },
   { href: "/station", label: "Station" },
   { href: "/boards", label: "Boards" },
@@ -30,16 +35,19 @@ export const topNavLinks: BureauNavLink[] = [
 
 export const sideRailLinks: BureauNavLink[] = [
   { href: "/house", label: "House" },
-  { href: "/inventory", label: "Inventory" },
+  { href: "/inventory", label: NAV_LABELS.gear },
   { href: "/bank", label: "Bank" },
   { href: "/gym", label: "Gym" },
   { href: "/primaris", label: "Primaris" },
   { href: "/battle", label: "Battle" },
+  { href: "/war", label: NAV_LABELS.war },
   { href: "/heroes", label: NAV_LABELS.heroes },
   { href: "/station", label: "Station" },
+  { href: "/station/shipyard", label: NAV_LABELS.shipyard },
   { href: "/station/armory", label: "Armory" },
   { href: "/station/bazaar", label: "Bazaar" },
   { href: "/station/academy", label: "The Academy" },
+  { href: "/garden", label: NAV_LABELS.garden },
   { href: "/station/hydroponics", label: "Hydroponics Bay" },
   { href: "/station/syndicate-row", label: "Syndicate Row" },
   { href: "/station/docking-bay", label: "Docking Bay" },
@@ -48,7 +56,7 @@ export const sideRailLinks: BureauNavLink[] = [
   { href: "/boards", label: "Boards" },
   { href: "/quickposts", label: "QuickPosts" },
   { href: "/chat", label: NAV_LABELS.chat },
-  { href: "/account", label: "My Account" },
+  { href: "/account", label: "Account" },
   { href: "/settings", label: "Settings" },
   { href: "/updates", label: "Updates" },
 ];

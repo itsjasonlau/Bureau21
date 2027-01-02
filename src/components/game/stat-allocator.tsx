@@ -1,33 +1,42 @@
 "use client";
 
-import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { ActionButton } from "@/components/ui/action-button";
+import { Panel } from "@/components/ui/panel";
+import { SectionHeader } from "@/components/ui/section-header";
 
 interface Props {
   unspentPoints: number;
   level: number;
   hpPerPoint: number;
+  confidenceCap: number;
 }
 
-const STATS = [
-  { key: "hp", label: "Life Force (HP)", color: "text-emerald-400" },
-  { key: "strength", label: "Strength", color: "text-red-400" },
-  { key: "speed", label: "Speed", color: "text-cyan-400" },
-  { key: "endurance", label: "Endurance", color: "text-amber-400" },
-  { key: "confidence", label: "Confidence (max 50)", color: "text-yellow-400" },
-] as const;
+const STEPS = [1, 5];
 
-export function StatAllocator({ unspentPoints, level, hpPerPoint: hpp }: Props) {
+const pointsText = (count: number) => `${count} ${count === 1 ? "point" : "points"}`;
+
+/** Level-up points waiting to be spent. Gone once they are. */
+export function StatAllocator({ unspentPoints, hpPerPoint, confidenceCap }: Props) {
   const router = useRouter();
   const [remaining, setRemaining] = useState(unspentPoints);
   const [loading, setLoading] = useState<string | null>(null);
-  const [message, setMessage] = useState<string | null>(null);
+  const [message, setMessage] = useState<{ text: string; isError: boolean } | null>(null);
 
   if (remaining <= 0) return null;
 
+  const stats = [
+    { key: "hp", label: "Life Force", effect: `+${hpPerPoint} each` },
+    { key: "strength", label: "Strength", effect: "+1 each" },
+    { key: "speed", label: "Speed", effect: "+1 each" },
+    { key: "endurance", label: "Endurance", effect: "+1 each" },
+    { key: "confidence", label: "Confidence", effect: `+1 each, up to ${confidenceCap}` },
+  ];
+
   async function allocate(stat: string, points: number) {
     if (loading) return;
-    setLoading(stat);
+    setLoading(`${stat}-${points}`);
     setMessage(null);
     try {
       const res = await fetch("/api/game/allocate", {
@@ -36,66 +45,45 @@ export function StatAllocator({ unspentPoints, level, hpPerPoint: hpp }: Props) 
         body: JSON.stringify({ stat, points }),
       });
       const data = await res.json();
-      if (!res.ok) {
-        setMessage(data.error ?? "Failed.");
-        return;
-      }
+      if (!res.ok) return setMessage({ text: data.error ?? "That did not work. Try again.", isError: true });
       setRemaining(data.remaining);
-      setMessage(`Allocated: ${data.gain}`);
+      setMessage({ text: `Added: ${data.gain}`, isError: false });
       router.refresh();
     } catch {
-      setMessage("Connection error.");
+      setMessage({ text: "Connection lost. Try again.", isError: true });
     } finally {
       setLoading(null);
     }
   }
 
   return (
-    <section className="rounded-md border border-cyan-900/40 bg-[#0a0f14] p-4 space-y-3">
-      <div className="flex items-center justify-between">
-        <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-cyan-400">
-          ⬆ Stat Allocation
-        </p>
-        <span className="rounded-full bg-cyan-900/30 border border-cyan-700/40 px-3 py-0.5 text-[11px] font-bold text-cyan-300 font-mono">
-          {remaining} pts
-        </span>
-      </div>
-
-      <p className="text-[10px] text-slate-500">
-        You have unspent allocation points. Assign them to improve your stats.
-      </p>
-
-      <div className="grid grid-cols-1 gap-1.5">
-        {STATS.map((s) => (
-          <div
-            key={s.key}
-            className="flex items-center justify-between rounded border border-slate-800 bg-black/40 px-3 py-2"
-          >
-            <div>
-              <span className={`text-[11px] font-semibold ${s.color}`}>{s.label}</span>
-              <span className="ml-2 text-[10px] text-slate-400">
-                +1 per point
-              </span>
-            </div>
-            <div className="flex gap-1">
-              {[1, 5].filter((n) => n <= remaining).map((n) => (
-                <button
+    <Panel variant="accent" padding="lg">
+      <SectionHeader title={`${pointsText(remaining)} to spend`} className="mb-3" />
+      <ul className="grid gap-x-8 sm:grid-cols-2">
+        {stats.map(({ key, label, effect }) => (
+          <li key={key} className="flex items-center justify-between gap-3 border-t border-edge py-2">
+            <span className="min-w-0">
+              <span className="block text-[15px] font-semibold text-ink">{label}</span>
+              <span className="block text-[14px] text-ink-muted">{effect}</span>
+            </span>
+            <span className="flex flex-none gap-2">
+              {STEPS.filter((n) => n <= remaining).map((n) => (
+                <ActionButton
                   key={n}
-                  onClick={() => allocate(s.key, n)}
-                  disabled={!!loading}
-                  className="rounded bg-slate-800 hover:bg-slate-700 border border-slate-700/50 px-2.5 py-1 text-[10px] font-bold text-slate-300 transition disabled:opacity-30"
+                  size="sm"
+                  loading={loading === `${key}-${n}`}
+                  disabled={loading !== null && loading !== `${key}-${n}`}
+                  aria-label={`Put ${pointsText(n)} into ${label}`}
+                  onClick={() => void allocate(key, n)}
                 >
-                  {loading === s.key ? "..." : `+${n}`}
-                </button>
+                  +{n}
+                </ActionButton>
               ))}
-            </div>
-          </div>
+            </span>
+          </li>
         ))}
-      </div>
-
-      {message && (
-        <p className="text-[10px] text-cyan-300 text-center">{message}</p>
-      )}
-    </section>
+      </ul>
+      <p role="status" className={`text-[14px] ${message?.isError ? "text-danger" : "text-success"}`}>{message?.text}</p>
+    </Panel>
   );
 }

@@ -1,12 +1,14 @@
 import { authOptions } from "@/auth";
 import { ChatClient } from "@/components/game/chat-client";
+import styles from "@/components/game/comms/chat.module.css";
+import { PAGE_EDGE, PAGE_WIDTH } from "@/components/layout/page-frame";
 import { TopBar } from "@/components/layout/top-bar";
+import { cx } from "@/components/ui/cx";
+import { PageHeader } from "@/components/ui/page-header";
 import { loadChatFeed } from "@/lib/chat-feed";
+import { NAV_LABELS } from "@/lib/navigation";
 import { getServerSession } from "next-auth";
-import Link from "next/link";
 import { redirect } from "next/navigation";
-import { PixelBanner } from "@/components/layout/pixel-banner";
-import { Panel } from "@/components/ui/panel";
 
 export default async function ChatPage() {
   const session = await getServerSession(authOptions);
@@ -17,27 +19,16 @@ export default async function ChatPage() {
   return (
     <>
       <TopBar session={session} />
-      <main className="min-h-screen bg-black px-3 py-4">
-        <div className="mx-auto max-w-3xl space-y-3">
-          <Panel as="nav" padding="none" aria-label="Breadcrumb" className="flex items-center gap-2 px-4">
-            <Link
-              href="/lobby"
-              className="inline-flex min-h-[44px] items-center rounded-chip text-[12px] text-ink-muted transition-colors hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
-            >
-              ← Lobby
-            </Link>
-            <span aria-hidden="true" className="text-ink-faint">/</span>
-            <span className="text-[12px] font-semibold text-accent">Town Hall</span>
-          </Panel>
-
-          <PixelBanner scene="chat" title="Town Hall" subtitle="Open comms channel. Refreshes every 10 seconds." />
-
+      <main className={cx(styles.page, PAGE_EDGE, "pb-3 pt-2 sm:py-4")}>
+        <div className={cx(styles.column, PAGE_WIDTH)}>
+          <PageHeader title={NAV_LABELS.chat} description="Talk with every pilot on the station." trail={[{ label: "Bridge", href: "/lobby" }]} />
           <ChatClient
             initialMessages={messages.map((m) => ({
               id: m.id,
               body: m.body,
               authorId: m.author.id,
               authorName: m.author.name ?? "Unknown",
+              authorSlug: m.author.pilotState?.characterSlug ?? null,
               createdAt: m.createdAt.toISOString(),
             }))}
             initialCursor={cursor}

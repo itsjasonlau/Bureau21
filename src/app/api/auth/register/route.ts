@@ -8,8 +8,10 @@ import { issueEmailVerification } from "@/lib/email-verification-server";
 import { clientIp } from "@/lib/client-ip";
 import { durableRateLimit, tooManyRequests } from "@/lib/rate-limit";
 import { defaultStarterCharacter, starterCharacters } from "@/lib/starter-characters";
+import { readyCooldowns } from "@/lib/new-pilot";
 import { starterGearItems } from "@/lib/starter-gear";
 import { generateWalletAddress } from "@/lib/wallet";
+import { sameText } from "@/lib/same-text";
 
 const REGISTER_WINDOW_MS = 15 * 60_000;
 const REGISTER_MAX_PER_IP = 5;
@@ -95,7 +97,7 @@ export async function POST(request: Request) {
       await claimCallsign(tx, pilotName);
 
       const existing = await tx.user.findFirst({
-        where: { email: { equals: email, mode: "insensitive" } },
+        where: { email: sameText(email) },
         select: { id: true },
       });
       if (existing) throw new EmailInUseError();
@@ -112,6 +114,7 @@ export async function POST(request: Request) {
               callsign: pilotName,
               characterSlug: starterCharacter ?? defaultStarterCharacter,
               appearanceNeedsSetup: true,
+              ...readyCooldowns(),
               inventory: { create: starterGearItems() },
             },
           },

@@ -62,7 +62,7 @@ export async function POST(req: Request) {
     where: { id: parsed.data.heroId, pilotId: pilot.id },
   });
   if (!hero) {
-    return NextResponse.json({ error: "Hero not found" }, { status: 404 });
+    return NextResponse.json({ error: "Mecha not found." }, { status: 404 });
   }
 
   if (parsed.data.active) {
@@ -72,7 +72,7 @@ export async function POST(req: Request) {
     });
     if (activeCount >= HERO_MAX_ACTIVE) {
       return NextResponse.json(
-        { error: `Maximum ${HERO_MAX_ACTIVE} active heroes allowed. Deactivate one first.` },
+        { error: `Your squad is full with ${HERO_MAX_ACTIVE} mechas. Rest one first.` },
         { status: 409 }
       );
     }
@@ -84,7 +84,7 @@ export async function POST(req: Request) {
     data: { active: parsed.data.active },
   });
   if (!updated) {
-    return NextResponse.json({ error: "Hero not found" }, { status: 404 });
+    return NextResponse.json({ error: "Mecha not found." }, { status: 404 });
   }
 
   return NextResponse.json({

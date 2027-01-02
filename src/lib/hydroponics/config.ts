@@ -141,8 +141,8 @@ export interface StaffRoleDef {
 }
 
 export const STAFF_ROLES: StaffRoleDef[] = [
-  { role: "gardener",  label: "Gardener",  description: "Auto-replants plots after harvest",         baseWagePerHour: 5,  icon: "🧑‍🌾" },
-  { role: "harvester", label: "Harvester", description: "Auto-harvests ready plots",                 baseWagePerHour: 10, icon: "⛏️" },
+  { role: "gardener",  label: "Gardener",  description: "While you are away, picks each ripe plot once and replants it",         baseWagePerHour: 5,  icon: "🧑‍🌾" },
+  { role: "harvester", label: "Harvester", description: "While you are away, picks ripe plots into your store",                 baseWagePerHour: 10, icon: "⛏️" },
   { role: "botanist",  label: "Botanist",  description: "Boosts quality tier rolls on assigned property", baseWagePerHour: 20, icon: "🔬" },
   { role: "security",  label: "Security",  description: "Reduces random event risk on assigned property", baseWagePerHour: 20, icon: "🛡️" },
 ];

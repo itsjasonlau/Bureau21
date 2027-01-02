@@ -41,8 +41,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: inventoryFull }, { status: 400 });
   }
 
+  let itemId: string;
   try {
-    await purchaseInventoryItem(
+    ({ itemId } = await purchaseInventoryItem(
       auth.userId,
       price,
       {
@@ -53,7 +54,7 @@ export async function POST(request: Request) {
         bonusAmt: template.bonusAmt,
       },
       { insufficientCredits, inventoryFull }
-    );
+    ));
   } catch (error) {
     return economyErrorResponse(error);
   }
@@ -62,6 +63,7 @@ export async function POST(request: Request) {
     message: `Purchased ${template.name} for ${price} credits.`,
     item: template,
     creditsSpent: price,
+    itemId,
   });
 }
 

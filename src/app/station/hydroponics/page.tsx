@@ -1,31 +1,27 @@
 import { authOptions } from "@/auth";
 import { HydroponicsOrchestrator } from "@/components/game/hydroponics/orchestrator";
 import { TopBar } from "@/components/layout/top-bar";
+import { actionButtonClass } from "@/components/ui/action-button";
+import { PageFrame } from "@/components/layout/page-frame";
 import { getServerSession } from "next-auth";
-import { redirect } from "next/navigation";
 import Link from "next/link";
-import { PixelBanner } from "@/components/layout/pixel-banner";
+import { redirect } from "next/navigation";
 
 export default async function HydroponicsPage() {
   const session = await getServerSession(authOptions);
   if (!session?.user) redirect("/");
 
   return (
-    <div className="min-h-screen bg-[#0a0d11] text-slate-100">
+    <>
       <TopBar session={session} />
-      <main className="mx-auto max-w-4xl px-4 py-8">
-        <div className="mb-6 flex items-center gap-2 text-sm text-slate-500">
-          <Link href="/lobby" className="hover:text-cyan-300 transition-colors">← Lobby</Link>
-          <span>/</span>
-          <Link href="/station" className="hover:text-cyan-400 transition-colors">← Station</Link>
-          <span>/</span>
-          <span className="text-slate-300">Hydroponics Bay</span>
-        </div>
-
-        <PixelBanner scene="hydroponics" title="Hydroponics Bay" subtitle="Grow alien plants and sell each harvest on the station market for credits." />
-
+      <PageFrame
+        title="Hydroponics Bay"
+        description="Grow plants and sell them for credits."
+        under={[{ label: "Station", href: "/station" }]}
+        action={<Link href="/garden" className={actionButtonClass()}>Walk around your farm</Link>}
+      >
         <HydroponicsOrchestrator />
-      </main>
-    </div>
+      </PageFrame>
+    </>
   );
 }

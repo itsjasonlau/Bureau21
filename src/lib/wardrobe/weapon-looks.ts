@@ -1,0 +1,65 @@
+import type { ArmModel, ArmRecipe, Finish } from "./types";
+
+const look = (model: ArmModel, main: string, trim: string, glow: string, finish: Finish, trimFinish: Finish, shape: Pick<ArmRecipe, "stretch" | "size"> = {}): ArmRecipe =>
+  ({ model, main, trim, glow, finish, trimFinish, ...shape });
+
+/** How each weapon in equipment-data.ts looks in the hand. */
+export const WEAPON_LOOKS: Readonly<Record<string, ArmRecipe>> = {
+  "Standard Baton": look("baton", "#2d3238", "#6f4f33", "#ffb35c", "matte", "leather"),
+  "B21 Sidearm": look("pistol", "#8b939c", "#2c3036", "#ffb35c", "steel", "matte"),
+  "Stun Rod MK-I": look("baton", "#aab4bd", "#2b2f35", "#6fd8ff", "steel", "matte", { stretch: 1.25 }),
+  "Tac-Knife 7": look("knife", "#3c4248", "#23272b", "#c4ccd4", "steel", "matte"),
+  "Shock Pistol": look("pistol", "#4a5a68", "#eda63a", "#7fe3ff", "steel", "steel", { size: 1.1 }),
+  "Riot Launcher": look("cannon", "#4d555d", "#22262b", "#ffb35c", "matte", "steel", { size: 0.85 }),
+  "Agent's Carbine": look("rifle", "#3f4b3c", "#1f2421", "#7dffa0", "matte", "steel", { stretch: 0.9 }),
+  "Pulse Dagger": look("knife", "#c7d6cd", "#25463a", "#4dffa0", "chrome", "leather", { stretch: 1.2 }),
+  "Scattershot R2": look("rifle", "#6b4b30", "#7c868c", "#b9ff5c", "leather", "steel", { stretch: 0.78, size: 1.12 }),
+  "Cryo Sling": look("smg", "#cfe6e8", "#4f8a78", "#9ffff0", "ceramic", "steel", { size: 1.1 }),
+  "Fieldwork SMG": look("smg", "#4a5a3a", "#1f2421", "#9dff6a", "matte", "matte"),
+  "Concussion Lance": look("lance", "#b9c4bd", "#33503f", "#7dff8f", "steel", "steel"),
+  "Tac-Ops Rifle": look("rifle", "#2f4a66", "#171c22", "#4dc8ff", "matte", "steel"),
+  "Arc Whip": look("whip", "#24506e", "#c7d3dc", "#5cd8ff", "leather", "steel"),
+  "Breacher's Hammer": look("hammer", "#8ea4b6", "#2a3b4b", "#58c8ff", "steel", "leather"),
+  "Thermal Cutter": look("sword", "#5b6a78", "#26323d", "#ff8a3a", "steel", "matte", { stretch: 0.85 }),
+  "Marksman DMR": look("rifle", "#1f3a55", "#a9b7c3", "#6fd0ff", "steel", "steel", { stretch: 1.18 }),
+  "Grav-Fist MK-II": look("gauntlet", "#3f7fae", "#d2dde5", "#6fe0ff", "steel", "chrome"),
+  "SpecOps Railpistol": look("pistol", "#33302b", "#e09a38", "#ffc247", "steel", "chrome", { stretch: 1.25, size: 1.12 }),
+  "Incendiary Staff": look("staff", "#5a3a26", "#c77a2c", "#ff7a1f", "matte", "steel"),
+  "Needle Rifle": look("rifle", "#d2a24a", "#3a352c", "#ffe08a", "chrome", "matte", { stretch: 1.25, size: 0.92 }),
+  "Disruptor Cannon": look("cannon", "#8a6a2c", "#2d2a26", "#ffc247", "steel", "steel", { size: 1.05 }),
+  "Venom Edge": look("sword", "#7d8a3a", "#3a3324", "#d2ff3a", "chrome", "leather"),
+  "Siege Mortar (P)": look("mortar", "#7b6233", "#33302b", "#ffb02e", "matte", "steel"),
+  "Ghost Rifle": look("rifle", "#17181c", "#3a2228", "#ff4d5e", "void", "void", { stretch: 1.12 }),
+  "Ripper Claws": look("claws", "#c9ccd2", "#5b1d22", "#ff4b4b", "chrome", "steel"),
+  "Ion Lancer": look("lance", "#a2242a", "#d6dbe0", "#ff6a5c", "chrome", "steel"),
+  "Executioner's Rail": look("rifle", "#5a1a1e", "#c3c8ce", "#ff5a3c", "steel", "chrome", { stretch: 1.35, size: 1.08 }),
+  "Null Blade": look("sword", "#0f0f14", "#b32a34", "#ff3d52", "void", "steel", { stretch: 1.08 }),
+  "Desolator MK-V": look("cannon", "#8d1f22", "#26282c", "#ff6a33", "steel", "steel", { size: 1.18 }),
+  "Xeno-Spine Whip": look("whip", "#d8c8e6", "#5a3a7c", "#c98bff", "shell", "shell"),
+  "Hive Shard Launcher": look("cannon", "#6a4a94", "#e2c46a", "#ffd45c", "shell", "shell"),
+  "Synapse Disruptor": look("gauntlet", "#5a3f8c", "#d9c6ff", "#d6a4ff", "shell", "chrome", { size: 0.95 }),
+  "Chitinblade": look("sword", "#4b2f70", "#9f86cc", "#c98bff", "shell", "shell", { size: 1.1 }),
+  "Spore Cannon": look("mortar", "#5f7a4a", "#9f84c4", "#d6ff7a", "shell", "shell"),
+  "Void Scythe": look("scythe", "#1a1228", "#7a52bd", "#a45cff", "void", "shell"),
+  "Antimatter Pistol": look("pistol", "#e6ecf2", "#15171c", "#d4eaff", "chrome", "void", { size: 1.15 }),
+  "Quantum Flail": look("flail", "#dfe7f0", "#3a4352", "#bfe3ff", "chrome", "steel", { size: 1.1 }),
+  "Singularity Rifle": look("rifle", "#0e1016", "#dfe7f0", "#b7d4ff", "void", "chrome", { stretch: 1.2, size: 1.12 }),
+  "Warden's Verdict": look("hammer", "#e4e9ef", "#39475a", "#9fd0ff", "chrome", "steel", { size: 1.1 }),
+  "Extinction Beam": look("cannon", "#23262c", "#d2dae3", "#ff6a4a", "void", "chrome", { stretch: 1.3, size: 1.1 }),
+  "Paradox Engine": look("mortar", "#dce4ee", "#5f6f86", "#d9e6ff", "shell", "chrome", { size: 1.05 }),
+  "The Founder's Hand": look("gauntlet", "#e8b93c", "#2a2140", "#ffe08a", "chrome", "chrome"),
+  "Abyssal Fang": look("knife", "#1c6a68", "#f5b446", "#4dffe0", "shell", "chrome", { stretch: 1.5, size: 1.25 }),
+  "Godkiller Lance": look("lance", "#ffbf45", "#fff4d2", "#fff0a8", "chrome", "chrome", { size: 1.12 }),
+  "Echo of Silence": look("scythe", "#08080a", "#e6bd45", "#ffe08a", "void", "chrome", { size: 1.05 }),
+  "DIRECTIVE ZERO": look("sword", "#f4f1e6", "#e0ac2b", "#ffd24a", "chrome", "chrome", { stretch: 1.15, size: 1.15 }),
+};
+
+/** Weapons, shields and engines that are found or sold at the station. */
+export const LOOT_WEAPON_LOOKS: Readonly<Record<string, ArmRecipe>> = {
+  "Pulse Repeater Mk I": look("smg", "#7f8a94", "#2b3036", "#6fd8ff", "steel", "matte"),
+  "Phase Cannon Mk II": look("cannon", "#3f7fae", "#c7d3dc", "#58d4ff", "steel", "steel"),
+  "Void Disruptor Mk III": look("rifle", "#1a1228", "#e0ac2b", "#ffc247", "void", "chrome"),
+  "Scatter Array Mk I": look("rifle", "#6c757d", "#2b3036", "#ffb35c", "steel", "matte", { stretch: 0.78 }),
+  "Resonance Blade Mk II": look("sword", "#a9d4e6", "#2a5f7c", "#58d4ff", "chrome", "steel"),
+  "Singularity Edge Mk III": look("scythe", "#14161b", "#e0ac2b", "#ffc247", "void", "chrome"),
+};

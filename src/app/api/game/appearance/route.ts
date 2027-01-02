@@ -1,6 +1,7 @@
 import { CallsignTakenError, callsignSchema, claimCallsign } from "@/lib/callsign";
 import { EconomyError, economyErrorResponse, economyTx, guardedPilotUpdate } from "@/lib/economy";
 import { getOrCreatePilotState } from "@/lib/game-state";
+import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/require-user";
 import { invalidateStanding } from "@/lib/standing";
 import { starterCharacters } from "@/lib/starter-characters";
@@ -8,6 +9,12 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 
 const APPEARANCE_CHANGE_COST = 100;
+
+/** An account with no password came from Google, so its first name must be typed here and never kept. */
+async function mustChooseName(userId: string): Promise<boolean> {
+  const user = await prisma.user.findUnique({ where: { id: userId }, select: { hashedPassword: true } });
+  return !user?.hashedPassword;
+}
 
 const schema = z.object({
   characterSlug: z.string().min(2).max(64),
@@ -35,10 +42,13 @@ export async function POST(request: Request) {
 
   const validSlug = starterCharacters.some((c) => c.slug === characterSlug);
   if (!validSlug) {
-    return NextResponse.json({ error: "Unknown alien model." }, { status: 400 });
+    return NextResponse.json({ error: "That pilot does not exist. Pick another." }, { status: 400 });
   }
 
   const pilot = await getOrCreatePilotState(userId, auth.name);
+  if (!callsign && pilot.appearanceNeedsSetup && (await mustChooseName(userId))) {
+    return NextResponse.json({ error: "Choose a pilot name to continue." }, { status: 400 });
+  }
 
   const changeCost = pilot.appearanceSelections === 0 ? 0 : APPEARANCE_CHANGE_COST;
   const insufficientCredits = `Not enough credits. ${APPEARANCE_CHANGE_COST} credits required for appearance change.`;

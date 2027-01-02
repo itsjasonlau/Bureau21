@@ -1,9 +1,26 @@
 import { authOptions } from "@/auth";
 import { TopBar } from "@/components/layout/top-bar";
+import { PageFrame } from "@/components/layout/page-frame";
+import { Paper } from "@/components/ui/paper";
+import { PlaceList, type Place } from "@/components/ui/place-list";
 import { getServerSession } from "next-auth";
-import Link from "next/link";
 import { redirect } from "next/navigation";
-import { PixelBanner } from "@/components/layout/pixel-banner";
+
+const PLACES: readonly Place[] = [
+  { name: "Gym", href: "/gym", does: "Train strength, speed, endurance and panic" },
+  { name: "Simulator", href: "/battle/simulator", does: "Practise against a hologram. You cannot get hurt" },
+  { name: "Fight Pit", href: "/primaris/fight-pit", does: "Fight a computer pilot for credits. The damage is real" },
+  { name: "Battle", href: "/battle", does: "Fight other players" },
+  { name: "The Academy", href: "/station/academy", does: "Choose how you split attack and defence" },
+];
+
+const STATS: readonly { name: string; does: string }[] = [
+  { name: "Strength", does: "You hit harder and take less damage. Your attack and defence split decides how much goes to each." },
+  { name: "Speed", does: "You strike first and dodge more." },
+  { name: "Confidence", does: "More of your hits are critical." },
+  { name: "Panic", does: "The lower it is, the fewer critical hits land on you." },
+  { name: "Endurance", does: "More gym energy each day. It does nothing in a fight." },
+];
 
 export default async function TrainingGroundsPage() {
   const session = await getServerSession(authOptions);
@@ -12,66 +29,25 @@ export default async function TrainingGroundsPage() {
   return (
     <>
       <TopBar session={session} />
-      <main className="min-h-screen bg-black px-3 py-4">
-        <div className="mx-auto max-w-3xl space-y-3">
-          <div className="flex items-center gap-2 rounded-md border border-slate-800 bg-[#0a0d11] px-4 py-2.5">
-            <Link href="/primaris" className="text-[11px] text-slate-500 hover:text-cyan-300">← Primaris</Link>
-            <span className="text-slate-700">/</span>
-            <span className="text-[11px] text-red-400">Training Grounds</span>
-          </div>
-          <PixelBanner scene="training-grounds" title="Training Grounds" subtitle="Controlled sparring environment. Test your build against training dummies." />
-
-          <div className="rounded-md border border-slate-800 bg-[#0a0d11] p-4">
-            <p className="text-[12px] text-slate-400">
-              The Training Grounds offer a controlled sparring environment. Test your build against
-              training dummies, review combat mechanics, or warm up before entering the real arena.
-            </p>
-          </div>
-
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Link
-              href="/gym"
-              className="rounded-md border border-slate-800 bg-[#0a0d11] p-4 transition hover:border-cyan-700"
-            >
-              <p className="text-[12px] font-bold text-cyan-300">Galaxy Gym</p>
-              <p className="mt-1 text-[10px] text-slate-500">Train your core combat stats: strength, speed, endurance, and confidence.</p>
-            </Link>
-            <Link
-              href="/battle"
-              className="rounded-md border border-slate-800 bg-[#0a0d11] p-4 transition hover:border-red-700"
-            >
-              <p className="text-[12px] font-bold text-red-300">Battle Arena</p>
-              <p className="mt-1 text-[10px] text-slate-500">Enter PvP combat. Real stakes, real rewards.</p>
-            </Link>
-            <Link
-              href="/primaris/fight-pit"
-              className="rounded-md border border-slate-800 bg-[#0a0d11] p-4 transition hover:border-red-700"
-            >
-              <p className="text-[12px] font-bold text-red-300">Fight Pit</p>
-              <p className="mt-1 text-[10px] text-slate-500">Underground PvE brawls against station lowlifes.</p>
-            </Link>
-            <Link
-              href="/station/academy"
-              className="rounded-md border border-slate-800 bg-[#0a0d11] p-4 transition hover:border-cyan-700"
-            >
-              <p className="text-[12px] font-bold text-cyan-300">The Academy</p>
-              <p className="mt-1 text-[10px] text-slate-500">Advanced combat training modules and ATK/DEF tuning.</p>
-            </Link>
-          </div>
-
-          <div className="rounded-md border border-slate-800 bg-[#0a0d11] p-4">
-            <p className="text-[11px] font-bold text-slate-300">Combat Tips</p>
-            <ul className="mt-2 space-y-1 text-[11px] text-slate-500">
-              <li>• Your ATK/DEF split determines how your strength is distributed in battle.</li>
-              <li>• Speed affects hit order and dodge chance.</li>
-              <li>• Endurance reduces damage taken per blow.</li>
-              <li>• Higher confidence increases critical hit chance.</li>
-              <li>• Equipment bonuses from the Armory can significantly boost your combat power.</li>
-              <li>• The Fight Pit offers PvE combat — real damage, but rewards scale with opponent level.</li>
-            </ul>
-          </div>
+      <PageFrame
+        title="Training Grounds"
+        description="What each stat does, and where to train and fight."
+        under={[{ label: "Primaris", href: "/primaris" }]}
+      >
+        <div className="grid items-start gap-x-8 gap-y-6 md:grid-cols-2">
+          <Paper subject="What your stats do">
+            <dl className="divide-y divide-[rgb(var(--t-paper-edge))]">
+              {STATS.map(({ name, does }) => (
+                <div key={name} className="py-3 first:pt-0 last:pb-0">
+                  <dt className="text-[16px] font-semibold">{name}</dt>
+                  <dd className="text-[14px]">{does}</dd>
+                </div>
+              ))}
+            </dl>
+          </Paper>
+          <PlaceList places={PLACES} />
         </div>
-      </main>
+      </PageFrame>
     </>
   );
 }

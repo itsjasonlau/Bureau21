@@ -5,6 +5,7 @@ const mocks = vi.hoisted(() => ({
   getOrCreatePilotState: vi.fn(),
   guardedPilotUpdate: vi.fn(),
   settleLevelProgression: vi.fn(),
+  roll: vi.fn(),
 }));
 
 vi.mock("@/lib/require-user", () => ({ requireUser: mocks.requireUser }));
@@ -14,10 +15,12 @@ vi.mock("@/lib/economy", () => ({
   settleLevelProgression: mocks.settleLevelProgression,
 }));
 vi.mock("@/lib/prisma", () => ({ prisma: {} }));
+vi.mock("@/lib/secure-random", () => ({ secureRandom: () => mocks.roll() }));
 
+import { referencePilot } from "@/lib/fight-pit";
 import { GET, POST } from "@/app/api/game/battle/simulator/route";
 
-const PILOT = { level: 10, xp: 900, credits: 1_000, simTrainsToday: 0, lastSimTrainAt: null };
+const PILOT = { ...referencePilot(10, "Nova"), level: 10, xp: 900, credits: 1_000, simTrainsToday: 0, lastSimTrainAt: null };
 
 function train(type: string): Promise<Response> {
   return POST(new Request("http://localhost/api", { method: "POST", body: JSON.stringify({ type }) }));
@@ -30,6 +33,7 @@ beforeEach(() => {
   userSeq += 1; // fresh in-memory throttle bucket per test
   mocks.requireUser.mockResolvedValue({ ok: true, userId: `sim-${userSeq}`, name: "Nova" });
   mocks.getOrCreatePilotState.mockResolvedValue(PILOT);
+  mocks.roll.mockReturnValue(0.5); // no dodges or crits: the stronger pilot wins
 });
 
 describe("combat simulator rewards", () => {
@@ -64,6 +68,26 @@ describe("combat simulator rewards", () => {
     expect(await response.json()).toMatchObject({ creditsGain: 0, xpGain: 60, level: 10, xp: 960 });
     expect(mocks.guardedPilotUpdate.mock.calls[0][3]).toMatchObject({ credits: { increment: 0 }, xp: { increment: 60 } });
     expect(mocks.settleLevelProgression).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows the fight and never costs Life Force", async () => {
+    mocks.guardedPilotUpdate.mockResolvedValue(PILOT);
+
+    const body = await (await train("credits")).json();
+
+    expect(body.isWon).toBe(true);
+    expect(body.replay.blows.length).toBeGreaterThan(1);
+    expect(mocks.guardedPilotUpdate.mock.calls[0][3]).not.toHaveProperty("lifeForce");
+  });
+
+  it("pays half when the hologram wins", async () => {
+    mocks.guardedPilotUpdate.mockResolvedValue(PILOT);
+    // With no strength on either side the fight is a draw, which the defender wins.
+    mocks.getOrCreatePilotState.mockResolvedValue({ ...PILOT, strength: 0, inventory: [] });
+
+    const body = await (await train("credits")).json();
+
+    expect(body).toMatchObject({ isWon: false, creditsGain: 150 });
   });
 
   it("no longer advertises level odds", async () => {

@@ -1,0 +1,219 @@
+/* Fleet screens: the star map, the slipway and the battle replay.
+   The art is painted for dark space, so these scenes stay dark in every theme. */
+
+.fleet-space {
+  position: relative;
+  isolation: isolate;
+  background-color: #04090d;
+  color: rgb(var(--t-ink));
+}
+/* Daylight's inks are made for white. Inside a scene it borrows the original theme's. */
+[data-theme="light"] .fleet-space {
+  --t-surface: 10 18 24;
+  --t-surface-raised: 16 27 35;
+  --t-surface-sunken: 4 10 14;
+  --t-edge: 39 56 61;
+  --t-edge-strong: 74 101 110;
+  --t-ink: 234 241 238;
+  --t-ink-muted: 178 194 198;
+  --t-ink-faint: 136 155 161;
+  --t-accent: 103 232 249;
+  --t-accent-ink: 3 20 26;
+  --t-glow: 190 239 223;
+  --t-danger: 248 113 113;
+  --t-success: 110 231 183;
+  --t-warning: 251 191 36;
+}
+
+/* ───────── Star map ───────── */
+.fleet-chart { container-type: inline-size; }
+.fleet-map-shade {
+  background:
+    radial-gradient(42% 46% at 50% 50%, rgb(var(--t-glow) / 0.1), transparent 70%),
+    linear-gradient(180deg, rgb(4 9 13 / 0.55), rgb(4 9 13 / 0.2) 30%, rgb(4 9 13 / 0.25) 70%, rgb(4 9 13 / 0.8));
+}
+/* The core is off centre in the picture. This puts it where the routes start. */
+.fleet-station { transform: scale(1.12) translate(-4%, -2%); }
+.fleet-label { text-shadow: 0 0 3px #04090d, 0 0 8px #04090d, 0 1px 14px #04090d; }
+
+.fleet-world {
+  position: relative;
+  flex: none;
+  width: var(--world);
+  height: var(--world);
+  border-radius: 9999px;
+  transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.fleet-world-art {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  background: #0a141a;
+  box-shadow: 0 0 calc(var(--world) * 0.5) rgb(var(--world-tone) / var(--world-glow, 0.18));
+}
+/* Limb shadow: turns the flat crop into something round with a lit side. */
+.fleet-world-art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(circle at 36% 28%, transparent 55%, rgb(2 6 9 / 0.6) 100%);
+}
+.fleet-world-ring {
+  position: absolute;
+  inset: -3px;
+  border-radius: inherit;
+  border: 2px solid rgb(var(--world-tone) / 0.95);
+}
+.fleet-world--you     { --world-tone: var(--t-accent); --world-glow: 0.6; }
+.fleet-world--pirates { --world-tone: var(--t-ink-faint); }
+.fleet-world--pilot   { --world-tone: var(--t-warning); --world-glow: 0.3; }
+.fleet-world--empty   { --world-tone: var(--t-edge-strong); }
+.fleet-world--you     .fleet-world-ring { border-width: 3px; }
+.fleet-world--pirates .fleet-world-ring { border-style: dashed; border-width: 1.5px; }
+.fleet-world--pilot   .fleet-world-ring { border-style: double; border-width: 4px; inset: -5px; }
+.fleet-place:hover .fleet-world { transform: scale(1.08); }
+.fleet-place:active .fleet-world { transform: scale(0.97); }
+.fleet-place[aria-pressed="true"] .fleet-world { transform: scale(1.1); }
+
+.fleet-world-alarm {
+  position: absolute;
+  inset: -7px;
+  border-radius: 9999px;
+  border: 2.5px solid rgb(var(--alarm));
+}
+.fleet-world-alarm--wave { opacity: 0; }
+
+/* Four corner brackets on the place being looked at. */
+.fleet-reticle {
+  position: absolute;
+  inset: -12px;
+  --c: rgb(var(--t-ink));
+  background:
+    linear-gradient(var(--c) 0 0) 0 0 / 11px 2px, linear-gradient(var(--c) 0 0) 0 0 / 2px 11px,
+    linear-gradient(var(--c) 0 0) 100% 0 / 11px 2px, linear-gradient(var(--c) 0 0) 100% 0 / 2px 11px,
+    linear-gradient(var(--c) 0 0) 0 100% / 11px 2px, linear-gradient(var(--c) 0 0) 0 100% / 2px 11px,
+    linear-gradient(var(--c) 0 0) 100% 100% / 11px 2px, linear-gradient(var(--c) 0 0) 100% 100% / 2px 11px;
+  background-repeat: no-repeat;
+}
+
+.fleet-key-ring { --world: 16px; width: 16px; height: 16px; }
+
+/* ───────── Slipway ───────── */
+.fleet-bay {
+  background:
+    radial-gradient(60% 55% at 62% 46%, rgb(var(--t-accent) / 0.17), transparent 72%),
+    radial-gradient(50% 30% at 60% 100%, rgb(255 190 120 / 0.1), transparent 75%),
+    linear-gradient(180deg, #071118, #04090d 78%);
+}
+.fleet-hull { filter: drop-shadow(0 22px 26px rgb(0 0 0 / 0.75)); }
+/* A hull that does not exist yet: its own outline, filled with the plan's colour. */
+.fleet-plan { filter: brightness(0) invert(0.78) sepia(1) saturate(4) hue-rotate(150deg); opacity: 0.22; }
+.fleet-weld {
+  width: 3px;
+  background: linear-gradient(180deg, transparent, #fff3d6 30%, #ffc266 55%, transparent);
+  box-shadow: 0 0 18px 4px rgb(255 190 100 / 0.55);
+}
+
+/* Foot of a picture that carries its title. */
+.fleet-art-shade { background: linear-gradient(180deg, transparent 35%, rgb(4 9 13 / 0.6) 66%, rgb(4 9 13 / 0.94)); }
+.fleet-steps-shade { background: linear-gradient(180deg, transparent 10%, rgb(4 9 13 / 0.75) 42%, rgb(4 9 13 / 0.92)); }
+@media (min-width: 640px) {
+  .fleet-steps-shade { background: linear-gradient(90deg, rgb(4 9 13 / 0.94) 30%, rgb(4 9 13 / 0.5) 58%, transparent 78%); }
+}
+/* A raid target: pirates waiting in the dark. */
+.fleet-target { background: linear-gradient(90deg, rgb(var(--t-surface-sunken) / 0.5) 45%, rgb(120 52 24 / 0.26)); }
+.fleet-target--on { background: linear-gradient(90deg, rgb(var(--t-accent) / 0.12) 35%, rgb(150 62 26 / 0.45)); }
+
+/* ───────── Battle replay ───────── */
+.fleet-field {
+  container-type: inline-size;
+  background:
+    radial-gradient(1px 1px at 12% 22%, #cfe9f2 50%, transparent), radial-gradient(1px 1px at 31% 71%, #cfe9f2aa 50%, transparent),
+    radial-gradient(1.5px 1.5px at 47% 14%, #cfe9f2cc 50%, transparent), radial-gradient(1px 1px at 58% 84%, #cfe9f2 50%, transparent),
+    radial-gradient(1px 1px at 69% 37%, #cfe9f299 50%, transparent), radial-gradient(1.5px 1.5px at 83% 62%, #cfe9f2cc 50%, transparent),
+    radial-gradient(1px 1px at 92% 18%, #cfe9f2 50%, transparent), radial-gradient(1px 1px at 22% 91%, #cfe9f288 50%, transparent),
+    radial-gradient(60% 90% at 0% 60%, rgb(28 92 112 / 0.5), transparent 70%),
+    radial-gradient(60% 90% at 100% 40%, rgb(120 52 24 / 0.42), transparent 70%),
+    #04090d;
+}
+/* Another pilot flies the same hulls as you. This tells the sides apart. */
+.fleet-hostile img { filter: sepia(0.7) saturate(2.4) hue-rotate(-12deg) brightness(0.78); }
+.fleet-wreck { filter: brightness(0.5) saturate(0.6) contrast(1.1); }
+.fleet-wreck--rival { filter: sepia(0.7) saturate(1.8) hue-rotate(-12deg) brightness(0.45); }
+.fleet-wreck--fore { clip-path: polygon(0 0, 100% 0, 100% 44%, 78% 53%, 62% 43%, 44% 55%, 26% 46%, 0 54%); }
+.fleet-wreck--aft  { clip-path: polygon(0 54%, 26% 46%, 44% 55%, 62% 43%, 78% 53%, 100% 44%, 100% 100%, 0 100%); }
+.fleet-blast {
+  position: absolute;
+  inset: -45%;
+  opacity: 0;
+  border-radius: 9999px;
+  background: radial-gradient(circle, #fff 0 10%, #ffe2a6 22%, rgb(255 148 62 / 0.85) 38%, rgb(190 60 24 / 0.4) 54%, transparent 70%);
+}
+.fleet-shockwave {
+  position: absolute;
+  inset: -40%;
+  opacity: 0;
+  border-radius: 9999px;
+  border: 2px solid rgb(255 214 160 / 0.8);
+}
+.fleet-bolt { position: absolute; left: 0; opacity: 0; border-radius: 9999px; transform-origin: 0 50%; }
+.fleet-bolt--you  { --bolt: 120 240 255; }
+.fleet-bolt--them { --bolt: 255 146 74; }
+.fleet-bolt--lance {
+  top: -0.35cqw;
+  width: 100%;
+  height: 0.7cqw;
+  background: linear-gradient(180deg, rgb(var(--bolt) / 0.5), #fff 50%, rgb(var(--bolt) / 0.5));
+  box-shadow: 0 0 1.6cqw 0.3cqw rgb(var(--bolt) / 0.7);
+}
+.fleet-bolt--screen, .fleet-bolt--swarm {
+  background: linear-gradient(90deg, transparent, rgb(var(--bolt)) 45%, #fff);
+  box-shadow: 0 0 1cqw rgb(var(--bolt) / 0.8);
+}
+.fleet-bolt--screen { top: -0.3cqw; width: 5cqw; height: 0.6cqw; }
+.fleet-bolt--swarm  { top: -0.18cqw; width: 3cqw; height: 0.36cqw; }
+.fleet-spark {
+  position: absolute;
+  right: -2cqw;
+  top: -2cqw;
+  width: 4cqw;
+  height: 4cqw;
+  opacity: 0;
+  border-radius: 9999px;
+  background: radial-gradient(circle, #fff, #ffd28a 30%, rgb(255 140 60 / 0.5) 50%, transparent 70%);
+}
+
+/* Lost part of a side's tonnage in the summary bars. */
+.fleet-lost {
+  background-image: repeating-linear-gradient(135deg, rgb(var(--t-danger) / 0.9) 0 2px, transparent 2px 5px);
+}
+
+/* ───────── Motion ───────── */
+@keyframes fleet-wave {
+  from { opacity: 0.9; transform: scale(1); }
+  to { opacity: 0; transform: scale(1.7); }
+}
+@keyframes fleet-breathe { 50% { opacity: 0.45; } }
+@keyframes fleet-roll-out {
+  from { opacity: 0; transform: translateX(7%) scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes fleet-flicker {
+  0%, 100% { opacity: 1; }
+  18% { opacity: 0.35; }
+  31% { opacity: 0.95; }
+  57% { opacity: 0.5; }
+  74% { opacity: 1; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .fleet-world-alarm--wave { animation: fleet-wave 2.2s ease-out infinite; }
+  .fleet-breathing { animation: fleet-breathe 4s ease-in-out infinite; }
+  .fleet-rolled-out { animation: fleet-roll-out 420ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+  .fleet-weld { animation: fleet-flicker 1.3s linear infinite; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fleet-world { transition: none; }
+}
+[data-offscreen] * { animation-play-state: paused !important; }

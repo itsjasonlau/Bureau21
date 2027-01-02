@@ -171,7 +171,7 @@ export async function POST(request: Request) {
         await tx.pilotState.update({ where: { id: recipient.id }, data: { credits: { increment: amt } } });
         return row;
       });
-      return json({ message: `Sent ${amt.toLocaleString()} ₡ to ${recipient.callsign}.`, ...balances(updated) });
+      return json({ message: `Sent ${amt.toLocaleString()} ₡ to ${recipient.callsign}.`, sentTo: recipient.callsign, ...balances(updated) });
     }
 
     // ── Take Loan ─────────────────────────────────────────────────────────
@@ -300,21 +300,21 @@ export async function POST(request: Request) {
         { credits: { decrement: cost }, tokens: { increment: amt } }
       );
       if (!updated) return json({ error: `Need ${cost} credits.` }, 400);
-      return json({ message: `Bought ${amt} tokens for ${cost} credits.`, ...balances(updated) });
+      return json({ message: `Bought ${amt} Sovereigns for ${cost} credits.`, ...balances(updated) });
     }
 
     // ── Sell Tokens ───────────────────────────────────────────────────────
     if (action === "sell_tokens") {
       if (amt < 1) return json({ error: "Invalid amount." }, 400);
-      if (pilot.tokens < amt) return json({ error: `Only have ${pilot.tokens} tokens.` }, 400);
+      if (pilot.tokens < amt) return json({ error: `You only have ${pilot.tokens} Sovereigns.` }, 400);
       const gained = amt * GAME_CONSTANTS.TOKEN_SELL_RATE;
       const updated = await guardedPilotUpdate(
         prisma, userId,
         { tokens: { gte: amt } },
         { tokens: { decrement: amt }, credits: { increment: gained } }
       );
-      if (!updated) return json({ error: `Only have ${pilot.tokens} tokens.` }, 400);
-      return json({ message: `Sold ${amt} tokens for ${gained} credits.`, ...balances(updated) });
+      if (!updated) return json({ error: `You only have ${pilot.tokens} Sovereigns.` }, 400);
+      return json({ message: `Sold ${amt} Sovereigns for ${gained} credits.`, ...balances(updated) });
     }
   } catch (error) {
     return economyErrorResponse(error);

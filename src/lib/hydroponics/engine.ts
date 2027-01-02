@@ -25,6 +25,8 @@ import type {
    HELPERS
    ═══════════════════════════════════════════════════════════════════ */
 
+const MS_PER_HOUR = 60 * 60 * 1000;
+
 let _rngSeed = Date.now();
 /** Seeded pseudo-random for deterministic offline calculations */
 function seededRandom(): number {
@@ -275,41 +277,39 @@ export function calcWagePerHour(staff: StaffMember, wageDiscount: number): numbe
   return Math.round(staff.wagePerHour * (1 - wageDiscount));
 }
 
-/** Deduct wages for elapsed hours, return total deducted and any staff who quit */
+/**
+ * Wages for the elapsed hours. Staff the pilot cannot pay for all of them rest:
+ * they are not charged for, do no work and keep their job.
+ */
 export function processWages(
   staff: StaffMember[],
   elapsedMs: number,
   credits: number,
   wageDiscount: number,
-): { totalWages: number; remainingStaff: StaffMember[]; firedNames: string[] } {
-  const hours = elapsedMs / (60 * 60 * 1000);
-  let totalWages = 0;
-  for (const s of staff) {
-    totalWages += Math.round(calcWagePerHour(s, wageDiscount) * hours);
-  }
+): { totalWages: number; workingStaff: StaffMember[]; restingStaff: StaffMember[] } {
+  const costOf = (s: StaffMember) => Math.round(calcWagePerHour(s, wageDiscount) * (elapsedMs / MS_PER_HOUR));
+  const totalWages = staff.reduce((sum, s) => sum + costOf(s), 0);
+  if (totalWages <= credits) return { totalWages, workingStaff: staff, restingStaff: [] };
 
-  if (totalWages <= credits) {
-    return { totalWages, remainingStaff: staff, firedNames: [] };
-  }
-
-  // Can't afford all — fire highest wage first until affordable
-  const sorted = [...staff].sort((a, b) => b.wagePerHour - a.wagePerHour);
-  const remaining: StaffMember[] = [];
-  const fired: string[] = [];
+  // Cannot pay everyone: the highest wage that does not fit rests first.
+  const workingStaff: StaffMember[] = [];
+  const restingStaff: StaffMember[] = [];
   let budget = credits;
-
-  for (const s of sorted) {
-    const cost = Math.round(calcWagePerHour(s, wageDiscount) * hours);
+  for (const s of [...staff].sort((a, b) => b.wagePerHour - a.wagePerHour)) {
+    const cost = costOf(s);
     if (cost <= budget) {
-      remaining.push(s);
+      workingStaff.push(s);
       budget -= cost;
     } else {
-      fired.push(s.name);
+      restingStaff.push(s);
     }
   }
+  return { totalWages: credits - budget, workingStaff, restingStaff };
+}
 
-  totalWages = credits - budget;
-  return { totalWages, remainingStaff: remaining, firedNames: fired };
+/** Staff at work while the pilot plays: those whose next hour the balance covers. */
+export function staffOnShift(staff: StaffMember[], credits: number, wageDiscount: number): StaffMember[] {
+  return processWages(staff, MS_PER_HOUR, credits, wageDiscount).workingStaff;
 }
 
 /* ═══════════════════════════════════════════════════════════════════
@@ -485,6 +485,18 @@ export function getInventoryCap(techUnlocked: string[]): number {
   return Math.round(BASE_INVENTORY_CAP * (1 + bonus));
 }
 
+/**
+ * Whether the store takes this harvest. A crop that was already ripe when the
+ * last time away was counted always fits, even over the limit, so a long
+ * absence never costs part of a harvest. `lastWageDeduction` only
+ * moves when time away is counted, unlike `lastOnline`, which every action moves.
+ */
+export function hasStoreRoom(state: HydroponicsGameState, plot: PlotState, amount: number): boolean {
+  const ripeAt = (plot.plantedAt ?? Infinity) + plot.growthMs;
+  return ripeAt <= state.lastWageDeduction
+    || inventoryTotal(state.inventory) + amount <= getInventoryCap(state.techUnlocked);
+}
+
 /* ═══════════════════════════════════════════════════════════════════
    STATE INITIALIZATION
    ═══════════════════════════════════════════════════════════════════ */
@@ -544,19 +556,26 @@ export interface OfflineReport {
   elapsedHours: number;
   autoHarvests: number;
   autoReplants: number;
+  /** Beds with a ripe crop in them now, for the player to harvest. */
+  ripeWaiting: number;
   wagesDeducted: number;
-  firedStaff: string[];
+  /** Names of staff who could not be paid, so they did no work and were not charged for. */
+  restingStaff: string[];
   eventsOccurred: string[];
   rpEarned: number;
   cropsSummary: Record<string, number>; // cropId -> total harvested
   creditsDelta: number; // wages only (harvests go to inventory)
 }
 
+function countRipe(state: HydroponicsGameState, now: number): number {
+  return state.properties.flatMap((p) => p.plots).filter((plot) => harvestPlot(plot, state, now)).length;
+}
+
 /**
  * Process all offline progress since lastOnline.
- * Crops that completed growth are auto-harvested (added to inventory).
- * If a Gardener is assigned, plots auto-replant with the same crop.
- * If a Harvester is assigned, auto-harvest happens (already handled by growth completion).
+ * A ripe crop stays in its bed, at full value and for any length of time, until the player picks it.
+ * With a paid Harvester on the property, ripe crops are picked into the store.
+ * With a paid Gardener, the bed is picked and sown again with the same crop, once per absence.
  * Wages are deducted. Events are rolled. Market is caught up.
  */
 export function processOfflineProgress(
@@ -567,7 +586,7 @@ export function processOfflineProgress(
   const offlineCapMs = (BASE_OFFLINE_CAP_HOURS + getTechEffect(state.techUnlocked, "offlineCapBonus")) * 60 * 60 * 1000;
   const elapsed = Math.min(now - state.lastOnline, offlineCapMs);
   if (elapsed < 60_000) {
-    return { state: { ...state, lastOnline: now }, report: { elapsedHours: 0, autoHarvests: 0, autoReplants: 0, wagesDeducted: 0, firedStaff: [], eventsOccurred: [], rpEarned: 0, cropsSummary: {}, creditsDelta: 0 }, creditsDelta: 0 };
+    return { state: { ...state, lastOnline: now }, report: { elapsedHours: 0, autoHarvests: 0, autoReplants: 0, ripeWaiting: countRipe(state, now), wagesDeducted: 0, restingStaff: [], eventsOccurred: [], rpEarned: 0, cropsSummary: {}, creditsDelta: 0 }, creditsDelta: 0 };
   }
 
   const s = structuredClone(state);
@@ -575,8 +594,9 @@ export function processOfflineProgress(
     elapsedHours: elapsed / (60 * 60 * 1000),
     autoHarvests: 0,
     autoReplants: 0,
+    ripeWaiting: 0,
     wagesDeducted: 0,
-    firedStaff: [],
+    restingStaff: [],
     eventsOccurred: [],
     rpEarned: 0,
     cropsSummary: {},
@@ -591,15 +611,16 @@ export function processOfflineProgress(
 
   // 2. Process wages
   const wageDiscount = getTechEffect(s.techUnlocked, "wageDiscount");
-  const { totalWages, remainingStaff, firedNames } = processWages(s.staff, elapsed, credits, wageDiscount);
+  const { totalWages, workingStaff, restingStaff } = processWages(s.staff, elapsed, credits, wageDiscount);
   report.wagesDeducted = totalWages;
-  report.firedStaff = firedNames;
+  report.restingStaff = restingStaff.map((member) => member.name);
   report.creditsDelta -= totalWages;
-  s.staff = remainingStaff;
 
-  // 3. Auto-harvest completed plots, auto-replant if gardener present
+  // 3. Staff at work pick what is ripe; a gardener also sows the bed again
   for (const prop of s.properties) {
-    const hasGardener = s.staff.some((st) => st.role === "gardener" && st.assignedPropertyId === prop.id);
+    const worksHere = (role: StaffMember["role"]) => workingStaff.some((st) => st.role === role && st.assignedPropertyId === prop.id);
+    const hasGardener = worksHere("gardener");
+    if (!hasGardener && !worksHere("harvester")) continue;
 
     for (let i = 0; i < prop.plots.length; i++) {
       const plot = prop.plots[i];
@@ -626,7 +647,7 @@ export function processOfflineProgress(
           if (hasGardener && result.cropId) {
             // Never sown before this absence began, or every reload would harvest the past again.
             const sownAt = Math.max(completionTime + 1000, s.lastOnline);
-            const replanted = plantCrop(prop.plots[i], result.cropId, s, sownAt);
+            const replanted = plantCrop(prop.plots[i], result.cropId, { ...s, staff: workingStaff }, sownAt);
             prop.plots[i] = replanted.plot;
             report.autoReplants++;
           }
@@ -634,6 +655,8 @@ export function processOfflineProgress(
       }
     }
   }
+
+  report.ripeWaiting = countRipe(s, now);
 
   // 4. Events — DORMANT: disabled until reworked
   // const eventChecks = Math.floor(elapsed / EVENT_CHECK_INTERVAL_MS);

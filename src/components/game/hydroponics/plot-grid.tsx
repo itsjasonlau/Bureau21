@@ -1,170 +1,145 @@
 "use client";
 
-import { CROPS, PROPERTIES, QUALITY_TIERS } from "@/lib/hydroponics/config";
-import type { PlotState, OwnedProperty, HydroponicsGameState } from "@/lib/hydroponics/types";
 import { useState } from "react";
+import { countOf, whole } from "@/components/game/sheet/amount";
+import { ActionButton } from "@/components/ui/action-button";
+import { Panel } from "@/components/ui/panel";
+import { formatWait, growthProgress, isRipe, msLeft } from "@/lib/garden/growth";
+import { PROPERTIES } from "@/lib/hydroponics/config";
+import { cropDisplayName } from "@/lib/hydroponics/display";
+import { hasStoreRoom } from "@/lib/hydroponics/engine";
+import type { HydroponicsGameState, OwnedProperty, PlotState } from "@/lib/hydroponics/types";
+import { CropArt } from "./crop-art";
+import { Outcome, SELECT_CLASS } from "./farm-parts";
+import { LIGHT_TEXT, gradeName, placeName, refillPlan } from "./farm-text";
+import { SeedPicker } from "./seed-picker";
 
 interface Props {
   property: OwnedProperty;
   state: HydroponicsGameState;
   now: number;
   unlockedCrops: string[];
+  credits?: number;
+  news?: string | null;
+  error?: string | null;
+  isBusy?: (key: string) => boolean;
+  onSelect?: (propertyId: string) => void;
   onPlant: (plotId: string, cropId: string) => void;
   onHarvest: (plotId: string) => void;
   onHarvestAll: () => void;
   onReplantAll: () => void;
 }
 
-function progressPct(plot: PlotState, now: number): number {
-  if (!plot.plantedAt || !plot.growthMs) return 0;
-  return Math.min(100, ((now - plot.plantedAt) / plot.growthMs) * 100);
-}
+const idle = () => false;
 
-function isReady(plot: PlotState, now: number): boolean {
-  if (!plot.plantedAt || !plot.growthMs) return false;
-  return now - plot.plantedAt >= plot.growthMs && !plot.harvested;
-}
-
-function timeLeft(plot: PlotState, now: number): string {
-  if (!plot.plantedAt || !plot.growthMs) return "";
-  const remaining = Math.max(0, (plot.plantedAt + plot.growthMs) - now);
-  const mins = Math.floor(remaining / 60000);
-  const secs = Math.floor((remaining % 60000) / 1000);
-  if (mins > 60) return `${Math.floor(mins / 60)}h ${mins % 60}m`;
-  return `${mins}:${secs.toString().padStart(2, "0")}`;
-}
-
-export function PlotGrid({ property, state, now, unlockedCrops, onPlant, onHarvest, onHarvestAll, onReplantAll }: Props) {
+/** The heart of the page: what grows here, how long it still needs, and one thing to do for each plot. */
+export function PlotGrid({ property, state, now, unlockedCrops, credits = 0, news, error, isBusy = idle, onSelect, onPlant, onHarvest, onHarvestAll, onReplantAll }: Props) {
   const [openPlotId, setOpenPlotId] = useState<string | null>(null);
-  const propDef = PROPERTIES.find((p) => p.id === property.id);
-  const readyCount = property.plots.filter((p) => isReady(p, now)).length;
-  const emptyCount = property.plots.filter((p) => !p.cropId).length;
+  const { plots } = property;
+  const ripe = plots.filter((plot) => isRipe(plot, now));
+  const refill = refillPlan(plots, credits);
+  const canSwitch = onSelect !== undefined && state.properties.length > 1;
+  const openAt = plots.findIndex((plot) => plot.id === openPlotId && !plot.cropId);
+  const type = PROPERTIES.find((p) => p.id === property.id)?.type ?? "indoor";
 
   return (
-    <div className="space-y-3">
-      {/* Bulk actions */}
-      <div className="flex items-center gap-2 flex-wrap">
-        <p className="text-[10px] uppercase tracking-[0.15em] text-slate-500 mr-auto">
-          {propDef?.name}: {property.plots.length} Plots
-        </p>
-        {readyCount > 0 && (
-          <button
-            onClick={onHarvestAll}
-            className="rounded bg-emerald-700/80 px-3 py-1 text-[10px] font-semibold text-emerald-100 hover:bg-emerald-600 transition-colors"
-            aria-label="Harvest all ready plots"
-          >
-            Harvest All Ready ({readyCount})
-          </button>
-        )}
-        {emptyCount > 0 && (
-          <button
-            onClick={onReplantAll}
-            className="rounded bg-cyan-800/60 px-3 py-1 text-[10px] font-semibold text-cyan-200 hover:bg-cyan-700 transition-colors"
-            aria-label="Replant all empty plots"
-          >
-            Replant All Empty ({emptyCount})
-          </button>
-        )}
+    <Panel aria-labelledby="farm-plots-title">
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+        <h2 id="farm-plots-title" tabIndex={-1} className="scroll-mt-24 text-[20px] font-semibold text-ink outline-none">{canSwitch ? "Your plots" : placeName(property.id)}</h2>
+        {canSwitch ? <PlacePicker owned={state.properties} selectedId={property.id} now={now} onSelect={onSelect} /> : null}
       </div>
+      <p className="mt-1 text-[14px] text-ink-muted">{LIGHT_TEXT[type]}</p>
+      <Outcome news={news} error={error} />
 
-      {/* Plot grid */}
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-        {property.plots.map((plot) => {
-          const crop = CROPS.find((c) => c.id === plot.cropId);
-          const ready = isReady(plot, now);
-          const pct = progressPct(plot, now);
-          const qualityDef = QUALITY_TIERS.find((q) => q.tier === (plot.qualityTier ?? 1));
-          const isEmpty = !plot.cropId;
+      {ripe.length > 1 || refill ? (
+        <div className="mt-4 flex flex-wrap gap-2">
+          {ripe.length > 1 ? <ActionButton variant="primary" onClick={onHarvestAll} loading={isBusy("harvestAll")} loadingLabel="Harvesting">Harvest all {ripe.length}</ActionButton> : null}
+          {refill ? (
+            <ActionButton onClick={onReplantAll} disabled={refill.count === 0} loading={isBusy("replantAll")} loadingLabel="Planting">
+              {refill.count > 0 ? `Plant ${refill.count} more ${refill.cropName} for ${whole(refill.cost)}` : `More ${refill.cropName} needs ${countOf(refill.needs, "credit")}`}
+            </ActionButton>
+          ) : null}
+        </div>
+      ) : null}
 
-          return (
-            <div
-              key={plot.id}
-              className={`
-                relative rounded-lg border p-2.5 transition-all
-                ${ready ? "border-emerald-600 bg-emerald-950/20 shadow-md shadow-emerald-900/30 animate-pulse" : ""}
-                ${!isEmpty && !ready ? "border-slate-700 bg-[#0a0d11]" : ""}
-                ${isEmpty ? "border-dashed border-slate-700/60 bg-[#080a0d]" : ""}
-              `}
-            >
-              {/* Plot type badge */}
-              <span className="absolute top-1 right-1 text-[10px] text-slate-400">
-                {plot.plotType === "indoor" ? "🏢" : "🌳"}
-              </span>
+      <ul className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-3">
+        {plots.map((plot, i) => (
+          <Plot
+            key={plot.id}
+            plot={plot}
+            label={type === "mixed" ? `Plot ${i + 1}, ${plot.plotType}` : `Plot ${i + 1}`}
+            now={now}
+            isFull={!hasStoreRoom(state, plot, plot.yieldAmount)}
+            isBusy={isBusy(`plot:${plot.id}`) || (isBusy("harvestAll") && isRipe(plot, now)) || (isBusy("replantAll") && !plot.cropId)}
+            onPlant={() => setOpenPlotId(plot.id)}
+            onHarvest={() => onHarvest(plot.id)}
+          />
+        ))}
+      </ul>
 
-              {isEmpty ? (
-                <div className="flex flex-col items-center gap-1.5 py-2">
-                  <span className="text-2xl opacity-30">🌱</span>
-                  <button
-                    onClick={() => setOpenPlotId(openPlotId === plot.id ? null : plot.id)}
-                    className="rounded bg-emerald-800/50 px-2.5 py-1 text-[11px] font-semibold text-emerald-300 hover:bg-emerald-700/60 transition-colors"
-                    aria-label="Choose crop to plant"
-                  >
-                    Plant
-                  </button>
+      {openAt >= 0 ? (
+        <SeedPicker
+          plot={plots[openAt]}
+          title={`What should grow in plot ${openAt + 1}?`}
+          state={state}
+          credits={credits}
+          now={now}
+          unlockedCrops={unlockedCrops}
+          onPick={(cropId) => { onPlant(plots[openAt].id, cropId); setOpenPlotId(null); }}
+          onClose={() => setOpenPlotId(null)}
+        />
+      ) : null}
+    </Panel>
+  );
+}
 
-                  {/* Crop selector dropdown */}
-                  {openPlotId === plot.id && (
-                    <div className="absolute top-full left-0 z-20 mt-1 w-44 rounded-lg border border-slate-700 bg-[#0c0f14] p-1.5 shadow-xl">
-                      {unlockedCrops.map((cid) => {
-                        const c = CROPS.find((x) => x.id === cid)!;
-                        return (
-                          <button
-                            key={cid}
-                            onClick={() => { onPlant(plot.id, cid); setOpenPlotId(null); }}
-                            className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left hover:bg-slate-800 transition-colors"
-                            aria-label={`Plant ${c.name}`}
-                          >
-                            <span className="text-sm">{c.icon}</span>
-                            <div>
-                              <p className="text-[10px] font-semibold text-slate-200">{c.name}</p>
-                              <p className="text-[10px] text-slate-500">{c.baseGrowthMinutes}m · {c.seedCost} cr</p>
-                            </div>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
-              ) : (
-                <div className="flex flex-col items-center gap-1">
-                  <span className="text-xl">{crop?.icon ?? "🌱"}</span>
-                  <p className="text-[11px] font-semibold text-slate-300 truncate w-full text-center">{crop?.name}</p>
-
-                  {/* Quality prediction */}
-                  {qualityDef && (
-                    <span className={`text-[10px] font-semibold ${qualityDef.color}`}>{qualityDef.name}</span>
-                  )}
-
-                  {ready ? (
-                    <button
-                      onClick={() => onHarvest(plot.id)}
-                      className="mt-1 rounded bg-emerald-600 px-3 py-1 text-[11px] font-bold text-white hover:bg-emerald-500 transition-colors"
-                      aria-label={`Harvest ${crop?.name}`}
-                    >
-                      Harvest
-                    </button>
-                  ) : (
-                    <div className="w-full mt-1">
-                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
-                        <div
-                          className="h-full rounded-full bg-emerald-600 transition-all duration-1000"
-                          style={{ width: `${pct}%` }}
-                        />
-                      </div>
-                      <p className="mt-0.5 text-center text-[10px] text-slate-500 font-mono tabular-nums">
-                        {timeLeft(plot, now)}
-                      </p>
-                    </div>
-                  )}
-
-                  {/* Yield info */}
-                  <p className="text-[10px] text-slate-400">×{plot.yieldAmount}</p>
-                </div>
-              )}
-            </div>
-          );
+function PlacePicker({ owned, selectedId, now, onSelect }: { owned: readonly OwnedProperty[]; selectedId: string; now: number; onSelect: (id: string) => void }) {
+  return (
+    <label className="w-full sm:w-80">
+      <span className="sr-only">Which place to show</span>
+      <select value={selectedId} onChange={(event) => onSelect(event.target.value)} className={SELECT_CLASS}>
+        {owned.map(({ id, plots }) => {
+          const ready = plots.filter((plot) => isRipe(plot, now)).length;
+          return <option key={id} value={id}>{placeName(id)}{ready > 0 ? `, ${ready} ready` : ""}</option>;
         })}
+      </select>
+    </label>
+  );
+}
+
+interface PlotProps { plot: PlotState; label: string; now: number; isFull: boolean; isBusy: boolean; onPlant: () => void; onHarvest: () => void }
+
+function Plot({ plot, label, now, isFull, isBusy, onPlant, onHarvest }: PlotProps) {
+  if (!plot.cropId) {
+    return (
+      <li className="flex min-h-[216px] flex-col rounded-control border border-dashed border-edge-strong p-3">
+        <p className="text-[14px] text-ink-muted">{label}</p>
+        <p className="my-auto text-center text-[18px] font-semibold text-ink-muted">Empty</p>
+        <ActionButton variant="primary" block onClick={onPlant} loading={isBusy} loadingLabel="Planting" aria-label={`Plant in ${label}`}>Plant</ActionButton>
+      </li>
+    );
+  }
+
+  const name = cropDisplayName(plot.cropId);
+  const isReady = isRipe(plot, now);
+  return (
+    <li className="flex min-h-[216px] flex-col rounded-control border border-edge bg-surface-sunken p-3">
+      <p className="text-[14px] text-ink-muted">{label}</p>
+      <div className="my-1 flex justify-center"><CropArt cropId={plot.cropId} size={80} /></div>
+      <h3 className="text-[16px] font-semibold leading-tight text-ink">{name}</h3>
+      <p className="text-[14px] text-ink-muted">{whole(plot.yieldAmount)} {gradeName(plot.qualityTier)}</p>
+      <div className="mt-auto pt-3">
+        {isReady
+          ? <ActionButton variant="primary" block onClick={onHarvest} disabled={isFull} loading={isBusy} loadingLabel="Picking" aria-label={isFull ? `Your store is too full for the ${name} in ${label}` : `Harvest ${name} in ${label}`}>{isFull ? "Store full" : "Harvest"}</ActionButton>
+          : (
+            <>
+              <p className="text-[18px] font-semibold tabular-nums text-ink">{formatWait(msLeft(plot, now))}</p>
+              <div aria-hidden="true" className="mt-2 h-1.5 overflow-hidden rounded-full bg-edge">
+                <div className="h-full origin-left rounded-full bg-accent" style={{ transform: `scaleX(${growthProgress(plot, now)})` }} />
+              </div>
+            </>
+          )}
       </div>
-    </div>
+    </li>
   );
 }
