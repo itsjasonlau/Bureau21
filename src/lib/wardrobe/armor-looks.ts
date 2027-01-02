@@ -56,8 +56,8 @@ export const ARMOR_LOOKS: Readonly<Record<string, WearRecipe>> = {
   "Paradox Barrier": look(["suit", "panels", "mantle", "ring"], "#e6ecf4", "#7e8fa6", "#d9e6ff", "shell", "chrome"),
   // Omega: one of each
   "The Founder's Coat": look(["coat", "mantle", "bracers"], "#2a2140", "#e8b93c", "#ffd866", "cloth", "chrome"),
-  "Abyssal Membrane": look(["chitin", "cape", "spores", "greaves"], "#0f3b40", "#e0b84a", "#4dffe0", "shell", "chrome"),
-  "Godshield Mantle": look(["plate", "mantle", "heavy", "greaves"], "#f0c64a", "#c98a1e", "#ffd76a", "chrome", "chrome"),
+  "Abyssal Membrane": look(["chitin", "cape", "spores", "greaves"], "#0f3b40", "#f5b446", "#4dffe0", "shell", "chrome"),
+  "Godshield Mantle": look(["plate", "mantle", "heavy", "greaves"], "#ffbf45", "#c98a1e", "#ffd76a", "chrome", "chrome"),
   "Veil of Redaction": look(["suit", "cape", "mantle"], "#08080a", "#e6bd45", "#ffe08a", "void", "chrome"),
   "PROTOCOL ALPHA": look(["plate", "heavy", "panels", "cape", "tassets", "greaves", "bracers"], "#f4f1e6", "#e0ac2b", "#ffd24a", "ceramic", "chrome"),
 };

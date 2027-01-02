@@ -1,6 +1,7 @@
 /** Surfaces of worn gear. The colour comes from the outfit, the shading from the corners of the model. */
 import * as THREE from "three";
 import type { Finish } from "@/lib/wardrobe/types";
+import { addGrain } from "./grain";
 
 const SURFACES: Record<Finish, THREE.MeshPhysicalMaterialParameters> = {
   cloth: { roughness: 0.88, metalness: 0, sheen: 0.6, sheenRoughness: 0.5 },
@@ -14,7 +15,9 @@ const SURFACES: Record<Finish, THREE.MeshPhysicalMaterialParameters> = {
 };
 
 export function surface(finish: Finish, color: string): THREE.MeshPhysicalMaterial {
-  return new THREE.MeshPhysicalMaterial({ ...SURFACES[finish], color, vertexColors: true, name: `worn-${finish}` });
+  const material = new THREE.MeshPhysicalMaterial({ ...SURFACES[finish], color, vertexColors: true, name: `worn-${finish}` });
+  addGrain(material, finish);
+  return material;
 }
 
 /** Lamps and cores. Their name makes them pulse with the pilot's own light. */

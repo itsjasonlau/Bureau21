@@ -4,13 +4,13 @@ import * as THREE from "three";
 interface Lamp { size: [number, number]; at: [number, number, number]; color: string; power: number }
 
 const LAMPS: readonly Lamp[] = [
-  { size: [4.5, 2.2], at: [-3.4, 4.2, 4.2], color: "#fff1dc", power: 9 },
+  { size: [4.5, 2.2], at: [-3.4, 4.2, 4.2], color: "#fff1dc", power: 12 },
   { size: [0.5, 5.5], at: [4.6, 2.2, 1.6], color: "#dff3ff", power: 14 },
   { size: [0.35, 5], at: [-5, 1.8, -1], color: "#dff3ff", power: 9 },
-  { size: [6, 0.35], at: [0, 1.1, 5.6], color: "#ffe6c4", power: 4 },
+  { size: [6, 0.35], at: [0, 1.1, 5.6], color: "#ffe6c4", power: 9 },
 ];
-const WALLS = "#66798a";
-const FLOOR = "#2a353c";
+const WALLS = "#757579";
+const FLOOR = "#6a625a";
 
 /** Draws the studio once into a map that metal reflects. `tint` is the pilot's own light. */
 export function studioLight(renderer: THREE.WebGLRenderer, tint: string): THREE.WebGLRenderTarget {
@@ -38,7 +38,7 @@ export function studioLight(renderer: THREE.WebGLRenderer, tint: string): THREE.
   return target;
 }
 
-const SHADOW_SIZE = 1024;
+const SHADOW_SIZE = 2048;
 
 /** Key, fill and a rim in the pilot's colour. */
 export function roomLights(tint: string): THREE.Group {

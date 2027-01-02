@@ -82,7 +82,7 @@ export class LivePilot implements Act {
 
   /** The plate under the boots. */
   private plate(): THREE.Group {
-    const steel = new THREE.MeshStandardMaterial({ color: "#39464e", metalness: 0.85, roughness: 0.34 });
+    const steel = new THREE.MeshStandardMaterial({ color: "#1d2428", metalness: 0.9, roughness: 0.28 });
     const disc = new THREE.CylinderGeometry(PLATE_RADIUS, PLATE_RADIUS + 0.03, 0.05, 72);
     const edge = new THREE.TorusGeometry(PLATE_RADIUS, 0.008, 8, 96).rotateX(Math.PI / 2);
     this.own.push(steel, disc, edge, this.ring);
@@ -91,7 +91,10 @@ export class LivePilot implements Act {
     top.receiveShadow = true;
     const light = new THREE.Mesh(edge, this.ring);
     light.position.y = -0.004;
-    return new THREE.Group().add(top, light);
+    const inner = new THREE.Mesh(new THREE.RingGeometry(PLATE_RADIUS * 0.8, PLATE_RADIUS * 0.81, 96).rotateX(-Math.PI / 2), this.ring);
+    inner.position.y = -0.003;
+    this.own.push(inner.geometry);
+    return new THREE.Group().add(top, light, inner);
   }
 
   /** Changes clothes. The pilot looks the new piece over unless it is only being put back. */

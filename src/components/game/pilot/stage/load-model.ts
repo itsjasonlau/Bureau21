@@ -4,7 +4,14 @@ import { GLTFLoader, type GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptPlain } from "@/components/game/garden/world/meshopt";
 
 export const PILOT_URL = "/game/world/pilots/pilot.glb";
-export const WARDROBE_URL = "/game/world/pilots/wardrobe.glb";
+const DETAILED = { pilot: "/game/world/pilots/pilot-hd.glb", wardrobe: "/game/world/pilots/wardrobe-hd.glb" };
+const LIGHT = { pilot: PILOT_URL, wardrobe: "/game/world/pilots/wardrobe.glb" };
+
+/** Phones and people saving data get the smaller models. */
+export function modelUrls(): { pilot: string; wardrobe: string } {
+  const { connection } = navigator as Navigator & { connection?: { saveData?: boolean } };
+  return window.matchMedia("(pointer: coarse)").matches || connection?.saveData ? LIGHT : DETAILED;
+}
 
 export function loadModel(url: string): Promise<GLTF> {
   // The loader only calls decodeGltfBuffer; its type asks for the whole WebAssembly module.
@@ -21,7 +28,7 @@ let wardrobe: Promise<GLTF> | null = null;
 
 /** The wardrobe is shared by every pilot on the page and kept. A failed load is tried again next time. */
 export function loadWardrobe(): Promise<GLTF> {
-  wardrobe ??= loadModel(WARDROBE_URL).catch((error: unknown) => {
+  wardrobe ??= loadModel(modelUrls().wardrobe).catch((error: unknown) => {
     wardrobe = null;
     throw error;
   });

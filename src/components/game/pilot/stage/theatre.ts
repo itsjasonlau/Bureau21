@@ -5,7 +5,7 @@
  */
 import * as THREE from "three";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
-import { loadModel, loadWardrobe, PILOT_URL } from "./load-model";
+import { loadModel, loadWardrobe, modelUrls } from "./load-model";
 import { ROOM, studioLight } from "./room";
 
 export interface Act {
@@ -101,7 +101,7 @@ let open: Promise<Theatre> | null = null;
 /** The one theatre of this visit. After a failure the next pilot tries again. */
 export function theatre(): Promise<Theatre> {
   const close = () => { open = null; };
-  open ??= Promise.all([loadModel(PILOT_URL), loadWardrobe()])
+  open ??= Promise.all([loadModel(modelUrls().pilot), loadWardrobe()])
     .then(([pilot, wardrobe]) => new Theatre(pilot, wardrobe, close))
     .catch((error: unknown) => {
       close();
