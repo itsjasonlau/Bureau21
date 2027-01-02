@@ -25,12 +25,16 @@ export interface BattleRoundLog {
   round: number;
   attacker: string;
   defender: string;
+  /** True when the pilot who started the fight struck this blow. */
+  isByAttacker: boolean;
   damage: number;
   crit: boolean;
   /** True when the strike missed because the target dodged (damage 0). */
   dodged?: boolean;
   defenderLfAfter: number;
 }
+
+export interface FightLife { start: number; max: number }
 
 export interface BattleOutcome {
   winner: "attacker" | "defender";
@@ -40,6 +44,9 @@ export interface BattleOutcome {
   defenderXp: number;
   attackerCredits: number;
   defenderCredits: number;
+  /** Life Force brought into the fight, with hero support, for drawing the life bars. */
+  attackerLf: FightLife;
+  defenderLf: FightLife;
   attackerLfAfter: number;
   defenderLfAfter: number;
   attackerConfDelta: number;
@@ -236,6 +243,7 @@ export function resolvePvpBattle(
         round,
         attacker: striker.name,
         defender: target.name,
+        isByAttacker: isAtk,
         damage,
         crit,
         ...(dodged ? { dodged } : {}),
@@ -339,6 +347,8 @@ export function resolvePvpBattle(
     defenderXp,
     attackerCredits,
     defenderCredits,
+    attackerLf: { start: attacker.lf, max: attacker.maxLf },
+    defenderLf: { start: defender.lf, max: defender.maxLf },
     attackerLfAfter,
     defenderLfAfter,
     attackerConfDelta,
@@ -358,7 +368,8 @@ export interface PvpTarget {
 
 /**
  * Simulate N battles between two pilots and return estimated win percentage for the attacker.
- * Uses the real battle engine with randomized rolls each iteration.
+ * Uses the real battle engine with randomized rolls each iteration. The attacker is simulated at
+ * full Life Force unless `attackerHealth` is "now"; the defender is always at full.
  */
 export function simulateWinChance(
   attacker: PvpPilotInput,
@@ -366,7 +377,8 @@ export function simulateWinChance(
   attackerHeroBonuses?: HeroBonuses,
   defenderHeroBonuses?: HeroBonuses,
   iterations = 100,
-  rng: Rng = defaultRng
+  rng: Rng = defaultRng,
+  attackerHealth: "full" | "now" = "full"
 ): { winPct: number; avgRounds: number; avgLfRemaining: number } {
   let wins = 0;
   let totalRounds = 0;
@@ -374,8 +386,8 @@ export function simulateWinChance(
 
   for (let i = 0; i < iterations; i++) {
     const result = resolvePvpBattle(
-      // Both at full natural LF; the engine applies each side's hero LF bonus.
-      { ...attacker, lifeForce: displayMaxLifeForce(attacker) },
+      // Natural LF; the engine applies each side's hero LF bonus.
+      attackerHealth === "now" ? attacker : { ...attacker, lifeForce: displayMaxLifeForce(attacker) },
       { ...defender, lifeForce: displayMaxLifeForce(defender) },
       attackerHeroBonuses,
       defenderHeroBonuses,

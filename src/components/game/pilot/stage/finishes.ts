@@ -31,3 +31,24 @@ export function field(color: string): THREE.MeshStandardMaterial {
     color, emissive: color, emissiveIntensity: 0.55, roughness: 0.1, transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide, name: "glow-field",
   });
 }
+
+export const HOLOGRAM = "#7fe9d8";
+
+/** Projected light with fine lines running through it, for the simulator's opponent. */
+export function hologram(): THREE.Material {
+  const material = new THREE.MeshStandardMaterial({
+    color: "#0c2b2c", emissive: HOLOGRAM, emissiveIntensity: 0.5, roughness: 0.4, metalness: 0, transparent: true, opacity: 0.82, name: "hologram",
+  });
+  material.customProgramCacheKey = () => "hologram";
+  material.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <emissivemap_fragment>",
+      /* glsl */ `#include <emissivemap_fragment>
+      float holoEdge = pow(1.0 - abs(dot(normalize(vNormal), normalize(vViewPosition))), 2.0);
+      float holoLine = 0.62 + 0.38 * step(0.5, fract(gl_FragCoord.y * 0.25));
+      totalEmissiveRadiance *= holoLine * (0.35 + 2.4 * holoEdge);
+      diffuseColor.a *= 0.55 + 0.45 * holoEdge;`,
+    );
+  };
+  return material;
+}

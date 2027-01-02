@@ -2,18 +2,19 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import type { ArenaMatch, ArenaSearchResult } from "@/lib/arena-search";
 import type { BattleOutcome } from "@/lib/battle-engine";
-import { formatSignedStat } from "@/components/format";
+import { FightReport, fightLines } from "@/components/game/fight/fight-report";
+import { FightStage } from "@/components/game/fight/fight-stage";
 import { PilotAvatar, PilotFigure, pilotColour } from "@/components/game/pilot/pilot-art";
 import styles from "@/components/game/pilot/pilot.module.css";
 import { PilotStage } from "@/components/game/pilot/pilot-stage";
-import { PilotVersus } from "@/components/game/pilot/pilot-versus";
 import type { WornItem } from "@/lib/wardrobe/types";
 import { ActionButton, actionButtonClass } from "@/components/ui/action-button";
 import { Panel } from "@/components/ui/panel";
 import { SectionHeader } from "@/components/ui/section-header";
-import { StatTile } from "@/components/ui/stat-tile";
+import { replayOf, type FightReplay } from "@/lib/fight/replay";
 
 interface Props {
   initialLogs: Array<{
@@ -35,19 +36,21 @@ export function BattleHub({ initialLogs, you, watchlistCount, initialTarget }: P
   const [callsign, setCallsign] = useState(initialTarget ?? "");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [outcome, setOutcome] = useState<BattleOutcome | null>(null);
+  const router = useRouter();
+  const [fought, setFought] = useState<{ outcome: BattleOutcome; replay: FightReplay } | null>(null);
   const [rival, setRival] = useState<ArenaMatch | null>(null);
   const [found, setFound] = useState<ArenaSearchResult | null>(null);
   /** Pilots the game refused to start a fight with just now. */
   const [refused, setRefused] = useState<readonly string[]>([]);
   const [logs, setLogs] = useState(initialLogs);
+  const [needsEmail, setNeedsEmail] = useState(false);
 
   async function handleSearch(e: React.FormEvent) {
     e.preventDefault();
     if (!callsign.trim() || loading) return;
     setLoading(true);
     setError(null);
-    setOutcome(null);
+    setFought(null);
     setFound(null);
     setRefused([]);
 
@@ -74,7 +77,9 @@ export function BattleHub({ initialLogs, you, watchlistCount, initialTarget }: P
   async function fight(target: ArenaMatch) {
     setLoading(true);
     setError(null);
-    setOutcome(null);
+    setFought(null);
+    // Both pilots take the floor at once, while the game decides the fight.
+    setRival(target);
 
     try {
       const res = await fetch("/api/game/battle", {
@@ -85,14 +90,15 @@ export function BattleHub({ initialLogs, you, watchlistCount, initialTarget }: P
       const data = await res.json();
 
       if (!res.ok) {
-        setError(data.error ?? "Battle failed.");
+        setError(data.error ?? "The fight did not start.");
+        setRival(null);
+        setNeedsEmail(data.code === "email_unverified");
         if (data.isFightClosed === true) setRefused((current) => [...current, target.userId]);
         return;
       }
 
       setFound(null);
-      setRival(target);
-      setOutcome(data.outcome as BattleOutcome);
+      setFought({ outcome: data.outcome, replay: replayOf(data.outcome) });
 
       if (data.outcome) {
         setLogs((prev) => [
@@ -109,25 +115,44 @@ export function BattleHub({ initialLogs, you, watchlistCount, initialTarget }: P
         ]);
       }
     } catch {
+      setRival(null);
       setError("Connection error. Try again.");
     } finally {
       setLoading(false);
     }
   }
 
-  const won = outcome?.winner === "attacker";
+  function leaveFloor() {
+    setRival(null);
+    setFought(null);
+  }
 
   return (
     <div className="space-y-3">
-      {/* ── Engage a Pilot ── */}
-      <Panel variant="danger" glow>
+      {rival ? (
+        <FightStage
+          you={you}
+          rival={{ callsign: rival.callsign, slug: rival.characterSlug, worn: rival.worn }}
+          replay={fought?.replay ?? null}
+          isCalling={loading}
+          onDone={() => router.refresh()}
+        >
+          {fought ? (
+            <FightReport replay={fought.replay} rival={rival.callsign} lines={fightLines(fought.outcome)}>
+              <ActionButton variant="primary" onClick={leaveFloor}>Find another pilot</ActionButton>
+              <Link href={`/pilot/${rival.userId}`} className={actionButtonClass()}>See their profile</Link>
+            </FightReport>
+          ) : null}
+        </FightStage>
+      ) : (
+      <Panel>
         <div className={styles.ready} style={pilotColour(you.slug)}>
           <div className={styles.readyLive}>
             <PilotStage slug={you.slug} worn={you.worn}>
               <PilotFigure slug={you.slug} sizes="(max-width: 639px) 112px, 200px" />
             </PilotStage>
           </div>
-          <SectionHeader level={2} tone="danger" title="Pick a fight" />
+          <SectionHeader level={2} title="Pick a fight" />
           <p className="mt-2 max-w-[46ch] text-[14px] leading-relaxed text-ink-muted">
             Find a pilot and attack for XP and credits. Set your{" "}
             <Link href="/battle/settings" className={LINK_CLASS}>combat settings</Link>{" "}
@@ -196,55 +221,11 @@ export function BattleHub({ initialLogs, you, watchlistCount, initialTarget }: P
         )}
 
         {error && (
-          <p role="alert" className="mt-3 rounded-control border border-danger/40 bg-danger/10 px-3 py-2 text-[12px] text-danger">
-            {error}
+          <p role="alert" className="mt-3 text-[14px] text-danger">
+            {error} {needsEmail ? <Link href="/battle/simulator" className="font-semibold underline underline-offset-2">Practise in the simulator</Link> : null}
           </p>
         )}
       </Panel>
-
-      {/* Stays mounted so the result is announced when it arrives. */}
-      <p role="status" className="sr-only">
-        {outcome ? (won ? "Victory" : "Defeated") : ""}
-      </p>
-
-      {/* ── Battle Outcome ── */}
-      {outcome && (
-        <Panel variant={won ? "success" : "danger"} glow className="space-y-3">
-          <p
-            aria-hidden="true"
-            className={`font-display text-lg uppercase tracking-[0.2em] ${won ? "text-success" : "text-danger"}`}
-          >
-            {won ? "Victory" : "Defeated"}
-          </p>
-
-          {rival && (
-            <PilotVersus
-              you={you}
-              rival={{ callsign: rival.callsign, slug: rival.characterSlug, worn: rival.worn }}
-              winner={won ? "you" : "rival"}
-            />
-          )}
-
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            <StatTile label="Rounds" value={outcome.totalRounds} tone="success" />
-            <StatTile label="Experience" value={`+${outcome.attackerXp} XP`} tone="success" />
-            {outcome.attackerCredits > 0 && (
-              <StatTile label="Credits" value={`+${outcome.attackerCredits}`} tone="warning" />
-            )}
-            <StatTile
-              label="Confidence"
-              value={formatSignedStat(outcome.attackerConfDelta)}
-              tone={outcome.attackerConfDelta > 0 ? "accent" : "danger"}
-            />
-          </div>
-
-          <div>
-            <p className="mb-1 text-[11px] uppercase tracking-[0.14em] text-ink-faint">Combat Log</p>
-            <pre className="ui-tile max-h-48 overflow-y-auto whitespace-pre-wrap p-2 font-mono text-[11px] leading-relaxed text-ink-muted">
-              {outcome.logText}
-            </pre>
-          </div>
-        </Panel>
       )}
 
       <div className="grid gap-3 sm:grid-cols-2">
@@ -285,7 +266,7 @@ export function BattleHub({ initialLogs, you, watchlistCount, initialTarget }: P
                     <span className="truncate text-ink">vs {log.opponentName}</span>
                   </div>
                   <div className="shrink-0 tabular-nums text-ink-faint">
-                    +{log.xpGained} XP, {log.roundsCount} rounds
+                    +{log.xpGained} XP, {log.roundsCount} blows
                   </div>
                 </li>
               );

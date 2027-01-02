@@ -37,6 +37,10 @@ export const SIMULATOR_BALANCE = {
   CREDIT_MULTIPLIER: 30,
   /** XP per session = level x this. */
   XP_MULTIPLIER: 6,
+  /** The opponent is a copy of the pilot with this share of strength, speed and confidence. */
+  HOLOGRAM_STRENGTH: 0.75,
+  /** A lost session still pays this share. */
+  LOSS_SHARE: 0.5,
 } as const;
 
 /* ── 4/5. PvP combat (src/lib/battle-engine.ts) ─────────────────────────── */

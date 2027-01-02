@@ -2,14 +2,13 @@ import { authOptions } from "@/auth";
 import { ActiveCorps } from "@/components/game/active-corps";
 import { BattleHub } from "@/components/game/battle-hub";
 import { TopBar } from "@/components/layout/top-bar";
-import { Breadcrumb } from "@/components/ui/breadcrumb";
+import { PageHeader } from "@/components/ui/page-header";
 import { loadPilotForPlay } from "@/lib/pilot-sync";
 import { getConfidenceCap, hpPerPoint } from "@/lib/constants";
 import { prisma } from "@/lib/prisma";
 import { wornBy } from "@/lib/wardrobe/outfit";
 import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
-import { PixelBanner } from "@/components/layout/pixel-banner";
 
 export default async function BattlePage({
   searchParams,
@@ -54,11 +53,8 @@ export default async function BattlePage({
     <>
       <TopBar session={session} pilot={pilot} />
       <main className="min-h-screen px-3 py-4">
-        <div className="mx-auto max-w-3xl space-y-3">
-          <Breadcrumb tone="danger" items={[{ label: "Bridge", href: "/lobby" }, { label: "Battle Arena" }]} />
-
-          {/* ── Combat Arena Banner ── */}
-          <PixelBanner scene="battle" title="Battle Arena" subtitle="Pick a pilot and fight for XP and credits." />
+        <div className="mx-auto max-w-4xl space-y-4">
+          <PageHeader title="Battle" description="Fight other pilots for XP and credits." trail={[{ label: "Bridge", href: "/lobby" }]} />
 
           <BattleHub
             initialLogs={recentLogs.map((l) => ({ id: l.id, opponentName: l.opponentName, result: l.result, xpGained: l.xpGained, creditsGained: l.creditsGained, roundsCount: l.roundsCount, createdAt: l.createdAt.toISOString() }))}

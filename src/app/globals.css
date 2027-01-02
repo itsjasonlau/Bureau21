@@ -13,9 +13,9 @@
   --header-bg: rgba(0, 0, 0, 0.9);
   --border-color: rgb(30, 41, 59);
   --border-color-alt: rgb(51, 65, 85);
-  --accent: rgb(103, 232, 249);
-  --accent-dim: rgba(22, 78, 99, 0.5);
-  --accent-border: rgba(22, 78, 99, 0.5);
+  --accent: rgb(190, 239, 223);
+  --accent-dim: rgba(42, 74, 66, 0.45);
+  --accent-border: rgba(84, 124, 112, 0.5);
   --text-primary: rgb(226, 232, 240);
   --text-secondary: rgb(203, 213, 225);
   --text-muted: rgb(148, 163, 184);
@@ -170,9 +170,12 @@
  * .ui-* primitive classes below. Every theme sets the full colour set.
  *
  * Radius scale, one for the whole game UI:
- *   chip 6px     badges, pills, small toggles     (rounded-chip)
- *   control 10px buttons, inputs, tiles, rows     (rounded-control)
- *   panel 14px   panels, cards, sheets            (rounded-panel)
+ *   chip 2px     badges, stamps, small toggles    (rounded-chip)
+ *   control 3px  buttons, inputs, tiles, rows     (rounded-control)
+ *   panel 4px    panels, cards, sheets            (rounded-panel)
+ *
+ * The station runs on paperwork. Dark panels are the desk; anything the Bureau
+ * hands the player (results, notices, empty states) is cream paper, .ui-paper.
  */
 :root {
   --t-surface: 10 18 24;
@@ -183,18 +186,23 @@
   --t-ink: 234 241 238;
   --t-ink-muted: 178 194 198;
   --t-ink-faint: 136 155 161;
-  --t-accent: 103 232 249;
+  --t-accent: 190 239 223;
   --t-accent-ink: 3 20 26;
   --t-glow: 190 239 223;
   --t-danger: 248 113 113;
   --t-success: 110 231 183;
   --t-warning: 251 191 36;
   --t-backdrop: 8 15 19;
-  --t-radius-chip: 6px;
-  --t-radius-control: 10px;
-  --t-radius-panel: 14px;
+  --t-radius-chip: 2px;
+  --t-radius-control: 3px;
+  --t-radius-panel: 4px;
   --t-shadow: 0 1px 0 rgb(255 255 255 / 0.03) inset, 0 24px 48px -28px rgb(0 0 0 / 0.9);
-  --t-panel-blur: 10px;
+  --t-paper: 235 227 206;
+  --t-paper-edge: 201 189 158;
+  --t-paper-ink: 40 37 30;
+  --t-paper-faint: 98 90 70;
+  --t-stamp-good: 24 104 72;
+  --t-stamp-bad: 168 44 32;
   --t-art-dim: 0.42;
 }
 
@@ -215,7 +223,6 @@
   --t-warning: 180 83 9;
   --t-backdrop: 241 245 249;
   --t-shadow: 0 1px 2px rgb(15 23 42 / 0.06), 0 12px 28px -18px rgb(15 23 42 / 0.25);
-  --t-panel-blur: 0px;
   --t-art-dim: 0.3;
 }
 
@@ -413,19 +420,14 @@ body::before {
    (px-2, rounded-*, sticky, bg-*) still win over these defaults. Class names
    used here must appear as literals in source so Tailwind keeps them. */
 @layer components {
-/* Glass surface with a soft tone wash and an optional lit top edge.
+/* Flat surface with an optional lit top edge.
    --panel-tone picks the variant colour; every value comes from tokens. */
 .ui-panel {
   --panel-tone: var(--t-edge-strong);
   position: relative;
   border: 1px solid rgb(var(--t-edge));
   border-radius: var(--t-radius-panel);
-  background:
-    radial-gradient(120% 90% at 0% 0%, rgb(var(--panel-tone) / 0.08), transparent 62%),
-    linear-gradient(180deg, rgb(var(--t-surface-raised) / 0.94), rgb(var(--t-surface) / 0.9));
-  box-shadow: var(--t-shadow);
-  backdrop-filter: blur(var(--t-panel-blur));
-  -webkit-backdrop-filter: blur(var(--t-panel-blur));
+  background: rgb(var(--t-surface));
   color: rgb(var(--t-ink));
 }
 .ui-panel--glow::before {
@@ -439,15 +441,10 @@ body::before {
   background: linear-gradient(90deg, transparent, rgb(var(--panel-tone) / 0.85) 35%, rgb(var(--t-glow) / 0.6) 65%, transparent);
 }
 .ui-panel--raised {
-  background:
-    radial-gradient(120% 90% at 0% 0%, rgb(var(--panel-tone) / 0.1), transparent 62%),
-    rgb(var(--t-surface-raised));
+  background: rgb(var(--t-surface-raised));
 }
 .ui-panel--inset {
   background: rgb(var(--t-surface-sunken) / 0.72);
-  box-shadow: inset 0 1px 3px rgb(0 0 0 / 0.18);
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
 }
 .ui-panel--accent  { --panel-tone: var(--t-accent);  border-color: rgb(var(--t-accent) / 0.32); }
 .ui-panel--success { --panel-tone: var(--t-success); border-color: rgb(var(--t-success) / 0.38); }
@@ -459,6 +456,60 @@ body::before {
   border-radius: var(--t-radius-control);
   background: rgb(var(--t-surface-sunken) / 0.6);
 }
+
+/* Cream paper: what the Bureau hands the player. The strip carries the form number. */
+.ui-paper {
+  position: relative;
+  border-radius: var(--t-radius-panel);
+  background: rgb(var(--t-paper));
+  color: rgb(var(--t-paper-ink));
+}
+.ui-paper-strip {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.5rem 1rem;
+  border-bottom: 1px solid rgb(var(--t-paper-edge));
+  color: rgb(var(--t-paper-faint));
+  font-size: 12px;
+  font-weight: 600;
+}
+.ui-paper .ui-btn--secondary {
+  border-color: rgb(var(--t-paper-faint));
+  background: transparent;
+  color: rgb(var(--t-paper-ink));
+}
+.ui-paper .ui-btn--secondary:not(:disabled):hover {
+  border-color: rgb(var(--t-paper-ink));
+  background: rgb(var(--t-paper-ink) / 0.07);
+  color: rgb(var(--t-paper-ink));
+}
+.ui-paper .ui-btn--primary,
+.ui-paper .ui-btn--primary:not(:disabled):hover {
+  background: rgb(var(--t-paper-ink));
+  color: rgb(var(--t-paper));
+}
+.ui-paper .ui-btn:disabled {
+  border: 1px dashed rgb(var(--t-paper-faint));
+  background: transparent;
+  color: rgb(var(--t-paper-faint));
+}
+.ui-paper .ui-btn:focus-visible { outline-color: rgb(var(--t-paper-ink)); }
+.ui-stamp {
+  --stamp: var(--t-stamp-good);
+  display: inline-block;
+  padding: 0.2rem 0.7rem;
+  border: 3px solid rgb(var(--stamp));
+  border-radius: var(--t-radius-panel);
+  color: rgb(var(--stamp));
+  font-family: var(--font-display), "Segoe UI", sans-serif;
+  font-size: 1.25rem;
+  font-weight: 800;
+  line-height: 1.2;
+  text-transform: uppercase;
+  transform: rotate(-5deg);
+}
+.ui-stamp--bad { --stamp: var(--t-stamp-bad); }
 
 /* Buttons: 44px minimum target, one radius, tokens only. */
 .ui-btn {
@@ -499,10 +550,9 @@ body::before {
 .ui-btn--primary {
   background: rgb(var(--t-glow));
   color: rgb(var(--t-accent-ink));
-  box-shadow: 0 8px 24px -14px rgb(var(--t-glow) / 0.9);
 }
 .ui-btn--primary:not(:disabled):hover {
-  box-shadow: 0 0 0 1px rgb(var(--t-glow) / 0.5), 0 10px 30px -10px rgb(var(--t-glow) / 0.7);
+  background: color-mix(in srgb, rgb(var(--t-glow)) 84%, white);
 }
 .ui-btn--secondary {
   background: rgb(var(--t-surface-raised) / 0.7);
@@ -520,10 +570,9 @@ body::before {
 }
 .ui-btn--danger:not(:disabled):hover {
   background: rgb(var(--t-danger) / 0.22);
-  box-shadow: 0 0 22px -8px rgb(var(--t-danger) / 0.8);
 }
 @media (prefers-reduced-motion: no-preference) {
-  .ui-btn:not(:disabled):active { transform: translateY(1px) scale(0.99); }
+  .ui-btn:not(:disabled):active { transform: scale(0.96); }
 }
 }
 
@@ -678,6 +727,15 @@ body::before {
   .toast-enter {
     animation: none !important;
   }
+}
+
+/* ───────── Stamps ───────── */
+@keyframes ui-stamp-down {
+  from { opacity: 0; transform: rotate(-11deg) scale(1.9); }
+  60%  { opacity: 1; transform: rotate(-4deg) scale(0.94); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ui-stamp { animation: ui-stamp-down 260ms cubic-bezier(0.2, 0.8, 0.3, 1) both; }
 }
 
 /* ───────── Toasts ───────── */

@@ -14,12 +14,12 @@ interface Grain {
 
 const GRAIN: Record<Finish, Grain> = {
   cloth: { scale: [210, 210, 210], depth: 0.5, wear: 0.05, isWoven: true },
-  leather: { scale: [90, 90, 90], depth: 0.45, wear: 0.2 },
+  leather: { scale: [90, 90, 90], depth: 0.15, wear: 0.2 },
   matte: { scale: [190, 190, 190], depth: 0.06, wear: 0.14 },
-  steel: { scale: [16, 260, 16], depth: 0.1, wear: 0.2 },
+  steel: { scale: [8, 90, 8], depth: 0.03, wear: 0.2 },
   chrome: { scale: [11, 150, 11], depth: 0.025, wear: 0.1 },
   ceramic: { scale: [30, 30, 30], depth: 0.02, wear: 0.07 },
-  shell: { scale: [34, 34, 34], depth: 0.16, wear: 0.12 },
+  shell: { scale: [34, 34, 34], depth: 0.05, wear: 0.12 },
   void: { scale: [26, 26, 26], depth: 0.03, wear: 0.08 },
 };
 

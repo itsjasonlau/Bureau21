@@ -41,21 +41,45 @@ export function studioLight(renderer: THREE.WebGLRenderer, tint: string): THREE.
 const SHADOW_SIZE = 2048;
 
 /** Key, fill and a rim in the pilot's colour. */
-export function roomLights(tint: string): THREE.Group {
+export function roomLights(tint: string, reach = 1.3): THREE.Group {
   const group = new THREE.Group();
-  const key = new THREE.DirectionalLight("#fff0da", 2.7);
+  const key = new THREE.DirectionalLight("#fff0da", 3.6);
   key.position.set(-2.2, 4.2, 3.4);
   key.castShadow = true;
   key.shadow.mapSize.set(SHADOW_SIZE, SHADOW_SIZE);
   key.shadow.normalBias = 0.02;
   key.shadow.radius = 5;
-  Object.assign(key.shadow.camera, { left: -1.3, right: 1.3, top: 2, bottom: -1.3, near: 1, far: 10 });
-  const cool = new THREE.DirectionalLight("#8fd0ff", 2.2);
+  Object.assign(key.shadow.camera, { left: -reach, right: reach, top: 2, bottom: -1.3, near: 1, far: 10 });
+  const cool = new THREE.DirectionalLight("#8fd0ff", 1.2);
   cool.position.set(3, 2.4, -2.6);
-  const rim = new THREE.DirectionalLight(tint, 1.6);
-  rim.position.set(-3, 1.6, -3);
+  const rim = new THREE.DirectionalLight(tint, 3);
+  rim.position.set(-2.5, 2.6, -3.5);
   group.add(key, cool, rim);
   return group;
 }
 
-export const ROOM = { exposure: 1.12, reflections: 0.8 } as const;
+export const ROOM = { exposure: 1, reflections: 0.8 } as const;
+
+const SHADOW_PICTURE = 64;
+
+/** The soft dark patch under the boots that puts a pilot on the floor. */
+export function contactShadow(): THREE.Mesh {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = SHADOW_PICTURE;
+  const context = canvas.getContext("2d");
+  const half = SHADOW_PICTURE / 2;
+  if (context) {
+    const fade = context.createRadialGradient(half, half, 0, half, half, half);
+    fade.addColorStop(0, "rgb(0 0 0 / 0.85)");
+    fade.addColorStop(0.45, "rgb(0 0 0 / 0.5)");
+    fade.addColorStop(1, "rgb(0 0 0 / 0)");
+    context.fillStyle = fade;
+    context.fillRect(0, 0, SHADOW_PICTURE, SHADOW_PICTURE);
+  }
+  const map = new THREE.CanvasTexture(canvas);
+  const material = new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false });
+  material.addEventListener("dispose", () => map.dispose());
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(0.72, 0.56).rotateX(-Math.PI / 2), material);
+  mesh.position.y = 0.002;
+  return mesh;
+}

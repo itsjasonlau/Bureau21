@@ -30,7 +30,7 @@ interface PanelProps extends HTMLAttributes<HTMLElement> {
   children: ReactNode;
 }
 
-/** Glass surface used for in-game cards. Every colour comes from theme tokens. */
+/** Flat surface used for in-game cards. Every colour comes from theme tokens. */
 export function Panel({
   as: Tag = "section",
   variant = "default",

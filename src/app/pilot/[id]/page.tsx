@@ -129,9 +129,7 @@ export default async function PilotProfilePage({ params }: { params: Promise<{ i
 
           {snoopAnalysis && viewerPilot && (
             <EngageButton
-              targetCallsign={pilot.callsign}
-              targetSlug={pilot.characterSlug}
-              targetWorn={wornBy(pilot.inventory)}
+              target={{ callsign: pilot.callsign, slug: pilot.characterSlug, worn: wornBy(pilot.inventory) }}
               you={viewerPilot}
               winPct={snoopAnalysis.winPct}
               avgRounds={snoopAnalysis.avgRounds}
