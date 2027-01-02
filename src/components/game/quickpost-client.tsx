@@ -1,77 +1,63 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { formatGameDateTime } from "@/components/format";
-import { PilotAvatar } from "@/components/game/pilot/pilot-art";
-import { BlockButton, BlockedPilots } from "@/components/game/player-block";
-import { ReportButton } from "@/components/game/report-button";
-
-interface PostPilot {
-  id: string;
-  name: string | null;
-  pilotState: { characterSlug: string } | null;
-}
-
-interface ReceivedPost {
-  id: string;
-  body: string;
-  read: boolean;
-  createdAt: string;
-  from: PostPilot;
-}
-
-interface SubmittedPost {
-  id: string;
-  body: string;
-  createdAt: string;
-  to: PostPilot;
-}
+import { QuickPostForm } from "@/components/game/comms/quickpost-form";
+import { PostList, ReceivedItem, SubmittedItem, type ReceivedPost, type SubmittedPost } from "@/components/game/comms/quickpost-list";
+import { BlockedPilots } from "@/components/game/player-block";
+import { ActionButton } from "@/components/ui/action-button";
+import { cx } from "@/components/ui/cx";
+import { Paper } from "@/components/ui/paper";
 
 type Tab = "inbox" | "sent" | "compose";
 
-export function QuickPostClient({
-  initialReceived,
-  initialSent,
-}: {
+const TAB_CLASS = "min-h-[44px] border-b-2 px-4 text-[15px] font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent";
+
+interface Props {
   initialReceived: ReceivedPost[];
   initialSent: SubmittedPost[];
-}) {
+}
+
+export function QuickPostClient({ initialReceived, initialSent }: Props) {
+  const router = useRouter();
   const [received, setReceived] = useState<ReceivedPost[]>(initialReceived);
   const [sent, setSent] = useState<SubmittedPost[]>(initialSent);
-  const unread = received.filter((p) => !p.read).length;
-  const router = useRouter();
   const [tab, setTab] = useState<Tab>("inbox");
-  const [toCallsign, setToCallsign] = useState("");
-  const [body, setBody] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState<string | null>(null);
-  const [err, setErr] = useState<string | null>(null);
-
-  const flash = (m: string, isErr = false) => {
-    if (isErr) setErr(m);
-    else setMsg(m);
-    setTimeout(() => { setMsg(null); setErr(null); }, 4000);
-  };
-
-  // Mark all as read when inbox tab opens
-  const markAllRead = useCallback(async () => {
-    if (unread === 0) return;
-    await fetch("/api/game/quickpost", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({}) });
-    setReceived((prev) => prev.map((p) => ({ ...p, read: true })));
-  }, [unread]);
-
+  const [replyTo, setReplyTo] = useState("");
+  const [notice, setNotice] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const [justBlocked, setJustBlocked] = useState<string | null>(null);
+  const unread = received.filter((p) => !p.read).length;
 
-  const handleBlocked = (from: ReceivedPost["from"]) => {
+  // Opening the inbox marks everything in it as read.
+  async function markAllRead() {
+    if (unread === 0) return;
+    try {
+      const res = await fetch("/api/game/quickpost", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({}) });
+      if (res.ok) setReceived((prev) => prev.map((p) => ({ ...p, read: true })));
+    } catch (err) {
+      console.warn("[quickposts] could not mark the inbox read, they stay new", err);
+    }
+  }
+
+  function open(next: Tab, to = "") {
+    setTab(next);
+    setReplyTo(to);
+    setNotice(null);
+    setError(null);
+    if (next === "inbox") void markAllRead();
+  }
+
+  function handleBlocked(from: ReceivedPost["from"]) {
     setReceived((prev) => prev.filter((p) => p.from.id !== from.id));
     setJustBlocked(from.name ?? "this pilot");
-    router.refresh(); // the page header shows the unread count
-  };
+    router.refresh();
+  }
 
   /** Bring an unblocked pilot's posts back. */
-  const reloadInbox = async () => {
+  async function reloadInbox() {
     setJustBlocked(null);
+    setError(null);
     try {
       const res = await fetch("/api/game/quickpost", { cache: "no-store" });
       if (!res.ok) throw new Error(`inbox reload failed: ${res.status}`);
@@ -79,177 +65,64 @@ export function QuickPostClient({
       setReceived(data.received);
       router.refresh();
     } catch {
-      flash("Unblocked. Reload the page to see their posts.", true);
+      setError("Unblocked. Reload the page to see their posts.");
     }
-  };
+  }
 
-  const handleSend = async () => {
-    if (!toCallsign.trim() || !body.trim()) return;
-    setBusy(true);
-    const res = await fetch("/api/game/quickpost", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ toCallsign: toCallsign.trim(), body: body.trim() }),
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      flash(data.error ?? "Send failed.", true);
-    } else {
-      setSent((prev) => [data.post, ...prev]);
-      flash(data.notice);
-      setToCallsign("");
-      setBody("");
-      setTab("sent");
-    }
-    setBusy(false);
-  };
+  function handleSubmitted(post: SubmittedPost, message: string) {
+    setSent((prev) => [post, ...prev]);
+    open("sent");
+    setNotice(message);
+  }
 
-  const fmt = formatGameDateTime;
+  const write = <ActionButton variant="primary" onClick={() => open("compose")}>Write a post</ActionButton>;
+  const tabs: readonly { id: Tab; label: string }[] = [
+    { id: "inbox", label: unread > 0 ? `Inbox, ${unread} new` : "Inbox" },
+    { id: "sent", label: "Submitted" },
+    { id: "compose", label: "Write" },
+  ];
 
   return (
-    <div className="space-y-3">
-      {/* Alert */}
-      {(msg || err) && (
-        <div className={`rounded border px-3 py-2 text-[11px] ${err ? "border-red-800/60 bg-red-950/20 text-red-400" : "border-emerald-800/60 bg-emerald-950/20 text-emerald-300"}`}>
-          {msg ?? err}
-        </div>
-      )}
-
-      {/* Tabs */}
-      <div className="flex gap-1">
-        {([
-          { id: "inbox", label: `Inbox${unread > 0 ? ` (${unread})` : ""}` },
-          { id: "sent", label: "Submitted" },
-          { id: "compose", label: "+ Compose" },
-        ] as { id: Tab; label: string }[]).map(({ id, label }) => (
-          <button
-            key={id}
-            onClick={() => {
-              setTab(id);
-              if (id === "inbox") {
-                void markAllRead();
-              }
-            }}
-            className={`rounded border px-3 py-1.5 text-[10px] uppercase tracking-wider transition ${
-              tab === id
-                ? "border-cyan-700 bg-cyan-900/20 text-cyan-300"
-                : "border-slate-700 text-slate-500 hover:text-slate-300"
-            }`}
-          >
-            {unread > 0 && id === "inbox" ? (
-              <span className="flex items-center gap-1">
-                <span className="inline-block h-1.5 w-1.5 rounded-full bg-amber-400" />
-                {label}
-              </span>
-            ) : (
-              label
-            )}
+    <div className="space-y-4">
+      <div role="group" aria-label="QuickPosts" className="flex border-b border-edge">
+        {tabs.map(({ id, label }) => (
+          <button key={id} type="button" aria-pressed={tab === id} onClick={() => open(id)} className={cx(TAB_CLASS, tab === id ? "border-accent text-ink" : "border-transparent text-ink-muted hover:text-ink")}>
+            {label}
           </button>
         ))}
       </div>
 
-      {/* Inbox */}
-      {tab === "inbox" && (
-        <div className="space-y-1.5">
-          {received.length === 0 ? (
-            <div className="rounded-md border border-slate-800 bg-[#0a0d11] px-4 py-8 text-center">
-              <p className="text-[11px] text-slate-400">No messages received yet.</p>
-            </div>
-          ) : (
-            received.map((p) => (
-              <div
-                key={p.id}
-                className={`rounded-md border px-4 py-3 ${
-                  p.read ? "border-slate-800 bg-[#0a0d11]" : "border-cyan-900/50 bg-cyan-950/10"
-                }`}
-              >
-                <div className="flex items-center justify-between gap-2 mb-1">
-                  <span className="flex min-w-0 items-center gap-2 text-[13px] font-semibold text-slate-200">
-                    <PilotAvatar slug={p.from.pilotState?.characterSlug} />
-                    <span className="min-w-0 [overflow-wrap:anywhere]">
-                      {p.from.name ?? "Unknown"}
-                      {!p.read && (
-                        <span className="ml-2 text-[11px] uppercase tracking-widest text-cyan-400">New</span>
-                      )}
-                    </span>
-                  </span>
-                  <span className="shrink-0 text-[11px] text-slate-400">{fmt(p.createdAt)}</span>
-                </div>
-                <p className="break-words text-[11px] text-slate-400 whitespace-pre-wrap">{p.body}</p>
-                <div className="mt-2 flex flex-wrap items-center gap-2">
-                  <BlockButton
-                    userId={p.from.id}
-                    name={p.from.name ?? "this pilot"}
-                    onChange={() => handleBlocked(p.from)}
-                  />
-                  <ReportButton contentType="quickpost" contentId={p.id} name={p.from.name ?? "this pilot"} />
-                </div>
-              </div>
-            ))
+      {error ? <p role="alert" className="text-[14px] text-danger">{error}</p> : null}
+      {notice ? <p role="status" className="text-[14px] text-success">{notice}</p> : null}
+
+      {tab === "inbox" ? (
+        <>
+          {received.length === 0 ? <Empty title="Your inbox is empty." text="Posts other pilots write to you land here.">{write}</Empty> : (
+            <PostList>
+              {received.map((p) => <ReceivedItem key={p.id} post={p} onReply={() => open("compose", p.from.name ?? "")} onBlocked={() => handleBlocked(p.from)} />)}
+            </PostList>
           )}
           <BlockedPilots key={justBlocked} justBlocked={justBlocked} onUnblocked={() => void reloadInbox()} />
-        </div>
-      )}
+        </>
+      ) : null}
 
-      {/* Submitted */}
-      {tab === "sent" && (
-        <div className="space-y-1.5">
-          {sent.length === 0 ? (
-            <div className="rounded-md border border-slate-800 bg-[#0a0d11] px-4 py-8 text-center">
-              <p className="text-[11px] text-slate-400">No quick posts submitted.</p>
-            </div>
-          ) : (
-            sent.map((p) => (
-              <div key={p.id} className="rounded-md border border-slate-800 bg-[#0a0d11] px-4 py-3">
-                <div className="flex items-center justify-between gap-2 mb-1">
-                  <span className="flex min-w-0 items-center gap-2 text-[13px] text-slate-400">
-                    <PilotAvatar slug={p.to.pilotState?.characterSlug} />
-                    <span className="min-w-0 [overflow-wrap:anywhere]">To: <span className="text-slate-200">{p.to.name ?? "Unknown"}</span></span>
-                  </span>
-                  <span className="shrink-0 text-[11px] text-slate-400">{fmt(p.createdAt)}</span>
-                </div>
-                <p className="text-[11px] text-slate-400 whitespace-pre-wrap">{p.body}</p>
-              </div>
-            ))
-          )}
-        </div>
-      )}
+      {tab === "sent" ? (
+        sent.length === 0 ? <Empty title="You have not written to anyone yet." text="Your own posts are listed here.">{write}</Empty> : (
+          <PostList>{sent.map((p) => <SubmittedItem key={p.id} post={p} />)}</PostList>
+        )
+      ) : null}
 
-      {/* Compose */}
-      {tab === "compose" && (
-        <div className="rounded-md border border-slate-700 bg-[#0b0f14] p-4 space-y-3">
-          <p className="text-[10px] uppercase tracking-[0.12em] text-slate-500">New Quick Post</p>
-          <div>
-            <label className="block text-[10px] text-slate-400 mb-1">To (pilot callsign)</label>
-            <input aria-label="Recipient callsign"
-              value={toCallsign}
-              onChange={(e) => setToCallsign(e.target.value)}
-              maxLength={40}
-              placeholder="Enter exact callsign"
-              className="w-full rounded border border-slate-700 bg-slate-900 px-3 py-1.5 text-base sm:text-[12px] text-slate-200 placeholder-slate-600 focus:border-cyan-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70"
-            />
-          </div>
-          <div>
-            <label className="block text-[10px] text-slate-400 mb-1">Message (max 500)</label>
-            <textarea aria-label="Message"
-              value={body}
-              onChange={(e) => setBody(e.target.value)}
-              maxLength={500}
-              rows={4}
-              placeholder="What do you want to say?"
-              className="w-full rounded border border-slate-700 bg-slate-900 px-3 py-1.5 text-base sm:text-[11px] text-slate-300 placeholder-slate-600 focus:border-cyan-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70 resize-none"
-            />
-            <p className="mt-0.5 text-right text-[11px] text-slate-400">{body.length}/500</p>
-          </div>
-          <button
-            onClick={handleSend}
-            disabled={busy || !toCallsign.trim() || !body.trim()}
-            className="rounded border border-cyan-700 bg-cyan-900/20 px-4 py-1.5 text-[11px] text-cyan-200 hover:bg-cyan-900/40 disabled:opacity-50 transition"
-          >
-            {busy ? "Sending…" : "Send Post"}
-          </button>
-        </div>
-      )}
+      {tab === "compose" ? <QuickPostForm to={replyTo} onSubmitted={handleSubmitted} /> : null}
     </div>
+  );
+}
+
+function Empty({ title, text, children }: { title: string; text: string; children: React.ReactNode }) {
+  return (
+    <Paper form="Notice 23" subject="No mail">
+      <p className="text-[18px] font-semibold">{title}</p>
+      <p className="mb-4 mt-1 text-[15px]">{text}</p>
+      {children}
+    </Paper>
   );
 }

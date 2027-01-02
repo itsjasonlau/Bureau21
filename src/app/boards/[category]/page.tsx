@@ -1,45 +1,25 @@
 import { authOptions } from "@/auth";
 import { BoardsClient } from "@/components/game/boards-client";
+import { findBoard } from "@/components/game/comms/board-list";
 import { TopBar } from "@/components/layout/top-bar";
+import { PageHeader } from "@/components/ui/page-header";
+import { ADMIN_ROLE } from "@/lib/access";
 import { getBlockedUserIds, visibleAuthors } from "@/lib/comms-block";
 import { prisma } from "@/lib/prisma";
 import { getServerSession } from "next-auth";
-import Link from "next/link";
-import { redirect, notFound } from "next/navigation";
-import { PixelBanner } from "@/components/layout/pixel-banner";
-import { Panel } from "@/components/ui/panel";
-
-const CRUMB_LINK =
-  "inline-flex min-h-[44px] items-center rounded-chip text-[12px] text-ink-muted transition-colors hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60";
-
-const BOARD_NAMES: Record<string, string> = {
-  announcements: "Announcements",
-  bugfix: "Bugfix Board",
-  "game-discussion": "Game Discussion",
-  "game-help": "Game Help",
-  suggestions: "Suggestion Board",
-  trading: "Trading Board",
-  "non-game": "Non-Game Discussion",
-  "for-fun": "For Fun",
-  "video-games": "Video Games",
-  entertainment: "Entertainment Board",
-  tech: "Tech Board",
-  foodies: "Foodies",
-  sports: "Sports Den",
-  "book-club": "Book Club",
-};
+import { notFound, redirect } from "next/navigation";
 
 export default async function BoardCategoryPage({ params }: { params: Promise<{ category: string }> }) {
   const { category } = await params;
   const session = await getServerSession(authOptions);
   if (!session?.user) redirect("/");
 
-  const boardName = BOARD_NAMES[category];
-  if (!boardName) notFound();
+  const board = findBoard(category);
+  if (!board) notFound();
 
   const blocked = await getBlockedUserIds(session.user.id);
   const where = { category, ...visibleAuthors(blocked) };
-  const [posts, topicCount] = await Promise.all([
+  const [posts, postCount] = await Promise.all([
     prisma.boardPost.findMany({
       where,
       orderBy: { createdAt: "desc" },
@@ -53,17 +33,8 @@ export default async function BoardCategoryPage({ params }: { params: Promise<{ 
     <>
       <TopBar session={session} />
       <main className="min-h-screen px-3 py-4">
-        <div className="mx-auto max-w-3xl space-y-3">
-          <Panel as="nav" padding="none" aria-label="Breadcrumb" className="flex items-center gap-2 px-4">
-            <Link href="/lobby" className={CRUMB_LINK}>← Bridge</Link>
-            <span aria-hidden="true" className="text-ink-faint">/</span>
-            <Link href="/boards" className={CRUMB_LINK}>Boards</Link>
-            <span aria-hidden="true" className="text-ink-faint">/</span>
-            <span className="truncate text-[12px] font-semibold text-accent">{boardName}</span>
-          </Panel>
-
-          <PixelBanner scene="boards" title={boardName} subtitle={`${topicCount} topic${topicCount !== 1 ? "s" : ""}`} />
-
+        <div className="mx-auto max-w-4xl space-y-4">
+          <PageHeader title={board.name} description={`${board.about}.`} trail={[{ label: "Bridge", href: "/lobby" }, { label: "Boards", href: "/boards" }]} />
           <BoardsClient
             initialPosts={posts.map((p) => ({
               id: p.id,
@@ -79,6 +50,8 @@ export default async function BoardCategoryPage({ params }: { params: Promise<{ 
             currentUser={session.user.name ?? "Pilot"}
             currentUserId={session.user.id}
             boardCategory={category}
+            total={postCount}
+            canPost={category !== "announcements" || session.user.role === ADMIN_ROLE}
           />
         </div>
       </main>

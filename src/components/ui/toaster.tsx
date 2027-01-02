@@ -46,11 +46,10 @@ export function toast(message: string, tone: ToastTone = "info"): number {
 }
 
 const TONE_CLASS: Record<ToastTone, string> = {
-  gain: "border-emerald-600/60 bg-emerald-950/90 text-emerald-200",
-  loss: "border-red-700/60 bg-red-950/90 text-red-200",
-  info: "border-slate-600 bg-slate-900/95 text-slate-100",
-  levelup:
-    "border-amber-400/70 bg-amber-950/95 px-4 py-3 text-base font-bold uppercase tracking-[0.12em] text-amber-200 shadow-[0_0_24px_rgba(251,191,36,0.35)]",
+  gain: "text-[15px] font-semibold text-[rgb(var(--t-stamp-good))]",
+  loss: "text-[15px] font-semibold text-[rgb(var(--t-stamp-bad))]",
+  info: "text-[15px]",
+  levelup: "font-display text-[18px] font-semibold",
 };
 
 function ToastItem({ item }: { item: Toast }) {
@@ -62,13 +61,13 @@ function ToastItem({ item }: { item: Toast }) {
 
   return (
     <li
-      className={`toast-enter pointer-events-auto flex items-center gap-3 rounded-lg border px-3 py-2 text-sm shadow-lg backdrop-blur ${TONE_CLASS[item.tone]}`}
+      className={`ui-paper toast-enter pointer-events-auto flex items-center gap-3 border border-[rgb(var(--t-paper-edge))] py-3 pl-4 pr-3 leading-snug shadow-lg ${TONE_CLASS[item.tone]}`}
     >
-      <span className="flex-1">{item.message}</span>
+      <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{item.message}</span>
       <button
         type="button"
         onClick={() => dismissToast(item.id)}
-        className="-my-2 -mr-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-md opacity-70 hover:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70"
+        className="-my-2 -mr-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-control text-[15px] text-[rgb(var(--t-paper-faint))] hover:text-[rgb(var(--t-paper-ink))] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-[rgb(var(--t-paper-ink))]"
       >
         <span aria-hidden="true">✕</span>
         <span className="sr-only">Dismiss</span>

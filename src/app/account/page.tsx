@@ -1,13 +1,29 @@
 import { authOptions } from "@/auth";
 import { AppearanceSelector } from "@/components/game/appearance-selector";
 import { TopBar } from "@/components/layout/top-bar";
+import { actionButtonClass } from "@/components/ui/action-button";
+import { PageHeader } from "@/components/ui/page-header";
+import { Paper, Stamp } from "@/components/ui/paper";
+import { INVENTORY_CAP } from "@/lib/constants";
 import { getOrCreatePilotState } from "@/lib/game-state";
+import { NAV_LABELS } from "@/lib/navigation";
 import { prisma } from "@/lib/prisma";
 import { getStarterCharacter } from "@/lib/starter-characters";
 import { getServerSession } from "next-auth";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { PixelBanner } from "@/components/layout/pixel-banner";
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+const LINKS = [
+  { label: "Settings", href: "/settings" },
+  { label: "QuickPosts", href: "/quickposts" },
+  { label: "House", href: "/house" },
+  { label: NAV_LABELS.gear, href: "/inventory" },
+  { label: "Bank", href: "/bank" },
+  { label: "Gym", href: "/gym" },
+  { label: "Battle", href: "/battle" },
+] as const;
 
 export default async function AccountPage() {
   const session = await getServerSession(authOptions);
@@ -16,129 +32,67 @@ export default async function AccountPage() {
   const pilot = await getOrCreatePilotState(session.user.id, session.user.name);
   const user = await prisma.user.findUnique({
     where: { id: session.user.id },
-    select: { id: true, name: true, email: true, role: true, createdAt: true, suspended: true, walletAddress: true },
+    select: { id: true, name: true, email: true, role: true, createdAt: true, suspended: true },
   });
-
   if (!user) redirect("/");
 
-  const currentTime = new Date();
-  const accountAgeDays = Math.floor(
-    (currentTime.getTime() - new Date(user.createdAt).getTime()) / (1000 * 60 * 60 * 24)
-  );
+  const itemCount = await prisma.inventoryItem.count({ where: { pilotId: pilot.id } });
+  const ageDays = Math.floor((new Date().getTime() - user.createdAt.getTime()) / DAY_MS);
+  const role = user.role ?? "player";
 
-  const inventoryCount = await prisma.inventoryItem.count({ where: { pilotId: pilot.id } });
-
-  const ROLE_COLORS: Record<string, string> = {
-    admin: "text-red-400 border-red-800/60",
-    moderator: "text-amber-300 border-amber-800/60",
-    subscriber: "text-purple-300 border-purple-800/60",
-    player: "text-slate-300 border-slate-700",
-  };
-
-  const roleClass = ROLE_COLORS[user.role ?? "player"] ?? ROLE_COLORS.player;
+  const details = [
+    { label: "Email", value: user.email ?? "None" },
+    { label: "Look", value: getStarterCharacter(pilot.characterSlug).name },
+    { label: "Account type", value: role.charAt(0).toUpperCase() + role.slice(1) },
+    { label: "Playing for", value: `${ageDays.toLocaleString("en-US")} ${ageDays === 1 ? "day" : "days"}` },
+  ];
+  const numbers = [
+    { label: "Level", value: pilot.level.toLocaleString("en-US") },
+    { label: "XP", value: pilot.xp.toLocaleString("en-US") },
+    { label: "Credits", value: pilot.credits.toLocaleString("en-US") },
+    { label: "Sovereigns", value: pilot.tokens.toLocaleString("en-US") },
+    { label: "Items", value: `${itemCount} of ${INVENTORY_CAP}` },
+    { label: "Kills", value: (pilot.kills ?? 0).toLocaleString("en-US") },
+  ];
 
   return (
     <>
       <TopBar session={session} pilot={pilot} />
       <main className="min-h-screen px-3 py-4">
-        <div className="mx-auto max-w-3xl space-y-3">
-          {/* Breadcrumb */}
-          <PixelBanner scene="station" title="Account" subtitle="Manage your Bureau 21 account." />
+        <div className="mx-auto max-w-4xl space-y-6">
+          <PageHeader title="Account" description="Your details, and how your pilot looks." trail={[{ label: "Bridge", href: "/lobby" }]} />
 
-          {/* Identity */}
-          <div className="rounded-md border border-slate-700 bg-[#0b0f14] p-4">
-            <p className="mb-3 text-[10px] uppercase tracking-[0.15em] text-slate-500">Operator Identity</p>
-            <div className="grid gap-3 sm:grid-cols-2">
-              {[
-                { label: "Callsign", value: pilot.callsign },
-                { label: "Email", value: user.email ?? "—" },
-                {
-                  label: "Role",
-                  value: (
-                    <span className={`rounded border px-1.5 py-0.5 text-[10px] uppercase ${roleClass}`}>
-                      {user.role ?? "user"}
-                    </span>
-                  ),
-                },
-                { label: "Character", value: getStarterCharacter(pilot.characterSlug).name },
-                { label: "Member for", value: `${accountAgeDays} day${accountAgeDays !== 1 ? "s" : ""}` },
-                {
-                  label: "Wallet",
-                  value: user.walletAddress
-                    ? `${user.walletAddress.slice(0, 6)}...${user.walletAddress.slice(-4)}`
-                    : "—",
-                },
-                {
-                  label: "Account Status",
-                  value: user.suspended ? (
-                    <span className="text-red-400">Suspended</span>
-                  ) : (
-                    <span className="text-emerald-400">Active</span>
-                  ),
-                },
-              ].map(({ label, value }) => (
-                <div key={label} className="rounded border border-slate-800 bg-slate-900/30 px-3 py-2">
-                  <p className="text-[11px] uppercase tracking-widest text-slate-500">{label}</p>
-                  <div className="mt-0.5 text-[12px] text-slate-200">
-                    {typeof value === "string" ? value : value}
-                  </div>
+          <Paper form="Form 1" subject="Pilot record">
+            <div className="flex items-start justify-between gap-4">
+              <h2 className="min-w-0 text-[24px] font-semibold leading-tight [overflow-wrap:anywhere]">{pilot.callsign}</h2>
+              <Stamp isGood={!user.suspended}>{user.suspended ? "Suspended" : "Active"}</Stamp>
+            </div>
+            <dl className="mt-4 grid gap-x-8 sm:grid-cols-2">
+              {details.map(({ label, value }) => (
+                <div key={label} className="flex items-baseline justify-between gap-4 border-t border-[rgb(var(--t-paper-edge))] py-2.5">
+                  <dt className="shrink-0 text-[14px] text-[rgb(var(--t-paper-faint))]">{label}</dt>
+                  <dd className="min-w-0 text-right text-[15px] font-semibold [overflow-wrap:anywhere]">{value}</dd>
                 </div>
               ))}
-            </div>
-          </div>
-
-          {/* Pilot stats snapshot */}
-          <div className="rounded-md border border-slate-700 bg-[#0b0f14] p-4">
-            <p className="mb-3 text-[10px] uppercase tracking-[0.15em] text-slate-500">Pilot Statistics</p>
-            <div className="grid gap-2 grid-cols-3 sm:grid-cols-6">
-              {[
-                { label: "Level", value: pilot.level },
-                { label: "XP", value: pilot.xp.toLocaleString("en-US") },
-                { label: "Credits", value: `${pilot.credits} cr` },
-                { label: "Sovereigns", value: pilot.tokens },
-                { label: "Gear Room", value: `${inventoryCount}/20` },
-                { label: "Kill Count", value: pilot.kills ?? 0 },
-              ].map(({ label, value }) => (
-                <div key={label} className="rounded border border-slate-800 bg-slate-900/30 px-2 py-2 text-center">
-                  <p className="text-[11px] uppercase tracking-widest text-slate-500">{label}</p>
-                  <p className="mt-0.5 text-[13px] font-bold text-cyan-300">{value}</p>
+            </dl>
+            <dl className="grid grid-cols-3 gap-x-4 gap-y-4 border-t border-[rgb(var(--t-paper-edge))] pt-4 sm:grid-cols-6">
+              {numbers.map(({ label, value }) => (
+                <div key={label} className="flex flex-col-reverse justify-end">
+                  <dt className="text-[13px] text-[rgb(var(--t-paper-faint))]">{label}</dt>
+                  <dd className="text-[18px] font-semibold tabular-nums">{value}</dd>
                 </div>
               ))}
-            </div>
-          </div>
+            </dl>
+          </Paper>
 
-          {/* Appearance management */}
-          <div className="rounded-md border border-slate-700 bg-[#0b0f14] p-4">
-            <p className="mb-3 text-[10px] uppercase tracking-[0.15em] text-slate-500">Alien Model</p>
-            <AppearanceSelector
-              currentSlug={pilot.characterSlug}
-              initialCredits={pilot.credits}
-              initialSelections={pilot.appearanceSelections}
-            />
-          </div>
+          <section aria-labelledby="look-heading">
+            <h2 id="look-heading" className="mb-3 text-[18px] font-semibold text-ink">Change your look</h2>
+            <AppearanceSelector currentSlug={pilot.characterSlug} initialCredits={pilot.credits} initialSelections={pilot.appearanceSelections} />
+          </section>
 
-          {/* Navigation shortcuts */}
-          <div className="rounded-md border border-slate-800 bg-[#0a0d11] p-4">
-            <p className="mb-3 text-[10px] uppercase tracking-[0.15em] text-slate-500">Quick Links</p>
-            <div className="flex flex-wrap gap-2">
-              {[
-                { label: "Character Sheet", href: "/house" },
-                { label: "Gear Room", href: "/inventory" },
-                { label: "Battle Arena", href: "/battle" },
-                { label: "Gym", href: "/gym" },
-                { label: "Bank", href: "/bank" },
-                { label: "QuickPosts", href: "/quickposts" },
-              ].map(({ label, href }) => (
-                <Link
-                  key={href}
-                  href={href}
-                  className="rounded border border-slate-700 bg-slate-900/40 px-3 py-1.5 text-[10px] text-slate-300 hover:border-cyan-700 hover:text-cyan-300 transition"
-                >
-                  {label}
-                </Link>
-              ))}
-            </div>
-          </div>
+          <nav aria-label="Related pages" className="flex flex-wrap gap-2 border-t border-edge pt-4">
+            {LINKS.map(({ label, href }) => <Link key={href} href={href} className={actionButtonClass({ size: "sm" })}>{label}</Link>)}
+          </nav>
         </div>
       </main>
     </>
