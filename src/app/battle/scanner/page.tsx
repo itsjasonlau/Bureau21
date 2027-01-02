@@ -1,7 +1,7 @@
 import { authOptions } from "@/auth";
 import { ScannerClient } from "@/components/game/scanner-client";
 import { TopBar } from "@/components/layout/top-bar";
-import { PageHeader } from "@/components/ui/page-header";
+import { PageFrame } from "@/components/layout/page-frame";
 import { prisma } from "@/lib/prisma";
 import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
@@ -23,16 +23,13 @@ export default async function ScannerPage({ searchParams }: Props) {
   return (
     <>
       <TopBar session={session} />
-      <main className="min-h-screen px-3 py-4">
-        <div className="mx-auto max-w-6xl space-y-4">
-          <PageHeader
-            title="Scanner"
-            description="Find a pilot to fight."
-            trail={[{ label: "Bridge", href: "/lobby" }, { label: "Battle", href: "/battle" }]}
-          />
-          <ScannerClient syndicates={syndicates} level={typeof level === "string" ? level : undefined} isLastScan={cached === "true"} />
-        </div>
-      </main>
+      <PageFrame
+        title="Scanner"
+        description="Find a pilot to fight."
+        under={[{ label: "Battle", href: "/battle" }]}
+      >
+        <ScannerClient syndicates={syndicates} level={typeof level === "string" ? level : undefined} isLastScan={cached === "true"} />
+      </PageFrame>
     </>
   );
 }

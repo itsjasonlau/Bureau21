@@ -19,7 +19,7 @@ export const PLACE_GROUPS: readonly PlaceGroup[] = [
       { href: "/primaris/university", label: "University" },
       { href: "/primaris/training-grounds", label: "Training Grounds" },
       { href: "/primaris/tattoo-parlor", label: "Tattoo Parlor" },
-      { href: "/account", label: "My Account" },
+      { href: "/account", label: "Account" },
       { href: "/settings", label: "Settings" },
       { href: "/updates", label: "Updates" },
     ],

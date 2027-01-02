@@ -18,7 +18,7 @@ export default async function PawnShopPage() {
   });
 
   return (
-    <PrimarisPlace session={session} pilot={pilot} title="Pawn Shop" description="Sell gear you are not wearing.">
+    <PrimarisPlace href="/primaris/pawn-shop" session={session} pilot={pilot} title="Pawn Shop" description="Sell gear you are not wearing.">
       <PawnShopClient
         credits={pilot.credits}
         items={unequippedItems.map((item) => ({

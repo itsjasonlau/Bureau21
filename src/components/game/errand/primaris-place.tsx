@@ -1,13 +1,14 @@
 import type { ReactNode } from "react";
 import type { Session } from "next-auth";
+import { PageFrame } from "@/components/layout/page-frame";
 import { TopBar, type TopBarPilot } from "@/components/layout/top-bar";
 import type { Crumb } from "@/components/ui/breadcrumb";
-import { cx } from "@/components/ui/cx";
-import { PageHeader } from "@/components/ui/page-header";
+import { NearbyPlaces } from "@/components/ui/nearby-places";
 
-const TRAIL: readonly Crumb[] = [{ label: "Bridge", href: "/lobby" }, { label: "Primaris", href: "/primaris" }];
+const PRIMARIS: Crumb = { label: "Primaris", href: "/primaris" };
 
 interface PrimarisPlaceProps {
+  href: string;
   session: Session;
   pilot?: TopBarPilot;
   title: string;
@@ -20,16 +21,13 @@ interface PrimarisPlaceProps {
 }
 
 /** The frame every Primaris place stands in. */
-export function PrimarisPlace({ session, pilot, title, description, under = [], isWide = false, children }: PrimarisPlaceProps) {
+export function PrimarisPlace({ href, session, pilot, title, description, under = [], isWide = false, children }: PrimarisPlaceProps) {
   return (
     <>
       <TopBar session={session} pilot={pilot} />
-      <main className="min-h-screen px-3 py-4">
-        <div className={cx("mx-auto space-y-4", isWide ? "max-w-6xl" : "max-w-4xl")}>
-          <PageHeader title={title} description={description} trail={[...TRAIL, ...under]} />
-          {children}
-        </div>
-      </main>
+      <PageFrame title={title} description={description} under={[PRIMARIS, ...under]} aside={isWide ? null : <NearbyPlaces href={href} />}>
+        {isWide ? <div className="space-y-4">{children}</div> : children}
+      </PageFrame>
     </>
   );
 }

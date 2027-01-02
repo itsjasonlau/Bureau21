@@ -18,7 +18,7 @@ export default async function SalvageYardPage() {
   const armoryPrices = Object.fromEntries(offer.items.map((item) => [item.name, ARMORY_PRICES[item.tier]]));
 
   return (
-    <PrimarisPlace session={session} pilot={pilot} title="Salvage Yard" description="Three pieces of gear from wrecked ships, new every day.">
+    <PrimarisPlace href="/primaris/salvage-yard" session={session} pilot={pilot} title="Salvage Yard" description="Three pieces of gear from wrecked ships, new every day.">
       <SalvageYardClient
         motivation={{ value: pilot.motivation, at: pilot.lastMotivationAt.getTime() }}
         credits={pilot.credits}

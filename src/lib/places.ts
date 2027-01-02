@@ -24,16 +24,25 @@ export const STATION_PLACES: readonly PlaceGroup[] = [
     ],
   },
   {
-    title: "Fight",
+    title: "Warships",
     places: [
       at(NAV_LABELS.shipyard, "/station/shipyard", "Turn ore into alloy and build warships"),
+      at(NAV_LABELS.war, "/war", "Raid pirates and take land with your ships"),
+    ],
+  },
+  {
+    title: "Fight and learn",
+    places: [
       at("Outer Ring", "/station/outer-ring", "Fight three strong computer pilots, from level 15"),
       at("The Academy", "/station/academy", "Choose how you split attack and defence"),
     ],
   },
   {
-    title: "Team up",
-    places: [at("Syndicate Row", "/station/syndicate-row", "Start a syndicate or join one with its tag")],
+    title: "Meet people",
+    places: [
+      at("Syndicate Row", "/station/syndicate-row", "Start a syndicate or join one with its tag"),
+      at(NAV_LABELS.chat, "/chat", "Talk with every pilot on the station"),
+    ],
   },
 ];
 
@@ -76,6 +85,46 @@ export const PRIMARIS_PLACES: readonly PlaceGroup[] = [
     ],
   },
 ];
+
+const BATTLE_PLACES: PlaceGroup = {
+  title: "More ways to fight",
+  places: [
+    at("Battle", "/battle", "Fight other players"),
+    at("Simulator", "/battle/simulator", "Practise against a hologram. You cannot get hurt"),
+    at("Fight Pit", "/primaris/fight-pit", "Pay to fight a computer pilot near your level"),
+    at("Scanner", "/battle/scanner", "Look for players by level and more"),
+    at("Watchlist", "/battle/watchlist", "Keep a list of pilots you want to fight again"),
+    at("Combat settings", "/battle/settings", "Choose how you fight"),
+  ],
+};
+
+const ACCOUNT_PLACES: PlaceGroup = {
+  title: "Your account",
+  places: [
+    at("Account", "/account", "See your details and change your look"),
+    at("House", "/house", "See your stats, gear and fights"),
+    at("Settings", "/settings", "Change your name, colours and shortcuts"),
+  ],
+};
+
+const NEWS_PLACES: PlaceGroup = {
+  title: "News and help",
+  places: [
+    at("Updates", "/updates", "See what changed in the game"),
+    at("Announcements", "/boards/announcements", "Read news about the game"),
+    at("Game Help", "/boards/game-help", "Ask when you are stuck"),
+    at("Bugs", "/boards/bugfix", "Tell us when something is broken"),
+  ],
+};
+
+/** The group a page belongs to, without the page itself. Null when it stands alone. */
+export function nearbyPlaces(href: string, accountAgeDays: number): PlaceGroup | null {
+  const groups = [...STATION_PLACES, ...PRIMARIS_PLACES, BATTLE_PLACES, ACCOUNT_PLACES, NEWS_PLACES];
+  const home = groups.find((group) => group.places.some((place) => href === place.href || href.startsWith(`${place.href}/`)));
+  if (!home) return null;
+  const places = home.places.filter((place) => place.href !== href);
+  return places.length === 0 ? null : withLocks([{ ...home, places }], accountAgeDays)[0];
+}
 
 /** Marks the places this account is still too new for. */
 export function withLocks(groups: readonly PlaceGroup[], accountAgeDays: number): PlaceGroup[] {

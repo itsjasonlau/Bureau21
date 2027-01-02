@@ -98,8 +98,8 @@ export function TodaysMechas({ offer, pickedToday, msUntilNextOffer, ownedSlugs,
       <ul className="mt-4 grid gap-x-6 gap-y-6 sm:grid-cols-3">
         {offer.mechas.map((mecha) => (
           <li key={mecha.slug} className="flex flex-col gap-3">
-            <div className="flex gap-3 sm:flex-col">
-              <MechaPortrait slug={mecha.slug} rarity={mecha.rarity} alt="" size="lg" className="max-sm:h-24 max-sm:w-24 sm:w-full" />
+            <div className="flex flex-col gap-3">
+              <MechaPortrait slug={mecha.slug} rarity={mecha.rarity} alt="" size="bay" />
               <div className="min-w-0">
                 <h3 className="text-[18px] font-semibold leading-tight">{mecha.name}</h3>
                 <p className="mt-1 text-[16px] font-semibold tabular-nums">{mechaBonusText(mecha, 1)}</p>

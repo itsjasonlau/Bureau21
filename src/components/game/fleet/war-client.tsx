@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { FirstSteps } from "@/components/game/fleet/first-steps";
+import { FLEET_GRID } from "@/components/game/fleet/fleet-grid";
 import { FleetGate } from "@/components/game/fleet/fleet-gate";
 import { FleetsOut } from "@/components/game/fleet/fleets-out";
 import { HoldingPanel } from "@/components/game/fleet/holding-panel";
@@ -34,6 +35,9 @@ function WarSummary({ state }: { state: FleetState }) {
   );
 }
 
+/** On a small screen the two columns become one: map, place, fleets, raids, reports. */
+const WAR_COLUMN = "contents xl:block xl:min-w-0 xl:space-y-5";
+
 function WarRoom({ state, send }: { state: FleetState; send: FleetLink["send"] }) {
   const [selection, setSelection] = useState<{ key: string | null; visit: number }>({ key: null, visit: 0 });
   const [openReport, setOpenReport] = useState<BattleReportView | null>(null);
@@ -46,23 +50,25 @@ function WarRoom({ state, send }: { state: FleetState; send: FleetLink["send"] }
   }
 
   return (
-    <div className="space-y-6">
-      <FirstSteps state={state} page="war" />
+    <div className="space-y-5">
+      <FirstSteps state={state} />
       <IncomingAlert attacks={state.incoming} holdings={state.holdings} onDefend={select} />
-      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
-        <div className="xl:sticky xl:top-20">
-          <SectorMap state={state} selectedKey={selection.key} onSelect={select}>
-            {isBeforeFirstRaid(state) ? null : <WarSummary state={state} />}
-          </SectorMap>
+      <div className={FLEET_GRID}>
+        <div className={`${WAR_COLUMN} max-xl:[&>*:last-child]:order-1`}>
+          <div>
+            <SectorMap state={state} selectedKey={selection.key} onSelect={select}>
+              {isBeforeFirstRaid(state) ? null : <WarSummary state={state} />}
+            </SectorMap>
+          </div>
+          <Raids state={state} send={send} onBattle={showReport} />
         </div>
-        <div className="space-y-5">
-          <HoldingPanel key={selection.key ?? "none"} state={state} holding={selected} visit={selection.visit} send={send} onSelect={select} />
+        <div className={`${WAR_COLUMN} max-xl:[&>*:last-child]:order-2`}>
+          <div>
+            <HoldingPanel key={selection.key ?? "none"} state={state} holding={selected} visit={selection.visit} send={send} onSelect={select} />
+          </div>
           <FleetsOut state={state} send={send} />
+          <ReportList reports={state.reports} onOpen={showReport} />
         </div>
-      </div>
-      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-        <Raids state={state} send={send} onBattle={showReport} />
-        <ReportList reports={state.reports} onOpen={showReport} />
       </div>
       {openReport ? <ReportDialog key={openReport.id} report={openReport} onClose={() => setOpenReport(null)} /> : null}
     </div>

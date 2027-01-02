@@ -1,6 +1,7 @@
 import { authOptions } from "@/auth";
 import { TopBar } from "@/components/layout/top-bar";
-import { PageHeader } from "@/components/ui/page-header";
+import { PageFrame } from "@/components/layout/page-frame";
+import { NearbyPlaces } from "@/components/ui/nearby-places";
 import { Panel } from "@/components/ui/panel";
 import { Paper } from "@/components/ui/paper";
 import { getServerSession } from "next-auth";
@@ -26,15 +27,15 @@ const PATCH_NOTES: readonly PatchNote[] = [
       "Ships lost in battle are gone for good. Every battle leaves a report with both sides' losses.",
       "Pirates attack player land about once a week. You see them coming, so keep a garrison.",
       "Enlarge your dock in steps, and see where you stand in the season standings.",
-      "The Lobby is now the Bridge, with your next step, your fleet and today's contracts on one page.",
+      "The Bridge shows your next step, your fleet and today's contracts on one page.",
       "Missing a day at the gym now takes one day off your streak instead of resetting it.",
       "Farm staff you cannot pay now rest until you can. They no longer leave.",
       "The daily mecha is now your pick of three, not a random draw.",
       "The Salvage Yard has three items a day to choose from, always for less than the Armory charges.",
       "Fabrication now makes the exact item you choose.",
       "Smuggling shows its pay, its risk and the fine before you start.",
-      "Find pilots in the Battle Arena by part of their name or by pilot ID.",
-      "Character perks that never worked are no longer advertised.",
+      "Find pilots in Battle by part of their name or by pilot ID.",
+      "Some pilots listed perks that never worked. We removed those claims. Only Unit 627 plays differently, and its description says how.",
     ],
   },
   {
@@ -47,7 +48,7 @@ const PATCH_NOTES: readonly PatchNote[] = [
     date: "2026-03-21",
     entries: [
       "The Station page opens, with places that unlock as you go.",
-      "Inventory: put on, take off and throw away your items.",
+      "Gear Room: put on, take off and throw away your items.",
       "Syndicate Row: start or join a group and see its treasury.",
       "QuickPosts: private messages between pilots.",
       "Account: your details and your numbers on one page.",
@@ -61,14 +62,14 @@ const PATCH_NOTES: readonly PatchNote[] = [
       "Boards: post by subject.",
       "Live chat for everyone.",
       "Bazaar: see your items and what other pilots are finding.",
-      "The Lobby has a shortcut to your character sheet.",
+      "The Bridge has a shortcut to your House.",
     ],
   },
   {
     version: "0.4.0",
     date: "2026-03-19",
     entries: [
-      "Battle Arena: fight five computer opponents, from the Scrap Drone to the Syndicate Hunter.",
+      "Battle: fight five computer opponents, from the Scrap Drone to the Syndicate Hunter.",
       "Gym: five kinds of training, with a bonus for coming back every day.",
       "Bank: swap credits and Sovereigns.",
       "Armory: buy gear in three tiers.",
@@ -114,29 +115,31 @@ export default async function UpdatesPage() {
   return (
     <>
       <TopBar session={session} />
-      <main className="min-h-screen px-3 py-4">
-        <div className="mx-auto max-w-4xl space-y-4">
-          <PageHeader title="Updates" description="What changed in the game, newest first." trail={[{ label: "Bridge", href: "/lobby" }]} />
-          <Paper subject="Latest update">
-            <h2 className="text-[22px] font-semibold"><time dateTime={LATEST.date}>{DATE.format(new Date(LATEST.date))}</time></h2>
-            <Entries entries={LATEST.entries} className="mt-3" />
-          </Paper>
-          <Panel padding="none">
-            <h2 className="px-4 pt-4 text-[18px] font-semibold text-ink">Earlier updates</h2>
-            <ol className="divide-y divide-edge">
-              {OLDER.map((note) => (
-                <li key={note.version} className="grid gap-x-6 gap-y-2 p-4 sm:grid-cols-[11rem_minmax(0,1fr)]">
-                  <div>
-                    <h3 className="text-[16px] font-semibold text-ink"><time dateTime={note.date}>{DATE.format(new Date(note.date))}</time></h3>
-                    <p className="text-[14px] text-ink-muted">Version {note.version}</p>
-                  </div>
-                  <Entries entries={note.entries} className="text-ink-muted" />
-                </li>
-              ))}
-            </ol>
-          </Panel>
-        </div>
-      </main>
+      <PageFrame
+        title="Updates"
+        description="What changed in the game, newest first."
+        aside={<NearbyPlaces href="/updates" />}
+      >
+        <Paper subject="Latest update">
+          <h2 className="text-[22px] font-semibold"><time dateTime={LATEST.date}>{DATE.format(new Date(LATEST.date))}</time></h2>
+          <p className="text-[14px] text-[rgb(var(--t-paper-faint))]">Version {LATEST.version}</p>
+          <Entries entries={LATEST.entries} className="mt-3" />
+        </Paper>
+        <Panel padding="none">
+          <h2 className="px-4 pt-4 text-[18px] font-semibold text-ink">Earlier updates</h2>
+          <ol className="divide-y divide-edge">
+            {OLDER.map((note) => (
+              <li key={note.version} className="grid gap-x-6 gap-y-2 p-4 sm:grid-cols-[11rem_minmax(0,1fr)]">
+                <div>
+                  <h3 className="text-[16px] font-semibold text-ink"><time dateTime={note.date}>{DATE.format(new Date(note.date))}</time></h3>
+                  <p className="text-[14px] text-ink-muted">Version {note.version}</p>
+                </div>
+                <Entries entries={note.entries} className="text-ink-muted" />
+              </li>
+            ))}
+          </ol>
+        </Panel>
+      </PageFrame>
     </>
   );
 }

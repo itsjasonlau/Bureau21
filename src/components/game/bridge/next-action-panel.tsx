@@ -73,14 +73,14 @@ export function NextActionPanel({ next, busy, onClaim, children }: NextActionPan
         <div aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-r from-backdrop via-backdrop/80 to-backdrop/20" />
         <div className="flex flex-col gap-5 p-4 sm:p-6 md:flex-row md:items-end md:justify-between md:gap-8">
           <div className="min-w-0">
-            <p className={`flex items-center gap-2 text-[13px] font-semibold ${isUrgent ? "text-danger" : "text-accent"}`}>
+            <p className={`flex items-center gap-2 text-[14px] font-semibold ${isUrgent ? "text-danger" : "text-accent"}`}>
               {isUrgent ? <AlarmMark className="h-4 w-4 shrink-0" /> : null}
               {isUrgent ? "Act now" : isWaiting ? "Up next" : "Do this next"}
             </p>
             <h2 id="next-action-title" className="mt-1.5 max-w-[24ch] text-balance font-display text-xl leading-tight text-ink sm:text-[28px]">
               {title}
             </h2>
-            <p className="mt-2.5 max-w-[56ch] text-sm leading-relaxed text-ink-muted">{detail}</p>
+            <p className="mt-2.5 max-w-[56ch] text-[15px] leading-relaxed text-ink-muted">{detail}</p>
             {clock ? (
               <p className="mt-2.5 text-sm text-ink">
                 <TimeLeft {...clock} className={`text-base font-semibold ${isUrgent ? "text-danger" : "text-ink"}`} />

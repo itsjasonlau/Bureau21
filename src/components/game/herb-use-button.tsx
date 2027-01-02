@@ -2,9 +2,8 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { ActionButton } from "@/components/ui/action-button";
-import { Panel } from "@/components/ui/panel";
-import { SectionHeader } from "@/components/ui/section-header";
 import { GAME_CONSTANTS } from "@/lib/constants";
 
 interface Props {
@@ -14,6 +13,7 @@ interface Props {
 }
 
 export function HerbUseButton({ initialHerbs, initialLf, maxLf }: Props) {
+  const router = useRouter();
   const [herbs, setHerbs] = useState(initialHerbs);
   const [lf, setLf] = useState(initialLf);
   const [loading, setLoading] = useState(false);
@@ -34,38 +34,41 @@ export function HerbUseButton({ initialHerbs, initialLf, maxLf }: Props) {
       });
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error ?? "Failed to use herb.");
+        setError(data.error ?? "That did not work. Try again.");
         return;
       }
       if (data.state) {
         setLf(data.state.lifeForce);
         setHerbs(data.state.herbs ?? 0);
       }
-      setMsg(data.message ?? "Blue Herb consumed.");
+      setMsg(data.message ?? "You used a Blue Herb.");
+      router.refresh();
     } catch {
-      setError("Connection error.");
+      setError("Connection lost. Try again.");
     } finally {
       setLoading(false);
     }
   }
 
   return (
-    <Panel>
-      <SectionHeader title="Blue Herbs" className="mb-2" />
-      <div className="flex items-center justify-between gap-4">
-        <p className="text-[14px] text-ink-muted">
-          You have <span className="font-semibold text-ink">{herbs}</span>. One restores up to {GAME_CONSTANTS.BLUE_HERB_REVIVE_LF} Life Force.
+    <div className="flex items-start justify-between gap-4 pb-1">
+      <div className="text-[14px] text-ink-muted">
+        <p>
+          You have <span className="font-semibold text-ink">{herbs}</span> Blue {herbs === 1 ? "Herb" : "Herbs"}. One restores up to {GAME_CONSTANTS.BLUE_HERB_REVIVE_LF} Life Force.{" "}
+          {herbs === 0 ? (
+            <>
+              Find more on trips from the{" "}
+              <Link href="/primaris/exploration-bay" className="font-semibold text-accent underline underline-offset-4">Exploration Bay</Link>.
+            </>
+          ) : null}
         </p>
-        <ActionButton size="sm" variant="primary" className="flex-none" disabled={!canUse} loading={loading} onClick={() => void takeHerb()}>
-          {herbs === 0 ? "None left" : lf >= maxLf ? "Life Force is full" : "Use a herb"}
-        </ActionButton>
+        <p role="status" className={error ? "text-danger" : "text-success"}>{error ?? msg}</p>
       </div>
-      <p role="status" className={`text-[13px] ${error ? "text-danger" : "text-success"}`}>{error ?? msg}</p>
-      <p className="mt-2 text-[13px] text-ink-muted">
-        Trips from the{" "}
-        <Link href="/primaris/exploration-bay" className="font-semibold text-accent underline underline-offset-4">Exploration Bay</Link>{" "}
-        sometimes bring some back.
-      </p>
-    </Panel>
+      {herbs > 0 ? (
+        <ActionButton size="sm" className="flex-none" disabled={!canUse} loading={loading} onClick={() => void takeHerb()}>
+          {lf >= maxLf ? "Full health" : "Use a herb"}
+        </ActionButton>
+      ) : null}
+    </div>
   );
 }

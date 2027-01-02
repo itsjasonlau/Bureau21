@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { HERO_MAX_ACTIVE, HERO_MAX_ROSTER, type HeroTemplate } from "@/lib/hero-data";
 import type { MechaOffer } from "@/lib/mecha-offer";
+import { cx } from "@/components/ui/cx";
 import { Panel } from "@/components/ui/panel";
 import { MechaCard } from "./mecha-card";
 import { TodaysMechas } from "./todays-mechas";
@@ -23,6 +24,17 @@ interface Props {
   pickedToday: boolean;
   msUntilNextOffer: number;
 }
+
+/** Few mechas stand larger, so the row is always full. */
+function bayGrid(count: number): string {
+  const columns = count >= 4 ? "lg:grid-cols-4" : count === 3 ? "lg:grid-cols-3" : "";
+  return cx("mt-4 grid gap-x-5 gap-y-8", count > 1 && "sm:grid-cols-2", columns);
+}
+
+const emptyBays = (count: number) =>
+  Array.from({ length: count }, (_, index) => (
+    <li key={index} className="flex min-h-[96px] items-center justify-center rounded-control border border-dashed border-edge-strong text-[16px] text-ink-muted sm:h-80">Empty place</li>
+  ));
 
 const post = (url: string, body: Record<string, unknown>) =>
   fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -85,7 +97,7 @@ export default function HeroesClient({ initialHeroes, offer, pickedToday, msUnti
   );
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <TodaysMechas key={offer.day} offer={offer} pickedToday={pickedToday} msUntilNextOffer={msUntilNextOffer} ownedSlugs={heroes.map((hero) => hero.heroSlug)} onPicked={addPicked} />
       <p role="status" className="sr-only">{news}</p>
 
@@ -96,7 +108,7 @@ export default function HeroesClient({ initialHeroes, offer, pickedToday, msUnti
         </div>
         {squad.length === 0
           ? <p className="mt-2 text-[16px] text-ink-muted">{heroes.length === 0 ? "You have no mechas yet. Pick your first one above." : "Nobody is helping you yet. Add a mecha from your hangar below."}</p>
-          : <ul className="mt-4 grid gap-x-6 gap-y-6 sm:grid-cols-2 lg:grid-cols-3">{squad.map(card)}</ul>}
+          : <ul className={bayGrid(HERO_MAX_ACTIVE)}>{squad.map(card)}{emptyBays(HERO_MAX_ACTIVE - squad.length)}</ul>}
       </Panel>
 
       {reserve.length > 0 ? (
@@ -106,7 +118,7 @@ export default function HeroesClient({ initialHeroes, offer, pickedToday, msUnti
             <p className="text-[16px] tabular-nums text-ink-muted">{heroes.length} of {HERO_MAX_ROSTER} mechas owned</p>
           </div>
           {isSquadFull ? <p className="mt-1 text-[14px] text-ink-muted">Your squad is full. Rest one to add another.</p> : null}
-          <ul className="mt-4 grid gap-x-6 gap-y-6 sm:grid-cols-2 lg:grid-cols-3">{reserve.map(card)}</ul>
+          <ul className={bayGrid(reserve.length)}>{reserve.map(card)}</ul>
         </Panel>
       ) : null}
     </div>

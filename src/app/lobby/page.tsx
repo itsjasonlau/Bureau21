@@ -6,6 +6,7 @@ import { Places } from "@/components/game/bridge/places";
 import { StationClock } from "@/components/game/bridge/station-clock";
 import { TownHall } from "@/components/game/bridge/town-hall";
 import { Leaderboard } from "@/components/game/leaderboard";
+import { PAGE_EDGE, PAGE_WIDTH } from "@/components/layout/page-frame";
 import { TopBar } from "@/components/layout/top-bar";
 import { loadBridgeFleet } from "@/lib/bridge/load-fleet";
 import type { PilotRow } from "@/lib/bridge/pilot-facts";
@@ -79,13 +80,11 @@ export default async function BridgePage() {
     loadBridgeFleet({ userId, pilotId: pilot.id }, now),
   ]);
 
-  const pilotCard = <PilotCard callsign={pilot.callsign} characterSlug={pilot.characterSlug} level={pilot.level} worn={wornBy(pilot.inventory)} />;
-
   return (
     <>
       <TopBar session={session} pilot={pilot} />
-      <main className="min-h-screen px-3 py-4">
-        <div className="mx-auto max-w-7xl">
+      <main className={`min-h-screen py-4 ${PAGE_EDGE}`}>
+        <div className={PAGE_WIDTH}>
           <Bridge
             pilot={toPilotRow(pilot)}
             counts={counts}
@@ -93,21 +92,20 @@ export default async function BridgePage() {
             fleet={fleet}
             startMs={now.getTime()}
             header={
-              <>
-                <div className="flex items-baseline justify-between gap-4">
-                  <h1 className="font-display pt-1 text-2xl text-ink sm:text-3xl">{lobbyLink.label}</h1>
-                  <StationClock />
-                </div>
-                <div className="lg:hidden">{pilotCard}</div>
-              </>
+              <div className="flex items-baseline justify-between gap-4">
+                <h1 className="font-display pt-1 text-2xl text-ink sm:text-3xl">{lobbyLink.label}</h1>
+                <StationClock />
+              </div>
             }
-            rail={
+            pilotCard={<PilotCard callsign={pilot.callsign} characterSlug={pilot.characterSlug} level={pilot.level} worn={wornBy(pilot.inventory)} />}
+            garden={<GardenCard />}
+            below={
               <>
-                <div className="max-lg:hidden">{pilotCard}</div>
-                <GardenCard />
+                <div className="grid items-start gap-4 lg:grid-cols-2">
+                  <TownHall lines={chat} />
+                  <Leaderboard />
+                </div>
                 <Places accountAgeDays={getAccountAgeDays(pilot.createdAt, now)} isAdmin={session.user.role === "admin"} />
-                <TownHall lines={chat} />
-                <Leaderboard />
               </>
             }
           />

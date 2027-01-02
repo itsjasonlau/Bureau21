@@ -52,6 +52,7 @@ type Reply = { ok: boolean; payload: Payload; offsetMs: number | null };
 
 const MIDNIGHT_GRACE_MS = 2000;
 const LOST = "Connection lost. Try again.";
+const LOAD_FAILED = "Your pilot could not be loaded. Try again.";
 
 /** Whole seconds only, which leaves the clock slightly behind the server and never ahead. */
 function clockOffset(response: Response): number | null {
@@ -90,7 +91,7 @@ function announceStatChanges(before: ConsolePilot, after: ConsolePilot): Set<Tra
 export function useConsole(initialContracts: DailyContractView[]) {
   const [data, setData] = useState<ConsoleData<ConsolePilot, Mission>>({ state: null, missions: [], dailyContracts: initialContracts });
   const [loadStatus, setLoadStatus] = useState<LoadStatus>("loading");
-  const [message, setMessage] = useState("Loading your pilot.");
+  const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [offsetMs, setOffsetMs] = useState(0);
   const [bump, setBump] = useState<Bump>({ stats: new Set(), tick: 0 });
@@ -104,12 +105,12 @@ export function useConsole(initialContracts: DailyContractView[]) {
     (reply: Reply) => {
       if (!reply.ok) {
         setLoadStatus((current) => (current === "ready" ? current : "error"));
-        setMessage("Your pilot could not be loaded. Try again.");
+        setMessage(LOAD_FAILED);
         return;
       }
       accept(reply);
       setLoadStatus("ready");
-      setMessage("Ready for orders.");
+      setMessage((current) => (current === LOAD_FAILED ? "" : current));
     },
     [accept],
   );
@@ -128,6 +129,16 @@ export function useConsole(initialContracts: DailyContractView[]) {
     setLoadStatus((current) => (current === "error" ? "loading" : current));
     showLoad(await loadConsole());
   }, [showLoad]);
+
+  // Coming back to the tab loads what changed elsewhere, such as a fight in another tab.
+  useEffect(() => {
+    if (busy) return;
+    const reloadWhenSeen = () => {
+      if (document.visibilityState === "visible") void refresh();
+    };
+    document.addEventListener("visibilitychange", reloadWhenSeen);
+    return () => document.removeEventListener("visibilitychange", reloadWhenSeen);
+  }, [busy, refresh]);
 
   // Contracts change at midnight Hong Kong time, so a page left open fetches the new ones.
   useEffect(() => {

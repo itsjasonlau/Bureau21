@@ -78,7 +78,7 @@ export function BattleHub({ logs, you, life, picks, initialTarget = "" }: Props)
 
   if (rival) {
     return (
-      <div className="mx-auto max-w-4xl">
+      <div>
         <FightStage
           you={you}
           rival={{ callsign: rival.callsign, slug: rival.characterSlug, worn: rival.worn }}

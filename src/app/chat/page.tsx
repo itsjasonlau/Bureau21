@@ -1,7 +1,9 @@
 import { authOptions } from "@/auth";
 import { ChatClient } from "@/components/game/chat-client";
 import styles from "@/components/game/comms/chat.module.css";
+import { PAGE_EDGE, PAGE_WIDTH } from "@/components/layout/page-frame";
 import { TopBar } from "@/components/layout/top-bar";
+import { cx } from "@/components/ui/cx";
 import { PageHeader } from "@/components/ui/page-header";
 import { loadChatFeed } from "@/lib/chat-feed";
 import { NAV_LABELS } from "@/lib/navigation";
@@ -17,21 +19,23 @@ export default async function ChatPage() {
   return (
     <>
       <TopBar session={session} />
-      <main className={`${styles.page} px-3 pb-3 pt-2 sm:py-4`}>
-        <PageHeader title={NAV_LABELS.chat} description="Talk with every pilot on the station." trail={[{ label: "Bridge", href: "/lobby" }]} />
-        <ChatClient
-          initialMessages={messages.map((m) => ({
-            id: m.id,
-            body: m.body,
-            authorId: m.author.id,
-            authorName: m.author.name ?? "Unknown",
-            authorSlug: m.author.pilotState?.characterSlug ?? null,
-            createdAt: m.createdAt.toISOString(),
-          }))}
-          initialCursor={cursor}
-          currentUser={session.user.name ?? "Pilot"}
-          currentUserId={session.user.id}
-        />
+      <main className={cx(styles.page, PAGE_EDGE, "pb-3 pt-2 sm:py-4")}>
+        <div className={cx(styles.column, PAGE_WIDTH)}>
+          <PageHeader title={NAV_LABELS.chat} description="Talk with every pilot on the station." trail={[{ label: "Bridge", href: "/lobby" }]} />
+          <ChatClient
+            initialMessages={messages.map((m) => ({
+              id: m.id,
+              body: m.body,
+              authorId: m.author.id,
+              authorName: m.author.name ?? "Unknown",
+              authorSlug: m.author.pilotState?.characterSlug ?? null,
+              createdAt: m.createdAt.toISOString(),
+            }))}
+            initialCursor={cursor}
+            currentUser={session.user.name ?? "Pilot"}
+            currentUserId={session.user.id}
+          />
+        </div>
       </main>
     </>
   );

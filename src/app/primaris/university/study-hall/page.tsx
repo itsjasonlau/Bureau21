@@ -16,6 +16,7 @@ export default async function StudyHallPage() {
 
   return (
     <PrimarisPlace
+      href="/primaris/university/study-hall"
       session={session}
       pilot={pilot}
       title="Study Hall"

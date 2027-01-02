@@ -1,5 +1,6 @@
 import { authOptions } from "@/auth";
 import { Armory, type Offer } from "@/components/game/gear/armory";
+import { PageFrame } from "@/components/layout/page-frame";
 import { TopBar } from "@/components/layout/top-bar";
 import { INVENTORY_CAP } from "@/lib/economy";
 import { CLEARANCE_TIERS, getClearance, getVendorCatalog } from "@/lib/equipment-data";
@@ -7,7 +8,6 @@ import { getOrCreatePilotState } from "@/lib/game-state";
 import { itemBonusText } from "@/lib/item-bonus";
 import { ARMORY_PRICES, ITEM_TEMPLATES, pilotBypassesEquipRequirements } from "@/lib/item-data";
 import { getServerSession } from "next-auth";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 
 const GADGET_GROUPS: Record<string, string> = { weapon: "Weapons for station work", shield: "Shields", engine: "Engines" };
@@ -43,22 +43,16 @@ export default async function ArmoryPage() {
   return (
     <>
       <TopBar session={session} pilot={pilot} />
-      <main className="min-h-screen px-3 py-5 sm:px-6">
-        <div className="mx-auto max-w-7xl">
-          <div className="mb-4 flex items-baseline justify-between gap-4">
-            <h1 className="font-display text-2xl text-ink sm:text-3xl">Armory</h1>
-            <Link href="/station" className="inline-flex min-h-[44px] items-center text-[14px] font-semibold text-accent underline underline-offset-4">Back to the Station</Link>
-          </div>
-          <Armory
-            offers={offers()}
-            owned={pilot.inventory.map(({ id, name, type, tier, bonusType, bonusAmt, equipped }) => ({ id, name, type, tier, bonusType, bonusAmt, equipped }))}
-            slotMax={INVENTORY_CAP}
-            credits={pilot.credits}
-            pilot={{ slug, strength, atkSplit, level }}
-            isUnrestricted={isUnrestricted}
-          />
-        </div>
-      </main>
+      <PageFrame title="Armory" description="Buy gear. Try it on first, for free." under={[{ label: "Station", href: "/station" }]}>
+        <Armory
+          offers={offers()}
+          owned={pilot.inventory.map(({ id, name, type, tier, bonusType, bonusAmt, equipped }) => ({ id, name, type, tier, bonusType, bonusAmt, equipped }))}
+          slotMax={INVENTORY_CAP}
+          credits={pilot.credits}
+          pilot={{ slug, strength, atkSplit, level }}
+          isUnrestricted={isUnrestricted}
+        />
+      </PageFrame>
     </>
   );
 }

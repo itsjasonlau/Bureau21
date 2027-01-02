@@ -24,7 +24,7 @@ export default async function UniversityCampusPage() {
   }));
 
   return (
-    <PrimarisPlace session={session} pilot={pilot} title="University" description="Take classes that make you better at other jobs on the station.">
+    <PrimarisPlace href="/primaris/university" session={session} pilot={pilot} title="University" description="Take classes that make you better at other jobs on the station.">
       <Paper subject="Student record">
         <h2 className="text-[20px] font-semibold leading-snug [overflow-wrap:anywhere]">{pilot.callsign}</h2>
         <p className="mt-1 max-w-[56ch] text-[14px]">Every point makes the bonus a little bigger.</p>

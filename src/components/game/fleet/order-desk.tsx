@@ -20,7 +20,7 @@ interface OrderDeskProps {
 export function CostRow({ label, value, short }: { label: string; value: string; short?: boolean }) {
   return (
     <div className="flex items-baseline justify-between gap-4 py-2">
-      <dt className="text-[13px] text-ink-muted">{label}</dt>
+      <dt className="text-[14px] text-ink-muted">{label}</dt>
       <dd className={`text-right text-sm font-semibold tabular-nums ${short ? "text-danger" : "text-ink"}`}>{value}</dd>
     </div>
   );
@@ -51,10 +51,10 @@ function BatchField({ ship, batches, max, onChange }: { ship: ShipKey; batches: 
   const set = (value: number) => onChange(Math.min(Math.max(1, max), Math.max(1, Math.floor(value) || 1)));
   return (
     <div>
-      <label htmlFor={id} className="text-[13px] font-semibold text-ink">
+      <label htmlFor={id} className="text-[14px] font-semibold text-ink">
         Batches
       </label>
-      <p className="text-[12px] text-ink-muted">
+      <p className="text-[14px] text-ink-muted">
         One batch is {spec.batch} {spec.name}
         {spec.batch === 1 ? "" : "s"}
       </p>
@@ -128,10 +128,10 @@ export function OrderDesk({ state, send }: OrderDeskProps) {
             <ActionButton block variant="primary" disabled={blocked !== null} loading={busy} loadingLabel="Ordering" onClick={() => void order()}>
               Place order
             </ActionButton>
-            {state.isFirstOrder && !blocked ? <p className="mt-2 text-[13px] text-ink-muted">{firstOrderNote(ship, batches)}</p> : null}
-            {blocked ? <p className="mt-2 text-[13px] text-warning">{blocked}</p> : null}
+            {state.isFirstOrder && !blocked ? <p className="mt-2 text-[14px] text-ink-muted">{firstOrderNote(ship, batches)}</p> : null}
+            {blocked ? <p className="mt-2 text-[14px] text-warning">{blocked}</p> : null}
             {limit.limitedBy === "alloy" && max < 1 ? (
-              <a href="#smelter" className="inline-flex min-h-[44px] items-center text-[13px] font-semibold text-accent underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent lg:hidden">
+              <a href="#smelter" className="inline-flex min-h-[44px] items-center text-[14px] font-semibold text-accent underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent lg:hidden">
                 Go to the smelter
               </a>
             ) : null}

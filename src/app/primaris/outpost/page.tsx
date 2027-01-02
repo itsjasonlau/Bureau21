@@ -12,7 +12,7 @@ export default async function OutpostPage() {
   const now = new Date();
 
   return (
-    <PrimarisPlace session={session} pilot={pilot} title="Outpost" description="Collect free credits and XP every 24 hours.">
+    <PrimarisPlace href="/primaris/outpost" session={session} pilot={pilot} title="Outpost" description="Collect free credits and XP every 24 hours.">
       <OutpostClient level={pilot.level} lastClaim={pilot.lastOutpostClaim?.getTime() ?? null} serverNow={now.getTime()} />
     </PrimarisPlace>
   );

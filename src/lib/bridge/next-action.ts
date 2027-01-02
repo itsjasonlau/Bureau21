@@ -55,7 +55,7 @@ const STEP_COPY: Record<Exclude<FirstSessionStep["id"], "contract">, Omit<NextAc
   stats: {
     title: "Spend your stat points",
     detail: "You earned points by levelling up. They do nothing until you put them into a stat.",
-    action: { label: "Open your character sheet", href: "/house" },
+    action: { label: "Open your House", href: "/house" },
   },
   battle: {
     title: "Run the combat simulator",

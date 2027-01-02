@@ -1,7 +1,7 @@
 import { authOptions } from "@/auth";
 import { FabricationClient } from "@/components/game/fabrication-client";
 import { TopBar } from "@/components/layout/top-bar";
-import { PageHeader } from "@/components/ui/page-header";
+import { PageFrame } from "@/components/layout/page-frame";
 import { getOrCreatePilotState } from "@/lib/game-state";
 import { STATION_DISTRICT, districtLockedMessage } from "@/lib/station-locks";
 import { getServerSession } from "next-auth";
@@ -18,12 +18,13 @@ export default async function FabricationPage() {
   return (
     <>
       <TopBar session={session} pilot={pilot} />
-      <main className="min-h-screen px-3 py-4">
-        <div className="mx-auto max-w-6xl space-y-4">
-          <PageHeader title="Fabrication Deck" description="Drill for ore, then turn it into gear you choose." trail={[{ label: "Bridge", href: "/lobby" }, { label: "Station", href: "/station" }]} />
-          <FabricationClient />
-        </div>
-      </main>
+      <PageFrame
+        title="Fabrication"
+        description="Drill for ore, then turn it into gear you choose."
+        under={[{ label: "Station", href: "/station" }]}
+      >
+        <FabricationClient />
+      </PageFrame>
     </>
   );
 }

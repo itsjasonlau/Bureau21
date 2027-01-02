@@ -31,13 +31,15 @@ export function MechaCard({ record, isSquadFull, isBusy, isHeld, error, onToggle
 
   return (
     <li className="flex flex-col gap-3">
-      <div className="flex gap-3">
-        <MechaPortrait slug={slug} rarity={rarity} alt="" size="md" />
-        <div className="min-w-0 flex-1">
-          <h3 className="text-[16px] font-semibold leading-tight text-ink">{name}</h3>
+      <MechaPortrait slug={slug} rarity={rarity} alt="" size="bay" />
+      <div className="flex items-start justify-between gap-4">
+        <div className="min-w-0">
+          <h3 className="text-[18px] font-semibold leading-tight text-ink">{name}</h3>
           <p className={`rarity-${rarity} rarity-text mt-0.5 text-[14px]`}>{RARITY_DISPLAY[rarity].label}</p>
-          <p className="mt-1 text-[16px] font-semibold tabular-nums text-ink">{mechaBonusText(template, record.level)}</p>
-          <p className="text-[14px] tabular-nums text-ink-muted">Level {record.level}, {isTop ? "the highest" : `${record.xp} of ${needed} XP`}</p>
+        </div>
+        <div className="shrink-0 text-right tabular-nums">
+          <p className="text-[18px] font-semibold leading-tight text-ink">{mechaBonusText(template, record.level)}</p>
+          <p className="mt-0.5 text-[14px] text-ink-muted">Level {record.level}, {isTop ? "the highest" : `${record.xp} of ${needed} XP`}</p>
         </div>
       </div>
       <div className="mt-auto flex gap-2">

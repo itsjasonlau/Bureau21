@@ -1,4 +1,5 @@
 import { authOptions } from "@/auth";
+import { PageFrame } from "@/components/layout/page-frame";
 import { TopBar } from "@/components/layout/top-bar";
 import { formatStat } from "@/components/format";
 import { PilotHero } from "@/components/game/pilot/pilot-hero";
@@ -107,76 +108,74 @@ export default async function PilotProfilePage({ params }: { params: Promise<{ i
   return (
     <>
       <TopBar session={session} />
-      <main className="min-h-screen px-3 py-5 sm:px-6">
-        <div className="mx-auto max-w-5xl space-y-5">
-          <PilotHero
-            slug={pilot.characterSlug}
-            callsign={pilot.callsign}
-            worn={wornBy(pilot.inventory)}
-            online={isOnline}
-            facts={[
-              { label: "Level", value: pilot.level },
-              ...(isOwnProfile ? [{ label: "ATK", value: atk }, { label: "DEF", value: def }] : []),
-              { label: "Kills", value: pilot.kills },
-              { label: "Bounty", value: `${pilot.bounty.toLocaleString("en-US")} credits` },
-              { label: "On the station for", value: `${accountAgeDays} ${accountAgeDays === 1 ? "day" : "days"}` },
-            ]}
-          >
-            <div className="mt-5 border-t border-edge pt-4">
-              <h2 className="mb-3 text-[14px] font-semibold text-ink">Wearing</h2>
-              <LoadoutList items={pilot.inventory} />
-              {isOwnProfile ? <Link href="/inventory" className={actionButtonClass({ size: "sm", className: "mt-4" })}>Change gear</Link> : null}
-            </div>
-          </PilotHero>
-
-          {snoopAnalysis && viewerPilot && (
-            <EngageButton
-              targetUserId={pilot.userId}
-              target={{ callsign: pilot.callsign, slug: pilot.characterSlug, worn: wornBy(pilot.inventory) }}
-              you={viewerPilot}
-              winPct={snoopAnalysis.winPct}
-              avgRounds={snoopAnalysis.avgRounds}
-              avgLfRemaining={snoopAnalysis.avgLfRemaining}
-            />
-          )}
-
-          <div className="grid gap-5 md:grid-cols-2">
-            <Panel>
-              <SectionHeader title={`${pilot.callsign}'s condition`} className="mb-2" />
-              {isOwnProfile ? <StatList
-                rows={[
-                  { label: "Life Force", value: `${pilot.lifeForce} of ${maxLF}`, tone: pilot.lifeForce * 2 < maxLF ? "danger" : "success" },
-                  { label: "XP", value: `${pilot.xp} of ${maxXp}` },
-                  { label: "Strength", value: pilot.strength.toFixed(2) },
-                  { label: "Speed", value: pilot.speed.toFixed(2) },
-                  { label: "Confidence", value: `${formatStat(pilot.confidence)} of ${getConfidenceCap(pilot.characterSlug)}` },
-                  { label: "Gym streak", value: `${pilot.gymStreak} ${pilot.gymStreak === 1 ? "day" : "days"}` },
-                ]}
-              /> : (
-                <>
-                  <p className="text-[15px] leading-relaxed text-ink-muted">Exact stats are private. The Info Broker sells a file with all of them.</p>
-                  <Link href="/primaris/info-broker" className={actionButtonClass({ className: "mt-4" })}>Go to the Info Broker</Link>
-                </>
-              )}
-            </Panel>
-            <Panel>
-              <SectionHeader title="Fight record" className="mb-2" />
-              <StatList
-                rows={[
-                  { label: "Fights", value: fights },
-                  { label: "Won", value: totalWins, tone: "success" },
-                  { label: "Lost", value: totalLosses, tone: "danger" },
-                  { label: "Drawn", value: totalStalemates },
-                  { label: "Win rate", value: winRate },
-                  { label: "Sector", value: <span className="capitalize">{pilot.currentSector}</span> },
-                ]}
-              />
-            </Panel>
+      <PageFrame title="Pilot profile" description={isOwnProfile ? "Your pilot, gear and record. Other pilots cannot see your exact stats." : "Who this pilot is, and how a fight would go."}>
+        <PilotHero
+          slug={pilot.characterSlug}
+          callsign={pilot.callsign}
+          worn={wornBy(pilot.inventory)}
+          online={isOnline}
+          facts={[
+            { label: "Level", value: pilot.level },
+            ...(isOwnProfile ? [{ label: "ATK", value: atk }, { label: "DEF", value: def }] : []),
+            { label: "Kills", value: pilot.kills },
+            { label: "Bounty", value: `${pilot.bounty.toLocaleString("en-US")} credits` },
+            { label: "On the station for", value: `${accountAgeDays} ${accountAgeDays === 1 ? "day" : "days"}` },
+          ]}
+        >
+          <div className="mt-5 border-t border-edge pt-4">
+            <h2 className="mb-3 text-[14px] font-semibold text-ink">Wearing</h2>
+            <LoadoutList items={pilot.inventory} />
+            {isOwnProfile ? <Link href="/inventory" className={actionButtonClass({ size: "sm", className: "mt-4" })}>Change gear</Link> : null}
           </div>
+        </PilotHero>
 
-          {!isOwnProfile && <ProfileSafety userId={pilot.userId} callsign={pilot.callsign} initialBlocked={isBlocked} />}
+        {snoopAnalysis && viewerPilot && (
+          <EngageButton
+            targetUserId={pilot.userId}
+            target={{ callsign: pilot.callsign, slug: pilot.characterSlug, worn: wornBy(pilot.inventory) }}
+            you={viewerPilot}
+            winPct={snoopAnalysis.winPct}
+            avgRounds={snoopAnalysis.avgRounds}
+            avgLfRemaining={snoopAnalysis.avgLfRemaining}
+          />
+        )}
+
+        <div className="grid gap-5 md:grid-cols-2">
+          <Panel>
+            <SectionHeader title={`${pilot.callsign}'s condition`} className="mb-2" />
+            {isOwnProfile ? <StatList
+              rows={[
+                { label: "Life Force", value: `${pilot.lifeForce} of ${maxLF}`, tone: pilot.lifeForce * 2 < maxLF ? "danger" : "success" },
+                { label: "XP", value: `${pilot.xp} of ${maxXp}` },
+                { label: "Strength", value: pilot.strength.toFixed(2) },
+                { label: "Speed", value: pilot.speed.toFixed(2) },
+                { label: "Confidence", value: `${formatStat(pilot.confidence)} of ${getConfidenceCap(pilot.characterSlug)}` },
+                { label: "Gym streak", value: `${pilot.gymStreak} ${pilot.gymStreak === 1 ? "day" : "days"}` },
+              ]}
+            /> : (
+              <>
+                <p className="text-[15px] leading-relaxed text-ink-muted">Exact stats are private. The Info Broker sells a file with all of them.</p>
+                <Link href="/primaris/info-broker" className={actionButtonClass({ className: "mt-4" })}>Go to the Info Broker</Link>
+              </>
+            )}
+          </Panel>
+          <Panel>
+            <SectionHeader title="Fight record" className="mb-2" />
+            <StatList
+              rows={[
+                { label: "Fights", value: fights },
+                { label: "Won", value: totalWins, tone: "success" },
+                { label: "Lost", value: totalLosses, tone: "danger" },
+                { label: "Drawn", value: totalStalemates },
+                { label: "Win rate", value: winRate },
+                { label: "Sector", value: <span className="capitalize">{pilot.currentSector}</span> },
+              ]}
+            />
+          </Panel>
         </div>
-      </main>
+
+        {!isOwnProfile && <ProfileSafety userId={pilot.userId} callsign={pilot.callsign} initialBlocked={isBlocked} />}
+      </PageFrame>
     </>
   );
 }

@@ -1,7 +1,7 @@
 import { authOptions } from "@/auth";
 import { GymConsole } from "@/components/game/gym-console";
 import { TopBar } from "@/components/layout/top-bar";
-import { PageHeader } from "@/components/ui/page-header";
+import { PageFrame } from "@/components/layout/page-frame";
 import { getOrCreatePilotState } from "@/lib/game-state";
 import { computeGymEnergy } from "@/lib/constants";
 import { guardedPilotUpdate } from "@/lib/economy";
@@ -43,27 +43,27 @@ export default async function GymPage() {
   return (
     <>
       <TopBar session={session} pilot={pilot} />
-      <main className="min-h-screen px-3 py-4">
-        <div className="mx-auto max-w-6xl space-y-4">
-          <PageHeader title="Gym" description="Spend energy to make your pilot stronger." trail={[{ label: "Bridge", href: "/lobby" }]} />
-          <GymConsole
-            serverNow={now.getTime()}
-            pilot={{ slug: pilot.characterSlug, worn: wornBy(pilot.inventory) }}
-            initial={{
-              gymEnergy: currentEnergy,
-              energyBreakdown: computeGymEnergy(pilot.endurance, pilot.gymStreak),
-              hoursUntilReset: hoursUntilGymReset(now),
-              gymStreak: pilot.gymStreak,
-              lastGymAt: pilot.lastGymAt?.toISOString() ?? null,
-              strength: pilot.strength,
-              speed: pilot.speed,
-              endurance: pilot.endurance,
-              panic: pilot.panic,
-              gymLogs: gymLogs.map((log) => ({ ...log, createdAt: log.createdAt.toISOString() })),
-            }}
-          />
-        </div>
-      </main>
+      <PageFrame
+        title="Gym"
+        description="Spend energy to make your pilot stronger."
+      >
+        <GymConsole
+          serverNow={now.getTime()}
+          pilot={{ slug: pilot.characterSlug, worn: wornBy(pilot.inventory) }}
+          initial={{
+            gymEnergy: currentEnergy,
+            energyBreakdown: computeGymEnergy(pilot.endurance, pilot.gymStreak),
+            hoursUntilReset: hoursUntilGymReset(now),
+            gymStreak: pilot.gymStreak,
+            lastGymAt: pilot.lastGymAt?.toISOString() ?? null,
+            strength: pilot.strength,
+            speed: pilot.speed,
+            endurance: pilot.endurance,
+            panic: pilot.panic,
+            gymLogs: gymLogs.map((log) => ({ ...log, createdAt: log.createdAt.toISOString() })),
+          }}
+        />
+      </PageFrame>
     </>
   );
 }

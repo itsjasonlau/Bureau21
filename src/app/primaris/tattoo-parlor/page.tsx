@@ -25,7 +25,7 @@ export default async function TattooParlor() {
   }
 
   return (
-    <PrimarisPlace session={session} pilot={pilot} title="Tattoo Parlor" description={`Change which pilot you are for ${TATTOO_COST} credits. You keep all your gear.`} isWide>
+    <PrimarisPlace href="/primaris/tattoo-parlor" session={session} pilot={pilot} title="Tattoo Parlor" description={`Change which pilot you are for ${TATTOO_COST} credits. You keep all your gear.`} isWide>
       <TattooGrid currentSlug={pilot.characterSlug} worn={wornBy(pilot.inventory)} credits={pilot.credits} cost={TATTOO_COST} buy={changeAppearance} />
     </PrimarisPlace>
   );

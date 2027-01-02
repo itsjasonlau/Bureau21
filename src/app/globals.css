@@ -596,8 +596,8 @@ body::before {
    painted for dark backgrounds), ringed in the rarity colour. */
 .mecha-well {
   background:
-    radial-gradient(70% 60% at 50% 35%, rgb(var(--rarity, 148 163 184) / 0.28), transparent 70%),
-    linear-gradient(180deg, #0d1a22, #05090c);
+    radial-gradient(70% 65% at 50% 45%, rgb(var(--rarity, 148 163 184) / 0.5), transparent 75%),
+    linear-gradient(180deg, #1b2b35, #0a1218);
   box-shadow: inset 0 0 0 1px rgb(var(--rarity, 148 163 184) / 0.45), inset 0 -18px 24px -18px rgb(0 0 0 / 0.9);
 }
 

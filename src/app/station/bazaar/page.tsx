@@ -6,7 +6,7 @@ import { pawnValue } from "@/lib/pawn";
 import { prisma } from "@/lib/prisma";
 import { ItemPicture } from "@/components/game/gear/item-picture";
 import { actionButtonClass } from "@/components/ui/action-button";
-import { PageHeader } from "@/components/ui/page-header";
+import { PageFrame } from "@/components/layout/page-frame";
 import { Panel } from "@/components/ui/panel";
 import { getServerSession } from "next-auth";
 import Link from "next/link";
@@ -53,43 +53,43 @@ export default async function BazaarPage() {
   return (
     <>
       <TopBar session={session} pilot={pilot} />
-      <main className="min-h-screen px-3 py-4">
-        <div className="mx-auto max-w-6xl space-y-4">
-          <PageHeader title="Bazaar" description="See what pilots here have found. You cannot trade with them yet." trail={[{ label: "Bridge", href: "/lobby" }, { label: "Station", href: "/station" }]} />
-
-          <Panel>
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-              <h2 className="text-[18px] font-semibold text-ink">Your gear</h2>
-              {pilot.inventory.length > 0 ? <Link href="/primaris/pawn-shop" className={actionButtonClass()}>Sell at the Pawn Shop</Link> : null}
+      <PageFrame
+        title="Bazaar"
+        description="See what pilots here have found. You cannot trade with them yet."
+        under={[{ label: "Station", href: "/station" }]}
+      >
+        <Panel>
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-[18px] font-semibold text-ink">Your gear</h2>
+            {pilot.inventory.length > 0 ? <Link href="/primaris/pawn-shop" className={actionButtonClass()}>Sell at the Pawn Shop</Link> : null}
+          </div>
+          {pilot.inventory.length === 0 ? (
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-[16px] text-ink-muted">Nothing yet. Buy gear at the Armory, or find some on patrol.</p>
+              <Link href="/station/armory" className={actionButtonClass({ variant: "primary" })}>Go to the Armory</Link>
             </div>
-            {pilot.inventory.length === 0 ? (
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <p className="text-[16px] text-ink-muted">Nothing yet. Buy gear at the Armory, or find some on patrol.</p>
-                <Link href="/station/armory" className={actionButtonClass({ variant: "primary" })}>Go to the Armory</Link>
-              </div>
-            ) : (
-              <ul className="grid gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
-                {pilot.inventory.map((item) => (
-                  <ItemLine key={item.id} item={item} note={`${itemTierLabel(item)}${item.equipped ? ", worn" : ""}. ${formatPawnValue(pawnValue(item))}`} />
-                ))}
-              </ul>
-            )}
-          </Panel>
+          ) : (
+            <ul className="grid gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
+              {pilot.inventory.map((item) => (
+                <ItemLine key={item.id} item={item} note={`${itemTierLabel(item)}${item.equipped ? ", worn" : ""}. ${formatPawnValue(pawnValue(item))}`} />
+              ))}
+            </ul>
+          )}
+        </Panel>
 
-          <Panel>
-            <h2 className="mb-4 text-[18px] font-semibold text-ink">New on the station</h2>
-            {recentItems.length === 0 ? (
-              <p className="text-[16px] text-ink-muted">Nobody has found anything yet.</p>
-            ) : (
-              <ul className="grid gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
-                {recentItems.map((item) => (
-                  <ItemLine key={item.id} item={item} note={`${itemTierLabel(item)}, owned by ${item.pilot.callsign}`} />
-                ))}
-              </ul>
-            )}
-          </Panel>
-        </div>
-      </main>
+        <Panel>
+          <h2 className="mb-4 text-[18px] font-semibold text-ink">New on the station</h2>
+          {recentItems.length === 0 ? (
+            <p className="text-[16px] text-ink-muted">Nobody has found anything yet.</p>
+          ) : (
+            <ul className="grid gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
+              {recentItems.map((item) => (
+                <ItemLine key={item.id} item={item} note={`${itemTierLabel(item)}, owned by ${item.pilot.callsign}`} />
+              ))}
+            </ul>
+          )}
+        </Panel>
+      </PageFrame>
     </>
   );
 }

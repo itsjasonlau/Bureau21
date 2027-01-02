@@ -1,5 +1,7 @@
 import { MobileTabBar } from "@/components/layout/mobile-tab-bar";
+import { PAGE_EDGE, PAGE_WIDTH } from "@/components/layout/page-frame";
 import { TopNavLinks } from "@/components/layout/top-nav-links";
+import { cx } from "@/components/ui/cx";
 import { Toaster } from "@/components/ui/toaster";
 import { lobbyLink, type BureauNavLink } from "@/lib/navigation";
 import Link from "next/link";
@@ -21,8 +23,8 @@ interface TopBarFrameProps {
 export function TopBarFrame({ isAdmin, quicklinks, pilotSlot, banner = null }: TopBarFrameProps) {
   return (
     <>
-      <header className="sticky top-0 z-50 border-b border-edge bg-backdrop/85 px-4 py-2 backdrop-blur sm:px-6">
-        <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-3">
+      <header className={cx("sticky top-0 z-50 border-b border-edge bg-backdrop/85 py-2 backdrop-blur", PAGE_EDGE)}>
+        <div className={cx(PAGE_WIDTH, "flex items-center justify-between gap-3")}>
           <div className="flex min-w-0 items-center gap-4">
             <Link
               href={lobbyLink.href}

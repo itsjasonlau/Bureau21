@@ -12,7 +12,7 @@ export default async function MiningRigPage() {
   const now = new Date();
 
   return (
-    <PrimarisPlace session={session} pilot={pilot} title="Mining Rig" description="Dig ore out of asteroids and get paid for the work." isWide>
+    <PrimarisPlace href="/primaris/mining-rig" session={session} pilot={pilot} title="Mining Rig" description="Dig ore out of asteroids and get paid for the work." isWide>
       <MiningRigClient motivation={{ value: pilot.motivation, at: pilot.lastMotivationAt.getTime() }} ore={pilot.ore} serverNow={now.getTime()} />
     </PrimarisPlace>
   );

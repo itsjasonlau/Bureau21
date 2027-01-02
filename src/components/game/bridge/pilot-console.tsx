@@ -9,30 +9,33 @@ import type { Console, Mission } from "@/components/game/bridge/use-console";
 import { ActionButton } from "@/components/ui/action-button";
 import { Skeleton } from "@/components/ui/skeleton";
 
-function Missions({ missions }: { missions: readonly Mission[] }) {
-  if (missions.length === 0) return <p className="px-4 py-6 text-sm text-ink-muted">No missions right now.</p>;
+function OneTimeJobs({ missions }: { missions: readonly Mission[] }) {
+  if (missions.length === 0) return <p className="px-4 py-6 text-[14px] text-ink-muted">No jobs right now.</p>;
   return (
-    <ul className="divide-y divide-edge">
-      {missions.map((mission) => (
-        <li key={mission.id} className="px-4 py-3.5">
-          <div className="flex items-baseline justify-between gap-3">
-            <p className="text-sm font-semibold text-ink">{mission.title}</p>
-            {mission.completed ? <p className="shrink-0 text-[13px] font-semibold text-success">Done</p> : null}
-          </div>
-          <p className="mb-2.5 mt-1 text-[13px] leading-snug text-ink-muted">
-            {mission.description.replace(/\.?$/, ".")} Pays {mission.rewardCredits} credits and {mission.rewardXp} XP.
-          </p>
-          <ProgressBar label={`${mission.title} progress`} value={mission.currentCount} max={mission.targetCount} />
-        </li>
-      ))}
-    </ul>
+    <>
+      <p className="border-b border-edge px-4 py-3 text-[14px] text-ink-muted">Each job pays once, on its own, when you finish it. Use the Actions tab to work on them.</p>
+      <ul className="divide-y divide-edge">
+        {[...missions].sort((a, b) => a.targetCount - b.targetCount).map((mission) => (
+          <li key={mission.id} className="px-4 py-3.5">
+            <div className="flex items-baseline justify-between gap-3">
+              <p className="text-[15px] font-semibold text-ink">{mission.title}</p>
+              {mission.completed ? <p className="shrink-0 text-[14px] font-semibold text-success">Paid</p> : null}
+            </div>
+            <p className="mb-2.5 mt-1 text-[14px] leading-snug text-ink-muted">
+              {mission.description.replace(/\.?$/, ".")} Pays {mission.rewardCredits} credits and {mission.rewardXp} XP.
+            </p>
+            <ProgressBar label={`${mission.title} progress`} value={mission.currentCount} max={mission.targetCount} />
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }
 
 function Loading() {
   return (
     <div aria-busy="true" aria-label="Loading your pilot" className="space-y-4 p-4">
-      <Skeleton className="h-28 w-full" />
+      <Skeleton className="h-14 w-full" />
       <div className="grid grid-cols-2 gap-2.5 md:grid-cols-5">
         {Array.from({ length: 5 }, (_, index) => (
           <Skeleton key={index} className="h-[104px]" />
@@ -61,22 +64,14 @@ export function PilotConsole({ game }: { game: Console }) {
     <section id="console" aria-labelledby="console-title" className="ui-panel scroll-mt-28 overflow-hidden">
       <div className="flex flex-wrap items-center gap-x-6 gap-y-1 border-b border-edge px-4 pt-1.5">
         <h2 id="console-title" className="py-2.5 text-[18px] font-semibold text-ink">
-          Pilot Console
+          Pilot console
         </h2>
-        <div className="-ml-2 flex flex-1 items-center justify-between gap-2 sm:ml-0">
+        <div className="-ml-2 sm:ml-0">
           <ConsoleTabs
             tab={tab}
             onChange={setTab}
-            labels={{ ops: "Actions", gear: pilot ? `Gear (${pilot.inventory.length})` : "Gear", missions: "Missions" }}
+            labels={{ ops: "Actions", gear: pilot ? `Gear (${pilot.inventory.length})` : "Gear", missions: "One-time jobs" }}
           />
-          <button
-            type="button"
-            onClick={() => void game.refresh()}
-            disabled={game.busy}
-            className="min-h-[44px] px-2 text-[13px] font-semibold text-accent underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-60"
-          >
-            Sync
-          </button>
         </div>
       </div>
       {!pilot && game.loadStatus === "loading" ? <Loading /> : null}
@@ -90,11 +85,11 @@ export function PilotConsole({ game }: { game: Console }) {
             <ConsoleGear items={pilot.inventory} game={game} />
           </div>
           <div {...panel("missions")}>
-            <Missions missions={missions} />
+            <OneTimeJobs missions={missions} />
           </div>
         </>
       ) : null}
-      <p aria-live="polite" className="border-t border-edge bg-surface-sunken/60 px-4 py-3 text-[13px] leading-relaxed text-ink">
+      <p aria-live="polite" className={game.message && pilot ? "border-t border-edge px-4 py-3 text-[15px] leading-relaxed text-ink" : "sr-only"}>
         {game.message}
       </p>
     </section>

@@ -1,7 +1,8 @@
 import { authOptions } from "@/auth";
 import { AcademyClient } from "@/components/game/academy-client";
 import { TopBar } from "@/components/layout/top-bar";
-import { PageHeader } from "@/components/ui/page-header";
+import { PageFrame } from "@/components/layout/page-frame";
+import { NearbyPlaces } from "@/components/ui/nearby-places";
 import { getCombatBonuses } from "@/lib/constants";
 import { getOrCreatePilotState } from "@/lib/game-state";
 import { getServerSession } from "next-auth";
@@ -17,12 +18,14 @@ export default async function AcademyPage() {
   return (
     <>
       <TopBar session={session} pilot={pilot} />
-      <main className="min-h-screen px-3 py-4">
-        <div className="mx-auto max-w-4xl space-y-4">
-          <PageHeader title="The Academy" description="Choose how you fight, and learn what each stat does." trail={[{ label: "Bridge", href: "/lobby" }, { label: "Station", href: "/station" }]} />
-          <AcademyClient strength={pilot.strength} split={pilot.atkSplit} weaponBonus={weaponBonus} armorBonus={armorBonus} level={pilot.level} />
-        </div>
-      </main>
+      <PageFrame
+        title="The Academy"
+        description="Choose how you fight, and learn what each stat does."
+        under={[{ label: "Station", href: "/station" }]}
+        aside={<NearbyPlaces href="/station/academy" since={pilot.createdAt} />}
+      >
+        <AcademyClient strength={pilot.strength} split={pilot.atkSplit} weaponBonus={weaponBonus} armorBonus={armorBonus} level={pilot.level} />
+      </PageFrame>
     </>
   );
 }

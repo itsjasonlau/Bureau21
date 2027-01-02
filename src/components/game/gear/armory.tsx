@@ -69,7 +69,7 @@ export function Armory({ offers, owned: firstOwned, slotMax, credits: firstCredi
     setOwned((current) => [...current, { id: reply.data.itemId, name, type, tier, bonusType, bonusAmt, equipped: false }]);
     setCredits((current) => current - item.price);
     setBoughtId(reply.data.itemId);
-    setMessage({ text: `${name} is in your locker.`, isError: false });
+    setMessage({ text: `${name} is in your Gear Room.`, isError: false });
   }
 
   async function wear(id: string) {
@@ -87,7 +87,7 @@ export function Armory({ offers, owned: firstOwned, slotMax, credits: firstCredi
 
   function refusal(item: Offer): string | null {
     if (isLocked(item)) return `Opens at level ${item.level}`;
-    if (owned.length >= slotMax) return "Your locker is full";
+    if (owned.length >= slotMax) return "Your Gear Room is full";
     return credits < item.price ? `You need ${(item.price - credits).toLocaleString("en-US")} more credits` : null;
   }
 
@@ -130,7 +130,7 @@ export function Armory({ offers, owned: firstOwned, slotMax, credits: firstCredi
           You have <span className="font-semibold tabular-nums text-warning">{credits.toLocaleString("en-US")} credits</span>
         </p>
         <Link href="/inventory" className="inline-flex min-h-[44px] items-center text-[14px] font-semibold text-accent underline underline-offset-4">
-          Your locker, {owned.length} of {slotMax}
+          Gear Room, {owned.length} of {slotMax}
         </Link>
       </div>
       <ShelfFilter

@@ -68,7 +68,7 @@ export function SalvageYardClient({ motivation: firstMotivation, credits: firstC
     setReceipt({
       id: resultId(),
       title: item.name,
-      note: "It is in your locker. Put it on to use it.",
+      note: "It is in your Gear Room. Put it on to use it.",
       stamp: "Yours",
       isGood: true,
       lines: [{ label: "Paid", value: `${count(item.price.credits)} credits, ${item.price.motivation} motivation` }],

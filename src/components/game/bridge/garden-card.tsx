@@ -7,7 +7,7 @@ export function GardenCard() {
   return (
     <Link
       href="/garden"
-      className="group relative flex min-h-[148px] items-end overflow-hidden rounded-panel border border-edge focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+      className="group relative flex min-h-[148px] flex-1 items-end lg:max-h-[520px] overflow-hidden rounded-panel border border-edge focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
     >
       <Image
         src="/game/world/garden/poster-wide.webp"
@@ -19,7 +19,7 @@ export function GardenCard() {
       <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-[#06110c] via-[#06110c]/45 to-transparent" />
       <span className="relative p-4 text-[#eaf1ee]">
         <span className="block text-lg font-semibold leading-tight">{NAV_LABELS.garden}</span>
-        <span className="mt-1 block text-[13px] text-[#c9dad2]">Plant, water and sell your harvest</span>
+        <span className="mt-1 block text-[14px] text-[#c9dad2]">Plant, water and sell your harvest</span>
       </span>
     </Link>
   );

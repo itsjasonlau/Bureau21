@@ -1,7 +1,8 @@
 import { authOptions } from "@/auth";
 import { SettingsClient } from "@/components/game/settings-client";
 import { TopBar } from "@/components/layout/top-bar";
-import { PageHeader } from "@/components/ui/page-header";
+import { PageFrame } from "@/components/layout/page-frame";
+import { NearbyPlaces } from "@/components/ui/nearby-places";
 import { getOrCreatePilotState } from "@/lib/game-state";
 import { getServerSession } from "next-auth";
 import { cookies } from "next/headers";
@@ -28,16 +29,17 @@ export default async function SettingsPage() {
   return (
     <>
       <TopBar session={session} pilot={pilot} />
-      <main className="min-h-screen px-3 py-4">
-        <div className="mx-auto max-w-4xl space-y-4">
-          <PageHeader title="Settings" description="Change your name, your colours and your shortcuts." trail={[{ label: "Bridge", href: "/lobby" }]} />
-          <SettingsClient
-            currentTheme={shownTheme}
-            currentQuicklinks={customQuicklinks}
-            currentCallsign={pilot.callsign}
-          />
-        </div>
-      </main>
+      <PageFrame
+        title="Settings"
+        description="Change your name, your colours and your shortcuts."
+        aside={<NearbyPlaces href="/settings" />}
+      >
+        <SettingsClient
+          currentTheme={shownTheme}
+          currentQuicklinks={customQuicklinks}
+          currentCallsign={pilot.callsign}
+        />
+      </PageFrame>
     </>
   );
 }

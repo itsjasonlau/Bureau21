@@ -64,7 +64,7 @@ export const DAILY_CONTRACT_POOL: readonly ContractTemplate[] = [
   { key: "refine", action: "refine", name: "Refinery Run", description: "Sell ore at the refinery once.", target: 1, rewardXp: 50, rewardCredits: 150 },
   // 3 sessions fit the base 25 gym energy (strength/speed cost 8).
   { key: "gym", action: "gym", name: "Iron Discipline", description: "Complete 3 training sessions at the gym.", target: 3, rewardXp: 50, rewardCredits: 150 },
-  { key: "pvp", action: "pvp_win", name: "First Blood", description: "Win 1 battle you start in the Battle Arena.", target: 1, rewardXp: 100, rewardCredits: 275 },
+  { key: "pvp", action: "pvp_win", name: "First Blood", description: "Win 1 fight you start on the Battle page.", target: 1, rewardXp: 100, rewardCredits: 275 },
 ];
 
 /**

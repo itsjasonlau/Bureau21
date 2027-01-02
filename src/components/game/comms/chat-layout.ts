@@ -13,6 +13,14 @@ export interface ChatRow<T> {
   startsRun: boolean;
 }
 
+/** The rows of each game day together, so its date can stay in view above them. */
+export function groupByDay<T extends Placed>(messages: readonly T[]): ChatRow<T>[][] {
+  return layoutChat(messages).reduce<ChatRow<T>[][]>(
+    (days, row) => (row.startsDay ? [...days, [row]] : [...days.slice(0, -1), [...days[days.length - 1], row]]),
+    [],
+  );
+}
+
 /** Where the day lines and the names go. Messages are oldest first. */
 export function layoutChat<T extends Placed>(messages: readonly T[]): ChatRow<T>[] {
   return messages.map((message, index) => {

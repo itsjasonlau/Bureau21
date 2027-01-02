@@ -2,7 +2,7 @@ import { authOptions } from "@/auth";
 import { AppearanceSelector } from "@/components/game/appearance-selector";
 import { TopBar } from "@/components/layout/top-bar";
 import { actionButtonClass } from "@/components/ui/action-button";
-import { PageHeader } from "@/components/ui/page-header";
+import { PageFrame } from "@/components/layout/page-frame";
 import { Paper, Stamp } from "@/components/ui/paper";
 import { INVENTORY_CAP } from "@/lib/constants";
 import { getOrCreatePilotState } from "@/lib/game-state";
@@ -58,43 +58,42 @@ export default async function AccountPage() {
   return (
     <>
       <TopBar session={session} pilot={pilot} />
-      <main className="min-h-screen px-3 py-4">
-        <div className="mx-auto max-w-4xl space-y-6">
-          <PageHeader title="Account" description="Your details, and how your pilot looks." trail={[{ label: "Bridge", href: "/lobby" }]} />
+      <PageFrame
+        title="Account"
+        description="Your details, and how your pilot looks."
+      >
+        <Paper subject="Pilot record">
+          <div className="flex items-start justify-between gap-4">
+            <h2 className="min-w-0 text-[24px] font-semibold leading-tight [overflow-wrap:anywhere]">{pilot.callsign}</h2>
+            <Stamp isGood={!user.suspended}>{user.suspended ? "Suspended" : "Active"}</Stamp>
+          </div>
+          <dl className="mt-4 grid gap-x-8 sm:grid-cols-2">
+            {details.map(({ label, value }) => (
+              <div key={label} className="flex items-baseline justify-between gap-4 border-t border-[rgb(var(--t-paper-edge))] py-2.5">
+                <dt className="shrink-0 text-[14px] text-[rgb(var(--t-paper-faint))]">{label}</dt>
+                <dd className="min-w-0 text-right text-[15px] font-semibold [overflow-wrap:anywhere]">{value}</dd>
+              </div>
+            ))}
+          </dl>
+          <dl className="grid grid-cols-3 gap-x-4 gap-y-4 border-t border-[rgb(var(--t-paper-edge))] pt-4 sm:grid-cols-6">
+            {numbers.map(({ label, value }) => (
+              <div key={label} className="flex flex-col-reverse justify-end">
+                <dt className="text-[13px] text-[rgb(var(--t-paper-faint))]">{label}</dt>
+                <dd className="text-[18px] font-semibold tabular-nums">{value}</dd>
+              </div>
+            ))}
+          </dl>
+        </Paper>
 
-          <Paper subject="Pilot record">
-            <div className="flex items-start justify-between gap-4">
-              <h2 className="min-w-0 text-[24px] font-semibold leading-tight [overflow-wrap:anywhere]">{pilot.callsign}</h2>
-              <Stamp isGood={!user.suspended}>{user.suspended ? "Suspended" : "Active"}</Stamp>
-            </div>
-            <dl className="mt-4 grid gap-x-8 sm:grid-cols-2">
-              {details.map(({ label, value }) => (
-                <div key={label} className="flex items-baseline justify-between gap-4 border-t border-[rgb(var(--t-paper-edge))] py-2.5">
-                  <dt className="shrink-0 text-[14px] text-[rgb(var(--t-paper-faint))]">{label}</dt>
-                  <dd className="min-w-0 text-right text-[15px] font-semibold [overflow-wrap:anywhere]">{value}</dd>
-                </div>
-              ))}
-            </dl>
-            <dl className="grid grid-cols-3 gap-x-4 gap-y-4 border-t border-[rgb(var(--t-paper-edge))] pt-4 sm:grid-cols-6">
-              {numbers.map(({ label, value }) => (
-                <div key={label} className="flex flex-col-reverse justify-end">
-                  <dt className="text-[13px] text-[rgb(var(--t-paper-faint))]">{label}</dt>
-                  <dd className="text-[18px] font-semibold tabular-nums">{value}</dd>
-                </div>
-              ))}
-            </dl>
-          </Paper>
+        <section aria-labelledby="look-heading">
+          <h2 id="look-heading" className="mb-3 text-[18px] font-semibold text-ink">Change your look</h2>
+          <AppearanceSelector currentSlug={pilot.characterSlug} initialCredits={pilot.credits} initialSelections={pilot.appearanceSelections} />
+        </section>
 
-          <section aria-labelledby="look-heading">
-            <h2 id="look-heading" className="mb-3 text-[18px] font-semibold text-ink">Change your look</h2>
-            <AppearanceSelector currentSlug={pilot.characterSlug} initialCredits={pilot.credits} initialSelections={pilot.appearanceSelections} />
-          </section>
-
-          <nav aria-label="Related pages" className="flex flex-wrap gap-2 border-t border-edge pt-4">
-            {LINKS.map(({ label, href }) => <Link key={href} href={href} className={actionButtonClass({ size: "sm" })}>{label}</Link>)}
-          </nav>
-        </div>
-      </main>
+        <nav aria-label="Related pages" className="flex flex-wrap gap-2 border-t border-edge pt-4">
+          {LINKS.map(({ label, href }) => <Link key={href} href={href} className={actionButtonClass({ size: "sm" })}>{label}</Link>)}
+        </nav>
+      </PageFrame>
     </>
   );
 }

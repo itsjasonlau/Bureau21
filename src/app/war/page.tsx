@@ -2,8 +2,8 @@ import { authOptions } from "@/auth";
 import { WarClient } from "@/components/game/fleet/war-client";
 import { WarViews } from "@/components/game/fleet/war-views";
 import { TopBar } from "@/components/layout/top-bar";
-import { Breadcrumb } from "@/components/ui/breadcrumb";
-import { lobbyLink, NAV_LABELS } from "@/lib/navigation";
+import { PageFrame } from "@/components/layout/page-frame";
+import { NAV_LABELS } from "@/lib/navigation";
 import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
 
@@ -14,14 +14,10 @@ export default async function WarPage() {
   return (
     <>
       <TopBar session={session} />
-      <main className="min-h-screen px-3 py-4">
-        <div className="mx-auto max-w-7xl space-y-3">
-          <Breadcrumb items={[{ label: lobbyLink.label, href: lobbyLink.href }, { label: NAV_LABELS.war }]} />
-          <h1 className="font-display pt-1 text-2xl text-ink sm:text-3xl">{NAV_LABELS.war}</h1>
-          <WarViews current="map" />
-          <WarClient />
-        </div>
-      </main>
+      <PageFrame title={NAV_LABELS.war} description="Raid pirates, take land and defend it with your ships.">
+        <WarViews current="map" />
+        <WarClient />
+      </PageFrame>
     </>
   );
 }

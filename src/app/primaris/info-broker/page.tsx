@@ -11,7 +11,7 @@ export default async function InfoBrokerPage() {
   const pilot = await getOrCreatePilotState(session.user.id, session.user.name);
 
   return (
-    <PrimarisPlace session={session} pilot={pilot} title="Info Broker" description="Buy the full stats of another pilot.">
+    <PrimarisPlace href="/primaris/info-broker" session={session} pilot={pilot} title="Info Broker" description="Buy the full stats of another pilot.">
       <InfoBrokerClient credits={pilot.credits} />
     </PrimarisPlace>
   );

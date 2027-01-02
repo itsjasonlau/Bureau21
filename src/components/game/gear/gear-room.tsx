@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { ActionButton, actionButtonClass } from "@/components/ui/action-button";
-import { itemBonusText } from "@/lib/item-bonus";
+import { itemEffectText } from "@/lib/item-bonus";
 import { GEAR_SLOTS, fightNumbers, isWearable, takeOff, tryOn, type FightBase, type GearItem } from "@/lib/wardrobe/try-on";
 import { FittingRoom, GearTile, ItemDetail, Shelf, ShelfFilter } from "./fitting-room";
 import { gearRequest } from "./gear-request";
@@ -102,8 +102,8 @@ export function GearRoom({ initialItems, slotMax, pilot }: GearRoomProps) {
         detail={
           <ItemDetail
             item={selected}
-            hint="Pick something from your locker to try it on."
-            effect={selected ? `${itemBonusText(selected.bonusType, selected.bonusAmt)}.` : undefined}
+            hint="Pick something you own to try it on."
+            effect={selected ? `${itemEffectText(selected)}.` : undefined}
             message={message}
           >
             {selected ? actions(selected) : null}
@@ -125,7 +125,7 @@ export function GearRoom({ initialItems, slotMax, pilot }: GearRoomProps) {
         />
         {visible.length === 0 ? (
           <p className="rounded-panel border border-dashed border-edge-strong px-6 py-12 text-center text-[14px] leading-relaxed text-ink-muted">
-            Your locker is empty. Buy gear at the Armory, or find some on patrol.
+            You own no gear yet. Buy gear at the Armory, or find some on patrol.
           </p>
         ) : (
           <Shelf>
@@ -133,7 +133,7 @@ export function GearRoom({ initialItems, slotMax, pilot }: GearRoomProps) {
               <GearTile
                 key={item.id}
                 item={item}
-                caption={itemBonusText(item.bonusType, item.bonusAmt)}
+                caption={itemEffectText(item)}
                 mark={item.equipped ? "Worn" : undefined}
                 isSelected={item.id === selectedId}
                 onSelect={() => select(item)}

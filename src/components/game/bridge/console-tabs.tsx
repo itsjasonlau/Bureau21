@@ -51,7 +51,7 @@ export function ConsoleTabs({ tab, onChange, labels }: ConsoleTabsProps) {
             aria-controls={panelId(name)}
             tabIndex={isSelected ? 0 : -1}
             onClick={() => onChange(name)}
-            className={`min-h-[44px] whitespace-nowrap border-b-2 px-2 text-[13px] sm:px-3 font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent ${
+            className={`min-h-[44px] whitespace-nowrap border-b-2 px-2 text-[14px] sm:px-3 font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent ${
               isSelected ? "border-accent text-ink" : "border-transparent text-ink-muted hover:text-ink"
             }`}
           >

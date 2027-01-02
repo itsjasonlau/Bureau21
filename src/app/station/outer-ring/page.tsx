@@ -1,7 +1,8 @@
 import { authOptions } from "@/auth";
 import { OuterRingClient } from "@/components/game/outer-ring-client";
 import { TopBar } from "@/components/layout/top-bar";
-import { PageHeader } from "@/components/ui/page-header";
+import { PageFrame } from "@/components/layout/page-frame";
+import { NearbyPlaces } from "@/components/ui/nearby-places";
 import { pilotHasGodCard } from "@/lib/item-data";
 import { loadPilotForPlay } from "@/lib/pilot-sync";
 import { STATION_DISTRICT, districtLockedMessage } from "@/lib/station-locks";
@@ -22,20 +23,18 @@ export default async function OuterRingPage() {
   return (
     <>
       <TopBar session={session} pilot={pilot} />
-      <main className="min-h-screen px-3 py-4">
-        <div className="mx-auto max-w-4xl space-y-4">
-          <PageHeader
-            title="Outer Ring"
-            description="Three computer pilots at your level or above. You choose who to fight."
-            trail={[{ label: "Bridge", href: "/lobby" }, { label: "Station", href: "/station" }]}
-          />
-          <OuterRingClient
-            you={{ callsign: pilot.callsign, slug: pilot.characterSlug, worn: wornBy(pilot.inventory) }}
-            initial={{ credits: pilot.credits, lifeForce: pilot.lifeForce, motivation: regenMotivation(pilot, new Date()).motivation, level: pilot.level }}
-            hasGodCard={hasGodCard}
-          />
-        </div>
-      </main>
+      <PageFrame
+        title="Outer Ring"
+        description="Three computer pilots at your level or above. You choose who to fight."
+        under={[{ label: "Station", href: "/station" }]}
+        aside={<NearbyPlaces href="/station/outer-ring" />}
+      >
+        <OuterRingClient
+          you={{ callsign: pilot.callsign, slug: pilot.characterSlug, worn: wornBy(pilot.inventory) }}
+          initial={{ credits: pilot.credits, lifeForce: pilot.lifeForce, motivation: regenMotivation(pilot, new Date()).motivation, level: pilot.level }}
+          hasGodCard={hasGodCard}
+        />
+      </PageFrame>
     </>
   );
 }

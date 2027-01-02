@@ -59,7 +59,7 @@ function Row({ row, format }: { row: StandingRow; format: BoardText["format"] })
         >
           <span className="truncate">{row.callsign}</span>
         </Link>
-        {row.isYou ? <span className="shrink-0 text-[12px] font-semibold text-accent">You</span> : null}
+        {row.isYou ? <span className="shrink-0 text-[14px] font-semibold text-accent">You</span> : null}
       </span>
       <span className={`whitespace-nowrap font-semibold tabular-nums text-ink ${isLeader ? "text-lg" : "text-sm"}`}>{format(row.value)}</span>
     </li>
@@ -83,11 +83,11 @@ export function StandingsBoard({ kind, board }: { kind: StandingKey; board: Stan
   const { title, rule, opening, format } = BOARDS[kind];
   const isBelow = board.you.place !== null && !board.top.some((row) => row.isYou);
   return (
-    <section aria-labelledby="board-title">
-      <h2 id="board-title" className="px-1 text-[20px] font-semibold">
+    <section aria-labelledby="board-title" className="ui-panel p-4 sm:p-5">
+      <h2 id="board-title" className="text-[20px] font-semibold">
         {title}
       </h2>
-      <p className="mb-4 mt-1 max-w-[75ch] px-1 text-[13px] leading-relaxed text-ink-muted">{rule}</p>
+      <p className="mb-4 mt-1 max-w-[75ch] text-[14px] leading-relaxed text-ink-muted">{rule}</p>
       {board.top.length === 0 ? (
         <OpenBoard opening={opening} />
       ) : (

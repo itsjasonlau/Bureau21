@@ -1,7 +1,8 @@
 import { authOptions } from "@/auth";
 import { DockingBayClient } from "@/components/game/docking-bay-client";
 import { TopBar } from "@/components/layout/top-bar";
-import { PageHeader } from "@/components/ui/page-header";
+import { PageFrame } from "@/components/layout/page-frame";
+import { NearbyPlaces } from "@/components/ui/nearby-places";
 import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
 
@@ -12,12 +13,14 @@ export default async function DockingBayPage() {
   return (
     <>
       <TopBar session={session} />
-      <main className="min-h-screen px-3 py-4">
-        <div className="mx-auto max-w-4xl space-y-4">
-          <PageHeader title="Docking Bay" description="Take a contract and get paid at once." trail={[{ label: "Bridge", href: "/lobby" }, { label: "Station", href: "/station" }]} />
-          <DockingBayClient />
-        </div>
-      </main>
+      <PageFrame
+        title="Docking Bay"
+        description="Take a contract and get paid at once."
+        under={[{ label: "Station", href: "/station" }]}
+        aside={<NearbyPlaces href="/station/docking-bay" />}
+      >
+        <DockingBayClient />
+      </PageFrame>
     </>
   );
 }

@@ -12,7 +12,7 @@ export default async function SmugglersPage() {
   const now = new Date();
 
   return (
-    <PrimarisPlace session={session} pilot={pilot} title="Smuggler's Den" description="Get paid to carry secret loads." isWide>
+    <PrimarisPlace href="/primaris/smugglers-den" session={session} pilot={pilot} title="Smuggler's Den" description="Get paid to carry secret loads." isWide>
       <SmugglerClient motivation={{ value: pilot.motivation, at: pilot.lastMotivationAt.getTime() }} credits={pilot.credits} serverNow={now.getTime()} />
     </PrimarisPlace>
   );

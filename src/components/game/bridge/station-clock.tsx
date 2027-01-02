@@ -8,11 +8,11 @@ const clock = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-dig
 export function StationClock() {
   const now = new Date(useBridgeNow());
   return (
-    <p className="shrink-0 text-[13px] text-ink-muted">
+    <p className="shrink-0 text-[14px] text-ink-muted">
       <time dateTime={now.toISOString()} className="font-semibold tabular-nums text-ink">
         {clock.format(now)}
       </time>{" "}
-      HKT
+      Hong Kong time
     </p>
   );
 }

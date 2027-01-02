@@ -10,7 +10,7 @@ import { liveVitals, motivationReadyAt, type PilotRow } from "@/lib/bridge/pilot
 import type { DailyContractView } from "@/lib/daily-contracts";
 
 const LINK_CLASS =
-  "inline-flex min-h-[44px] items-center text-[13px] font-semibold text-accent underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent";
+  "inline-flex min-h-[44px] items-center text-[14px] font-semibold text-accent underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent";
 
 /** Where the work is done, or how long until there is motivation for it. */
 function ContractPlaceLink({ contract, pilot }: { contract: DailyContractView; pilot: PilotRow }) {
@@ -20,64 +20,65 @@ function ContractPlaceLink({ contract, pilot }: { contract: DailyContractView; p
   const needed = place.needs(pilot.level).motivation ?? 0;
   const isShort = liveVitals(pilot, nowMs).motivation < needed;
   return (
-    <div>
+    <div className="md:text-right">
+      <Link href={place.href} className={LINK_CLASS}>
+        {place.href === "#console" ? "Use the pilot console" : `Go to the ${place.label}`}
+      </Link>
       {isShort ? (
-        <p className="text-[13px] leading-snug text-warning">
+        <p className="pb-2 text-[14px] leading-snug text-warning">
           Needs {needed} motivation.{" "}
           <TimeLeft to={motivationReadyAt(pilot, needed)} lead="Enough in" done="You have enough now" className="font-semibold" />
         </p>
       ) : null}
-      <Link href={place.href} className={LINK_CLASS}>
-        {place.href === "#console" ? "Do it on the console" : `Go to the ${place.label}`}
-      </Link>
     </div>
   );
 }
 
-interface ContractProps {
-  contract: DailyContractView;
+interface SharedProps {
   pilot: PilotRow;
   busy: boolean;
+  /** The contract the panel at the top of the page already offers to pay out. */
+  claimedAbove?: string;
   onClaim: (contract: DailyContractView) => void;
 }
 
-function Contract({ contract, pilot, busy, onClaim }: ContractProps) {
+function ContractStatus({ contract, pilot, busy, claimedAbove, onClaim }: SharedProps & { contract: DailyContractView }) {
+  if (contract.status === "claimed") return <p className="text-[14px] font-semibold text-success">Paid</p>;
+  if (contract.status !== "ready") return <ContractPlaceLink contract={contract} pilot={pilot} />;
+  if (contract.id === claimedAbove) return <p className="text-[14px] font-semibold text-success">Done. Claim your pay above.</p>;
   return (
-    <li className="flex flex-col px-4 pb-2 pt-4">
-      <div className="flex items-baseline justify-between gap-3">
-        <h3 className="text-sm font-semibold text-ink">{contract.name}{contract.isFromYesterday ? " (yesterday)" : ""}</h3>
-        <p className="shrink-0 text-[13px] tabular-nums text-ink">{contract.rewardCredits} credits</p>
+    <ActionButton size="sm" disabled={busy} onClick={() => onClaim(contract)}>
+      Claim {contract.rewardCredits} credits<span className="sr-only"> for {contract.name}</span>
+    </ActionButton>
+  );
+}
+
+function Contract({ contract, ...shared }: SharedProps & { contract: DailyContractView }) {
+  return (
+    <li className="grid gap-x-8 gap-y-2 px-4 py-3 md:grid-cols-[minmax(0,1fr)_150px_200px] md:items-center">
+      <div>
+        <h3 className="text-[16px] font-semibold text-ink">
+          {contract.name}
+          {contract.isFromYesterday ? " (yesterday)" : ""}
+        </h3>
+        <p className="mt-0.5 text-[14px] leading-snug text-ink-muted">
+          {contract.description} Pays {contract.rewardCredits}&nbsp;credits and {contract.rewardXp}&nbsp;XP.
+        </p>
       </div>
-      <p className="mb-3 mt-1 text-[13px] leading-snug text-ink-muted">
-        {contract.description} Also pays {contract.rewardXp}&nbsp;XP.
-      </p>
-      <div className="mt-auto">
-        <ProgressBar label={`${contract.name} progress`} value={contract.currentCount} max={contract.targetCount} />
-        <div className="mt-2 flex min-h-[44px] items-center">
-          {contract.status === "ready" ? (
-            <ActionButton size="sm" block disabled={busy} onClick={() => onClaim(contract)}>
-              Claim<span className="sr-only"> {contract.name}:</span> {contract.rewardCredits} credits
-            </ActionButton>
-          ) : contract.status === "claimed" ? (
-            <p className="text-[13px] font-semibold text-success">Paid</p>
-          ) : (
-            <ContractPlaceLink contract={contract} pilot={pilot} />
-          )}
-        </div>
+      <ProgressBar label={`${contract.name} progress`} value={contract.currentCount} max={contract.targetCount} />
+      <div className="flex min-h-[44px] items-center md:justify-end">
+        <ContractStatus contract={contract} {...shared} />
       </div>
     </li>
   );
 }
 
-interface DailyContractsProps {
+interface DailyContractsProps extends SharedProps {
   contracts: readonly DailyContractView[];
-  pilot: PilotRow;
-  busy: boolean;
-  onClaim: (contract: DailyContractView) => void;
   onRetry: () => void;
 }
 
-export function DailyContracts({ contracts, pilot, busy, onClaim, onRetry }: DailyContractsProps) {
+export function DailyContracts({ contracts, onRetry, ...shared }: DailyContractsProps) {
   const endsAt = nextHktMidnight(useBridgeNow());
   return (
     <section id="contracts" aria-labelledby="contracts-title" className="ui-panel scroll-mt-28 overflow-hidden">
@@ -85,21 +86,21 @@ export function DailyContracts({ contracts, pilot, busy, onClaim, onRetry }: Dai
         <h2 id="contracts-title" className="text-[18px] font-semibold text-ink">
           Today&apos;s contracts
         </h2>
-        <p className="text-[13px] text-ink-muted">
+        <p className="text-[14px] text-ink-muted">
           <TimeLeft to={endsAt} lead="New ones in" done="New ones are ready" />
         </p>
       </div>
       {contracts.length === 0 ? (
         <div className="border-t border-edge px-4 py-4">
-          <p className="mb-3 text-sm text-ink">Your contracts could not be loaded.</p>
-          <ActionButton size="sm" disabled={busy} onClick={onRetry}>
+          <p className="mb-3 text-[14px] text-ink">Your contracts could not be loaded.</p>
+          <ActionButton size="sm" disabled={shared.busy} onClick={onRetry}>
             Try again
           </ActionButton>
         </div>
       ) : (
-        <ul className={`grid divide-y divide-edge border-t border-edge md:divide-x md:divide-y-0 ${contracts.length === 4 ? "md:grid-cols-2 xl:grid-cols-4" : "md:grid-cols-3"}`}>
+        <ul className="divide-y divide-edge border-t border-edge">
           {contracts.map((contract) => (
-            <Contract key={contract.id} contract={contract} pilot={pilot} busy={busy} onClaim={onClaim} />
+            <Contract key={contract.id} contract={contract} {...shared} />
           ))}
         </ul>
       )}

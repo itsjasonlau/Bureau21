@@ -57,14 +57,14 @@ export function StatAllocator({ unspentPoints, hpPerPoint, confidenceCap }: Prop
   }
 
   return (
-    <Panel variant="accent">
+    <Panel variant="accent" padding="lg">
       <SectionHeader title={`${pointsText(remaining)} to spend`} className="mb-3" />
       <ul className="grid gap-x-8 sm:grid-cols-2">
         {stats.map(({ key, label, effect }) => (
           <li key={key} className="flex items-center justify-between gap-3 border-t border-edge py-2">
             <span className="min-w-0">
-              <span className="block text-[14px] font-semibold text-ink">{label}</span>
-              <span className="block text-[13px] text-ink-muted">{effect}</span>
+              <span className="block text-[15px] font-semibold text-ink">{label}</span>
+              <span className="block text-[14px] text-ink-muted">{effect}</span>
             </span>
             <span className="flex flex-none gap-2">
               {STEPS.filter((n) => n <= remaining).map((n) => (
@@ -83,7 +83,7 @@ export function StatAllocator({ unspentPoints, hpPerPoint, confidenceCap }: Prop
           </li>
         ))}
       </ul>
-      <p role="status" className={`text-[13px] ${message?.isError ? "text-danger" : "text-success"}`}>{message?.text}</p>
+      <p role="status" className={`text-[14px] ${message?.isError ? "text-danger" : "text-success"}`}>{message?.text}</p>
     </Panel>
   );
 }

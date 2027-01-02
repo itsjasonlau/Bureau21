@@ -57,5 +57,5 @@ export const CONTRACT_PLACES: Readonly<Record<string, ContractPlace>> = {
   study: { href: "/primaris/university", label: "University", needs: () => ({ motivation: STUDY_COST }) },
   refine: { href: "/primaris/refinery", label: "Refinery", needs: () => ({ ore: 1 }) },
   gym: { href: "/gym", label: "Gym", needs: () => ({ gymEnergy: CHEAPEST_TRAINING }) },
-  pvp: { href: "/battle", label: "Battle Arena", needs: () => ({}), canSuggest: false },
+  pvp: { href: "/battle", label: "Battle", needs: () => ({}), canSuggest: false },
 };

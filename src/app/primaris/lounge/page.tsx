@@ -36,7 +36,7 @@ export default async function LoungePage() {
   const othersCount = seenCount - (guests.length - others.length);
 
   return (
-    <PrimarisPlace session={session} title="Lounge" description={`See who was on the station in the last ${SEEN_WITHIN_MINUTES} minutes.`}>
+    <PrimarisPlace href="/primaris/lounge" session={session} title="Lounge" description={`See who was on the station in the last ${SEEN_WITHIN_MINUTES} minutes.`}>
       <Panel padding="none">
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 p-4">
           <div>

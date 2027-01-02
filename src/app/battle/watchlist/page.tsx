@@ -1,7 +1,8 @@
 import { authOptions } from "@/auth";
 import { WatchlistClient } from "@/components/game/watchlist-client";
 import { TopBar } from "@/components/layout/top-bar";
-import { PageHeader } from "@/components/ui/page-header";
+import { PageFrame } from "@/components/layout/page-frame";
+import { NearbyPlaces } from "@/components/ui/nearby-places";
 import { getOrCreatePilotState } from "@/lib/game-state";
 import { prisma } from "@/lib/prisma";
 import { getServerSession } from "next-auth";
@@ -34,23 +35,21 @@ export default async function WatchlistPage() {
   return (
     <>
       <TopBar session={session} pilot={pilot} />
-      <main className="min-h-screen px-3 py-4">
-        <div className="mx-auto max-w-4xl space-y-4">
-          <PageHeader
-            title="Watchlist"
-            description="Pilots you want to keep an eye on."
-            trail={[{ label: "Bridge", href: "/lobby" }, { label: "Battle", href: "/battle" }]}
-          />
-          <WatchlistClient
-            initialEntries={entries.map((e) => ({
-              id: e.id,
-              blockComms: e.blockComms,
-              notes: e.notes,
-              targetPilot: e.targetPilot,
-            }))}
-          />
-        </div>
-      </main>
+      <PageFrame
+        title="Watchlist"
+        description="Pilots you want to keep an eye on."
+        under={[{ label: "Battle", href: "/battle" }]}
+        aside={<NearbyPlaces href="/battle/watchlist" />}
+      >
+        <WatchlistClient
+          initialEntries={entries.map((e) => ({
+            id: e.id,
+            blockComms: e.blockComms,
+            notes: e.notes,
+            targetPilot: e.targetPilot,
+          }))}
+        />
+      </PageFrame>
     </>
   );
 }

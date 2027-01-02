@@ -5,10 +5,10 @@ import { useState } from "react";
 import type { Console, InventoryItem } from "@/components/game/bridge/use-console";
 import { ItemPicture } from "@/components/game/gear/item-picture";
 import { ActionButton } from "@/components/ui/action-button";
-import { itemBonusText } from "@/lib/item-bonus";
+import { itemEffectInWords } from "@/lib/item-bonus";
+import { itemRank } from "@/lib/wardrobe/picture";
 
 const MAX_SLOTS = 20;
-const TIER_LABEL: Record<number, string> = { 1: "Common", 2: "Rare", 3: "Legendary" };
 const TIER_CLASS: Record<number, string> = { 1: "rarity-common", 2: "rarity-rare", 3: "rarity-legendary" };
 
 interface GearRowProps {
@@ -21,7 +21,7 @@ interface GearRowProps {
 function ConfirmDiscard({ item, game, onConfirming }: Omit<GearRowProps, "isConfirming">) {
   return (
     <div role="group" aria-label={`Confirm discarding ${item.name}`} className="flex items-center gap-2">
-      <span className="text-[13px] text-danger">Discard for good?</span>
+      <span className="text-[14px] text-danger">Discard for good?</span>
       <ActionButton
         size="sm"
         variant="danger"
@@ -47,9 +47,9 @@ function GearRow({ item, game, isConfirming, onConfirming }: GearRowProps) {
     <li className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3">
       <ItemPicture name={item.name} type={item.type} tier={item.tier} size={48} />
       <div className="min-w-0 flex-1 basis-44">
-        <p className={`text-sm font-semibold ${TIER_CLASS[item.tier] ?? "rarity-common"} rarity-text`}>{item.name}</p>
-        <p className="mt-0.5 text-[13px] text-ink-muted">
-          {item.type === "special" ? "Special item" : `${TIER_LABEL[item.tier] ?? ""} ${item.type}`}{item.equipped ? ", equipped" : ""}. {itemBonusText(item.bonusType, item.bonusAmt)}.
+        <p className={`text-[15px] font-semibold ${TIER_CLASS[item.tier] ?? "rarity-common"} rarity-text`}>{item.name}</p>
+        <p className="mt-0.5 text-[14px] text-ink-muted">
+          {item.type === "special" ? "Special item" : `${itemRank(item.name, item.type, item.tier)} ${item.type}`}{item.equipped ? ", equipped" : ""}. {itemEffectInWords(item)}.
         </p>
       </div>
       {isConfirming ? (
@@ -82,7 +82,7 @@ export function ConsoleGear({ items, game }: { items: readonly InventoryItem[]; 
           <GearRow key={item.id} item={item} game={game} isConfirming={confirmId === item.id} onConfirming={setConfirmId} />
         ))}
       </ul>
-      <p className="border-t border-edge px-4 py-3 text-[13px] text-ink-muted">
+      <p className="border-t border-edge px-4 py-3 text-[14px] text-ink-muted">
         {items.length} of {MAX_SLOTS} slots used. One weapon, one armor, one shield and one engine can be equipped at a time. <Link href="/inventory" className="font-semibold text-accent underline underline-offset-4">Try gear on</Link>
       </p>
     </>

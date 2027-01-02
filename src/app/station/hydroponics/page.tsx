@@ -2,7 +2,7 @@ import { authOptions } from "@/auth";
 import { HydroponicsOrchestrator } from "@/components/game/hydroponics/orchestrator";
 import { TopBar } from "@/components/layout/top-bar";
 import { actionButtonClass } from "@/components/ui/action-button";
-import { PageHeader } from "@/components/ui/page-header";
+import { PageFrame } from "@/components/layout/page-frame";
 import { getServerSession } from "next-auth";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -14,14 +14,14 @@ export default async function HydroponicsPage() {
   return (
     <>
       <TopBar session={session} />
-      <main className="min-h-screen px-3 py-4">
-        <div className="mx-auto max-w-6xl space-y-4">
-          <PageHeader title="Hydroponics Bay" description="Grow plants and sell them for credits." trail={[{ label: "Bridge", href: "/lobby" }, { label: "Station", href: "/station" }]}>
-            <Link href="/garden" className={actionButtonClass()}>Walk around your farm</Link>
-          </PageHeader>
-          <HydroponicsOrchestrator />
-        </div>
-      </main>
+      <PageFrame
+        title="Hydroponics Bay"
+        description="Grow plants and sell them for credits."
+        under={[{ label: "Station", href: "/station" }]}
+        action={<Link href="/garden" className={actionButtonClass()}>Walk around your farm</Link>}
+      >
+        <HydroponicsOrchestrator />
+      </PageFrame>
     </>
   );
 }

@@ -21,9 +21,9 @@ function FirstTarget({ holding, onSelect }: { holding: HoldingView; onSelect: (k
       <PlaceArt kind={holding.kind} sizes="360px" className="aspect-video w-full" />
       <div className="fleet-art-shade absolute inset-0" />
       <div className="fleet-label absolute inset-x-5 bottom-4">
-        <p className="text-[13px] text-ink-muted">Weakest pirate land</p>
+        <p className="text-[14px] text-ink-muted">Weakest pirate land</p>
         <p className="font-display text-lg leading-snug text-ink">{holding.name}</p>
-        <p className="text-[13px] tabular-nums text-ink">{formatTons(holding.pirateTons ?? 0)}</p>
+        <p className="text-[14px] tabular-nums text-ink">{formatTons(holding.pirateTons ?? 0)}</p>
       </div>
       <ActionButton variant="primary" size="sm" className="absolute bottom-4 right-4" onClick={() => onSelect(holding.key)} aria-label={`Look at ${holding.name}`}>
         Look
@@ -35,7 +35,7 @@ function FirstTarget({ holding, onSelect }: { holding: HoldingView; onSelect: (k
 function HowItWorks() {
   return (
     <Disclosure label="How taking land works">
-      <ul className="space-y-3 pb-2 pt-1 text-[13px] leading-relaxed text-ink-muted">
+      <ul className="space-y-3 pb-2 pt-1 text-[14px] leading-relaxed text-ink-muted">
         <li>
           <strong className="block text-ink">Pirate land</strong>
           You fight the moment your fleet arrives. Win and the land is yours.
@@ -70,7 +70,7 @@ export function LandRules({ state, onSelect }: { state: FleetState; onSelect: (k
       <div className="px-5 pb-3 pt-5">
         <h2 id="land-rules-title" className="text-[18px] font-semibold">Pick a place on the map</h2>
         {isBlocked ? (
-          <div className="mt-3 text-[13px] leading-relaxed">
+          <div className="mt-3 text-[14px] leading-relaxed">
             <strong className="text-ink">Before you take land</strong>
             <LandConditions conditions={state.landConditions} />
           </div>

@@ -15,9 +15,9 @@ interface LeaderboardEntry {
   isYou: boolean;
 }
 
-const SHORT_ROWS = 5;
+const SHORT_ROWS = 3;
 
-/** The leaders and your own row, which is all a narrow rail needs until asked for more. */
+/** The leaders and your own row. The rest waits for a press. */
 function shortList(entries: LeaderboardEntry[]): LeaderboardEntry[] {
   return entries.filter((entry, index) => index < SHORT_ROWS || entry.isYou);
 }
@@ -45,12 +45,12 @@ export function Leaderboard() {
   const rows = isShowingAll ? entries ?? [] : short;
 
   return (
-    <Panel as="section" padding="sm" aria-labelledby="board-heading">
-      <h2 id="board-heading" className="px-1 pt-1 text-[18px] font-semibold text-ink">Top pilots</h2>
-      {hasFailed ? <p role="alert" className="px-1 py-3 text-[14px] text-danger">The list did not load. Reload the page to try again.</p> : null}
-      {!entries && !hasFailed ? <p role="status" className="px-1 py-3 text-[14px] text-ink-muted">Loading</p> : null}
-      {entries?.length === 0 ? <p className="px-1 py-3 text-[14px] text-ink-muted">No pilots yet.</p> : null}
-      <ol className="mt-1 divide-y divide-edge">
+    <Panel as="section" padding="none" aria-labelledby="board-heading">
+      <h2 id="board-heading" className="flex min-h-[52px] items-center px-4 text-[18px] font-semibold text-ink">Top pilots</h2>
+      {hasFailed ? <p role="alert" className="px-4 pb-3 text-[14px] text-danger">The list did not load. Reload the page to try again.</p> : null}
+      {!entries && !hasFailed ? <p role="status" className="px-4 pb-3 text-[14px] text-ink-muted">Loading</p> : null}
+      {entries?.length === 0 ? <p className="px-4 pb-3 text-[14px] text-ink-muted">No pilots yet.</p> : null}
+      <ol className="divide-y divide-edge border-t border-edge">
         {rows.map((entry) => <BoardRow key={entry.userId} entry={entry} />)}
       </ol>
       {entries && entries.length > short.length ? (
@@ -58,7 +58,7 @@ export function Leaderboard() {
           type="button"
           aria-expanded={isShowingAll}
           onClick={() => setIsShowingAll((current) => !current)}
-          className="min-h-[44px] w-full text-[14px] font-semibold text-accent underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+          className="min-h-[44px] w-full border-t border-edge text-[14px] font-semibold text-accent underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
         >
           {isShowingAll ? "Show fewer" : `Show all ${entries.length}`}
         </button>
@@ -69,7 +69,7 @@ export function Leaderboard() {
 
 function BoardRow({ entry }: { entry: LeaderboardEntry }) {
   return (
-    <li className={`flex items-center gap-3 px-1 py-1 ${entry.isYou ? "bg-accent/10" : ""}`}>
+    <li className={`flex items-center gap-3 px-4 py-1.5 ${entry.isYou ? "bg-accent/10" : ""}`}>
       <span className="w-5 flex-none text-right text-[14px] tabular-nums text-ink-muted">{entry.rank}</span>
       <PilotAvatar slug={entry.characterSlug} size={40} decorative />
       <span className="min-w-0 flex-1">

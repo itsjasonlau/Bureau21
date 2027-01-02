@@ -80,7 +80,7 @@ export function EngageButton({ targetUserId, target, you, winPct, avgRounds, avg
               About {avgRounds} blows.{winPct > 0 ? ` A win leaves you about ${avgLfRemaining} Life Force.` : ""}
             </p>
           </div>
-          <ActionButton variant="danger" className="max-w-full [overflow-wrap:anywhere]" onClick={engage} disabled={isRefused} loading={isCalling} loadingLabel="Starting">
+          <ActionButton variant="primary" className="max-w-full [overflow-wrap:anywhere]" onClick={engage} disabled={isRefused} loading={isCalling} loadingLabel="Starting">
             {isRefused ? "Not now" : `Fight ${target.callsign}`}
           </ActionButton>
           {error && (

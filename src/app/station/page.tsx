@@ -1,6 +1,7 @@
 import { authOptions } from "@/auth";
 import { TopBar } from "@/components/layout/top-bar";
-import { ArtHeader } from "@/components/ui/art-header";
+import { PageFrame } from "@/components/layout/page-frame";
+import { StationView } from "@/components/ui/station-view";
 import { PlaceGroups } from "@/components/ui/place-groups";
 import { getOrCreatePilotState } from "@/lib/game-state";
 import { STATION_PLACES, withLocks } from "@/lib/places";
@@ -19,12 +20,10 @@ export default async function StationPage() {
   return (
     <>
       <TopBar session={session} pilot={pilot} />
-      <main className="min-h-screen px-3 py-4">
-        <div className="mx-auto max-w-6xl space-y-6">
-          <ArtHeader title="Station" description={`Shops, work and warships.${hasClosed ? " More places open as your account gets older." : ""}`} />
-          <PlaceGroups groups={groups} />
-        </div>
-      </main>
+      <PageFrame title="Station" description={`Shops, work and warships.${hasClosed ? " More places open as your account gets older." : ""}`}>
+        <StationView />
+        <PlaceGroups groups={groups} />
+      </PageFrame>
     </>
   );
 }

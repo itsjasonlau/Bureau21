@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ChatComposer } from "@/components/game/comms/chat-composer";
-import { layoutChat } from "@/components/game/comms/chat-layout";
-import { ChatMessage, type ChatMsg } from "@/components/game/comms/chat-message";
+import { groupByDay } from "@/components/game/comms/chat-layout";
+import { ChatDay, ChatMessage, type ChatMsg } from "@/components/game/comms/chat-message";
 import styles from "@/components/game/comms/chat.module.css";
 import { BlockedPilots } from "@/components/game/player-block";
 import { ActionButton } from "@/components/ui/action-button";
@@ -240,18 +240,21 @@ export function ChatClient({ initialMessages, initialCursor, currentUser, curren
             </div>
           ) : (
             <div className="flex min-h-full flex-col justify-end">
-              {layoutChat(messages).map(({ message, startsDay, startsRun }) => (
-                <ChatMessage
-                  key={message.id}
-                  message={message}
-                  startsDay={startsDay}
-                  startsRun={startsRun}
-                  isMine={message.authorId === currentUserId}
-                  isMenuOpen={menuFor === message.id}
-                  menuRef={menuRef}
-                  onMenu={() => setMenuFor(menuFor === message.id ? null : message.id)}
-                  onBlocked={() => handleBlocked(message.authorId, message.authorName)}
-                />
+              {groupByDay(messages).map((rows) => (
+                <ChatDay key={rows[0].message.id} date={rows[0].message.createdAt}>
+                  {rows.map(({ message, startsRun }) => (
+                    <ChatMessage
+                      key={message.id}
+                      message={message}
+                      startsRun={startsRun}
+                      isMine={message.authorId === currentUserId}
+                      isMenuOpen={menuFor === message.id}
+                      menuRef={menuRef}
+                      onMenu={() => setMenuFor(menuFor === message.id ? null : message.id)}
+                      onBlocked={() => handleBlocked(message.authorId, message.authorName)}
+                    />
+                  ))}
+                </ChatDay>
               ))}
             </div>
           )}

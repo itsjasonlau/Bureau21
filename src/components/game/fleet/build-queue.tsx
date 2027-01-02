@@ -38,7 +38,7 @@ function OnTheSlip({ order, isFirst }: { order: BuildOrderView; isFirst: boolean
     <li className="relative grid items-center gap-x-6 px-4 pb-5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] sm:px-6">
       <div className="fleet-label relative z-10">
         <p className="font-display text-xl leading-tight text-ink sm:text-2xl">{orderName(order)}</p>
-        <p className="mt-1 text-[13px] text-ink-muted">Building now, ready {formatMoment(Date.parse(order.completesAt), nowMs)}</p>
+        <p className="mt-1 text-[14px] text-ink-muted">Building now, ready {formatMoment(Date.parse(order.completesAt), nowMs)}</p>
         <p className="mt-3">
           <Countdown to={order.completesAt} done="Done" className="text-3xl font-semibold leading-none tabular-nums text-ink" />
         </p>
@@ -58,7 +58,7 @@ function Waiting({ order }: { order: BuildOrderView }) {
       <ShipArt ship={order.ship} sizes="128px" className="fleet-plan !opacity-50 h-10 w-16 shrink-0" />
       <div className="min-w-0 flex-1">
         <p className="text-sm font-semibold text-ink">{orderName(order)}</p>
-        <p className="text-[12px] text-ink-muted">Waiting, ready {formatMoment(Date.parse(order.completesAt), nowMs)}</p>
+        <p className="text-[14px] text-ink-muted">Waiting, ready {formatMoment(Date.parse(order.completesAt), nowMs)}</p>
       </div>
       <Countdown to={order.completesAt} done="Done" className="shrink-0 text-base font-semibold tabular-nums text-ink" />
     </li>
@@ -74,13 +74,13 @@ export function BuildQueue({ state }: { state: FleetState }) {
       ref={frame}
       id="queue"
       aria-labelledby="queue-title"
-      className={`scroll-mt-28 ${current ? "fleet-space fleet-bay overflow-hidden rounded-panel ring-1 ring-edge" : "border-t border-edge px-1"}`}
+      className={`scroll-mt-28 ${current ? "fleet-space fleet-bay overflow-hidden rounded-panel ring-1 ring-edge" : "ui-panel px-4 sm:px-6"}`}
     >
       <div className={`relative flex items-baseline justify-between gap-3 py-4 ${current ? "px-4 sm:px-6" : ""}`}>
         <h2 id="queue-title" className="text-[18px] font-semibold">
           Build queue
         </h2>
-        <p className="text-[13px] tabular-nums text-ink-muted">
+        <p className="text-[14px] tabular-nums text-ink-muted">
           {state.orders.length} of {YARD.MAX_OPEN_ORDERS} orders
         </p>
       </div>
@@ -92,7 +92,7 @@ export function BuildQueue({ state }: { state: FleetState }) {
           ))}
         </ol>
       ) : (
-        <p className="pb-2 text-[13px] text-ink-muted">Nothing is being built.</p>
+        <p className="pb-4 text-[14px] text-ink-muted">Nothing is being built.</p>
       )}
     </section>
   );

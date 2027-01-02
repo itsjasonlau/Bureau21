@@ -22,7 +22,7 @@ function Steps({ level, max }: { level: number; max: number }) {
           <span key={i} className={`h-3 flex-1 -skew-x-[20deg] ${i < level ? "bg-accent" : "bg-surface-sunken ring-1 ring-inset ring-edge-strong"}`} />
         ))}
       </span>
-      <span className="text-[12px] tabular-nums text-ink-muted">
+      <span className="text-[14px] tabular-nums text-ink-muted">
         Step {level} of {max}
       </span>
     </div>
@@ -47,7 +47,7 @@ function UpgradeForm({ upgrade, state, busy, onBuy }: {
       <ActionButton block className="mt-3" disabled={missing !== ""} loading={busy} loadingLabel="Enlarging" onClick={onBuy}>
         Enlarge dock
       </ActionButton>
-      {missing ? <p className="mt-2 text-[13px] text-warning">Not enough {missing} for the next step.</p> : null}
+      {missing ? <p className="mt-2 text-[14px] text-warning">Not enough {missing} for the next step.</p> : null}
     </div>
   );
 }
@@ -63,21 +63,21 @@ export function DockPanel({ state, send }: DockPanelProps) {
     run("dock-upgrade", { level }, () => toast(`Your dock now holds ${formatTons(dockMax)}`, "gain"));
 
   return (
-    <section id="dock" aria-labelledby="dock-title" className="scroll-mt-28 space-y-4 px-1">
-      <h2 id="dock-title" className="border-b border-edge pb-2 text-[18px] font-semibold">
+    <section id="dock" aria-labelledby="dock-title" className="ui-panel scroll-mt-28 space-y-4 p-4 sm:p-5">
+      <h2 id="dock-title" className="text-[18px] font-semibold">
         Dock
       </h2>
       <Gauge label="Dock space" used={state.dockUsed} max={state.dockMax} unit="tons" />
       {isOverfull ? (
-        <p className="border-l-2 border-warning pl-3 text-[13px] leading-relaxed text-ink">
+        <p className="border-l-2 border-warning pl-3 text-[14px] leading-relaxed text-ink">
           <strong>Your ships are safe.</strong> They take up more than the dock holds, so the yard takes no new orders until they fit again.
         </p>
       ) : (
-        <p className="text-[12px] leading-relaxed text-ink-muted">Counts every ship you have: here, being built and away.</p>
+        <p className="text-[14px] leading-relaxed text-ink-muted">Counts every ship you have: here, being built and away.</p>
       )}
       {dockLevel !== undefined && dockLevelMax ? <Steps level={dockLevel} max={dockLevelMax} /> : null}
       {dockUpgrade ? <UpgradeForm upgrade={dockUpgrade} state={state} busy={busy} onBuy={() => void enlarge(dockUpgrade)} /> : null}
-      {dockUpgrade === null ? <p className="text-[13px] text-ink-muted">Your dock is as large as it can be.</p> : null}
+      {dockUpgrade === null ? <p className="text-[14px] text-ink-muted">Your dock is as large as it can be.</p> : null}
       <FormError message={error} />
     </section>
   );

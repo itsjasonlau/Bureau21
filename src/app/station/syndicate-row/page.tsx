@@ -1,7 +1,8 @@
 import { authOptions } from "@/auth";
 import { TopBar } from "@/components/layout/top-bar";
 import { SyndicateClient } from "@/components/game/syndicate-client";
-import { PageHeader } from "@/components/ui/page-header";
+import { PageFrame } from "@/components/layout/page-frame";
+import { NearbyPlaces } from "@/components/ui/nearby-places";
 import { getOrCreatePilotState } from "@/lib/game-state";
 import { prisma } from "@/lib/prisma";
 import { OWN_SYNDICATE_INCLUDE, toOwnSyndicateView } from "@/lib/syndicate-server";
@@ -50,17 +51,19 @@ export default async function SyndicateRowPage() {
   return (
     <>
       <TopBar session={session} pilot={pilot} />
-      <main className="min-h-screen px-3 py-4">
-        <div className="mx-auto max-w-4xl space-y-4">
-          <PageHeader title="Syndicate Row" description="Join a team of pilots, or start your own." trail={[{ label: "Bridge", href: "/lobby" }, { label: "Station", href: "/station" }]} />
-          <SyndicateClient
-            pilotId={pilot.id}
-            initialCurrent={serializedCurrent}
-            credits={pilot.credits}
-            initialList={serializedList}
-          />
-        </div>
-      </main>
+      <PageFrame
+        title="Syndicate Row"
+        description="Join a team of pilots, or start your own."
+        under={[{ label: "Station", href: "/station" }]}
+        aside={<NearbyPlaces href="/station/syndicate-row" />}
+      >
+        <SyndicateClient
+          pilotId={pilot.id}
+          initialCurrent={serializedCurrent}
+          credits={pilot.credits}
+          initialList={serializedList}
+        />
+      </PageFrame>
     </>
   );
 }

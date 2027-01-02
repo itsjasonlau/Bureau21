@@ -34,7 +34,7 @@ function FleetTiming({ fleet }: { fleet: FleetView }) {
   const [caption, doneCaption] = TIMING[fleet.status];
   if (!due) return null;
   return (
-    <p className="text-[12px] text-ink-muted">
+    <p className="text-[14px] text-ink-muted">
       <CountdownBlock to={due} caption={caption} doneCaption={doneCaption} className="text-lg text-ink" />
       {fleet.status === "travelling" && fleet.battleAt && fleet.battleAt !== fleet.arrivesAt ? (
         <span className="block">Battle {formatMoment(Date.parse(fleet.battleAt), nowMs)}</span>
@@ -55,13 +55,13 @@ function FleetRow({ fleet, place, send }: { fleet: FleetView; place: string; sen
           <ShipBadge ship={mainShip(fleet)} className="h-11 w-11" />
           <div className="min-w-0">
             <p className="text-sm font-semibold text-ink">{headline(fleet, place)}</p>
-            <p className="text-[13px] text-ink-muted">
+            <p className="text-[14px] text-ink-muted">
               {describeShips(fleet.ships)}. {formatTons(fleet.tons)}.
             </p>
           </div>
         </div>
         {fleet.waitedFor && fleet.canRecall ? (
-          <p className="pl-14 text-[13px] leading-relaxed text-ink-muted">{WAITING[fleet.waitedFor]}</p>
+          <p className="pl-14 text-[14px] leading-relaxed text-ink-muted">{WAITING[fleet.waitedFor]}</p>
         ) : null}
         <div className="flex items-center justify-between gap-4 pl-14">
           <FleetTiming fleet={fleet} />
@@ -82,12 +82,12 @@ export function FleetsOut({ state, send }: { state: FleetState; send: FleetLink[
   const moving = state.fleets.filter((fleet) => fleet.status !== "garrison");
   const nameOf = (key: string) => state.holdings.find((holding) => holding.key === key)?.name ?? "unknown land";
   return (
-    <section aria-labelledby="fleets-title" className="px-1 pt-1">
-      <h2 id="fleets-title" className="mb-2 border-b border-edge pb-2 text-[18px] font-semibold">
+    <section aria-labelledby="fleets-title" className="ui-panel p-4 sm:p-5">
+      <h2 id="fleets-title" className="mb-2 text-[18px] font-semibold">
         Fleets out
       </h2>
       {moving.length === 0 ? (
-        <p className="text-[13px] text-ink-muted">None of your fleets are on the move.</p>
+        <p className="text-[14px] text-ink-muted">None of your fleets are on the move.</p>
       ) : (
         <ul className="divide-y divide-edge">
           {moving.map((fleet) => (

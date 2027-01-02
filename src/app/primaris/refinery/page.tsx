@@ -14,7 +14,7 @@ export default async function RefineryPage() {
   const smelting = await getCoursePoints(pilot.id, "smelting");
 
   return (
-    <PrimarisPlace session={session} pilot={pilot} title="Refinery" description={`Sell your ore for ${CREDITS_PER_ORE} credits each. The Ore Smelting class raises the price.`}>
+    <PrimarisPlace href="/primaris/refinery" session={session} pilot={pilot} title="Refinery" description={`Sell your ore for ${CREDITS_PER_ORE} credits each. The Ore Smelting class raises the price.`}>
       <RefineryClient credits={pilot.credits} ore={pilot.ore} smelting={smelting} />
     </PrimarisPlace>
   );

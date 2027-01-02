@@ -1,6 +1,6 @@
 import { authOptions } from "@/auth";
 import { TopBar } from "@/components/layout/top-bar";
-import { PageHeader } from "@/components/ui/page-header";
+import { PageFrame } from "@/components/layout/page-frame";
 import { PlaceGroups } from "@/components/ui/place-groups";
 import { getOrCreatePilotState } from "@/lib/game-state";
 import { PRIMARIS_PLACES } from "@/lib/places";
@@ -15,12 +15,12 @@ export default async function PrimarisPage() {
   return (
     <>
       <TopBar session={session} pilot={pilot} />
-      <main className="min-h-screen px-3 py-4">
-        <div className="mx-auto max-w-6xl space-y-6">
-          <PageHeader title="Primaris" description="The city. Quick jobs, small shops and people to meet." trail={[{ label: "Bridge", href: "/lobby" }]} />
-          <PlaceGroups groups={PRIMARIS_PLACES} />
-        </div>
-      </main>
+      <PageFrame
+        title="Primaris"
+        description="The city. Quick jobs, small shops and people to meet."
+      >
+        <PlaceGroups groups={PRIMARIS_PLACES} />
+      </PageFrame>
     </>
   );
 }

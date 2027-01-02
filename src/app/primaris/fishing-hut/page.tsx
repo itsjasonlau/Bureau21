@@ -15,7 +15,7 @@ export default async function FishingHutPage() {
   const now = new Date();
 
   return (
-    <PrimarisPlace session={session} pilot={pilot} title="Fishing Hut" description="Fish in space and get paid for what you catch." isWide>
+    <PrimarisPlace href="/primaris/fishing-hut" session={session} pilot={pilot} title="Fishing Hut" description="Fish in space and get paid for what you catch." isWide>
       <FishingHutClient motivation={{ value: pilot.motivation, at: pilot.lastMotivationAt.getTime() }} fish={pilot.fish} odds={odds} serverNow={now.getTime()} />
     </PrimarisPlace>
   );

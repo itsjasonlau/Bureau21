@@ -47,7 +47,7 @@ export function firstSessionSteps(input: FirstSessionInput): FirstSessionStep[] 
     {
       id: "stats",
       label: "Spend your stat points",
-      hint: "Level up, then allocate points on your character sheet.",
+      hint: "Level up, then spend your points at your House.",
       href: "/house",
       done: hasSpentStatPoints(input.level, input.unspentPoints),
     },

@@ -79,11 +79,11 @@ function BoardChoice({ board, data, isOpen, onOpen }: { board: StandingKey; data
         isOpen ? "border-accent bg-accent/[0.14]" : "border-edge bg-[#04090d]/50 hover:border-ink-faint hover:bg-accent/[0.07] active:bg-accent/[0.14]"
       }`}
     >
-      <span className={`text-[13px] font-semibold leading-tight ${isOpen ? "text-accent" : "text-ink"}`}>{title}</span>
+      <span className={`text-[14px] font-semibold leading-tight ${isOpen ? "text-accent" : "text-ink"}`}>{title}</span>
       <span className="mt-auto pt-2 text-xl font-semibold leading-tight tabular-nums text-ink sm:text-3xl">
         {you.place === null ? <span className="text-ink-muted">No place</span> : `#${you.place}`}
       </span>
-      <span className="text-[12px] tabular-nums text-ink-muted">{you.place === null ? "yet" : format(you.value)}</span>
+      <span className="text-[14px] tabular-nums text-ink-muted">{you.place === null ? "yet" : format(you.value)}</span>
     </button>
   );
 }
@@ -97,7 +97,7 @@ function Age({ ms }: { ms: number }) {
     return () => clearInterval(ticker);
   }, []);
   const age = Math.max(0, ms + open);
-  return <p className="px-1 text-[12px] text-ink-muted">Counted {age < 60_000 ? "less than a minute" : formatDuration(age)} ago.</p>;
+  return <p className="px-1 text-[14px] text-ink-muted">Counted {age < 60_000 ? "less than a minute" : formatDuration(age)} ago.</p>;
 }
 
 function Season({ data, readAt }: { data: StandingsResponse; readAt: number }) {
@@ -116,7 +116,7 @@ function Season({ data, readAt }: { data: StandingsResponse; readAt: number }) {
           <h2 id="season-title" className="font-display text-2xl leading-tight text-ink sm:text-4xl">
             {data.season.name}
           </h2>
-          <p className="mt-1 text-[13px] text-ink-muted">Started {started}</p>
+          <p className="mt-1 text-[14px] text-ink-muted">Started {started}</p>
         </div>
         <div role="group" aria-label="Boards, with your place on each" className="relative grid grid-cols-3">
           {STANDING_KEYS.map((key) => (

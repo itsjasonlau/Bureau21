@@ -56,7 +56,7 @@ export const sideRailLinks: BureauNavLink[] = [
   { href: "/boards", label: "Boards" },
   { href: "/quickposts", label: "QuickPosts" },
   { href: "/chat", label: NAV_LABELS.chat },
-  { href: "/account", label: "My Account" },
+  { href: "/account", label: "Account" },
   { href: "/settings", label: "Settings" },
   { href: "/updates", label: "Updates" },
 ];

@@ -20,11 +20,11 @@ function Step({ step, number, isCurrent }: { step: PathStep; number: number; isC
     <>
       <StepMark done={step.done} number={number} />
       <span className="min-w-0">
-        <span className={`block text-[13px] leading-snug ${step.done ? "text-ink-muted" : "font-semibold text-ink"}`}>
+        <span className={`block text-[14px] leading-snug ${step.done ? "text-ink-muted" : "font-semibold text-ink"}`}>
           {step.label}
           <span className="sr-only">{step.done ? " (done)" : " (to do)"}</span>
         </span>
-        {step.done ? null : <span className="mt-0.5 block text-[12px] leading-snug text-ink-muted">{step.hint}</span>}
+        {isCurrent && !step.done ? <span className="mt-0.5 block text-[14px] leading-snug text-ink-muted">{step.hint}</span> : null}
       </span>
     </>
   );
@@ -54,7 +54,7 @@ export function PathPanel({ groups, current }: { groups: readonly PathGroup[]; c
     <div className="divide-y divide-edge border-t border-edge bg-surface-sunken/40">
       {open.map((group) => (
         <details key={group.name} open={group.steps.some((step) => step.id === current)} className="group/path">
-          <summary className="flex min-h-[44px] cursor-pointer list-none items-center gap-3 px-4 text-[13px] text-ink-muted transition-colors hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent sm:px-6 [&::-webkit-details-marker]:hidden">
+          <summary className="flex min-h-[44px] cursor-pointer list-none items-center gap-3 px-4 text-[14px] text-ink-muted transition-colors hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent sm:px-6 [&::-webkit-details-marker]:hidden">
             <span className="font-semibold text-ink">{group.name}</span>
             <span className="tabular-nums">
               {group.steps.filter((step) => step.done).length} of {group.steps.length} done

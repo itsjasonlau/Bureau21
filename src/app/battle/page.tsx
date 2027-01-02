@@ -2,7 +2,7 @@ import { authOptions } from "@/auth";
 import { ActiveCorps } from "@/components/game/active-corps";
 import { BattleHub } from "@/components/game/battle-hub";
 import { TopBar } from "@/components/layout/top-bar";
-import { PageHeader } from "@/components/ui/page-header";
+import { PageFrame } from "@/components/layout/page-frame";
 import { PlaceList, type Place } from "@/components/ui/place-list";
 import { ARENA_PICK_FIELDS, ARENA_PICK_ROWS, arenaPicks, arenaPicksWhere } from "@/lib/arena-picks";
 import { loadPilotForPlay } from "@/lib/pilot-sync";
@@ -45,25 +45,25 @@ export default async function BattlePage({ searchParams }: { searchParams: Promi
   return (
     <>
       <TopBar session={session} pilot={pilot} />
-      <main className="min-h-screen px-3 py-4">
-        <div className="mx-auto max-w-6xl space-y-4">
-          <PageHeader title="Battle" description="Fight other players for XP and credits." trail={[{ label: "Bridge", href: "/lobby" }]} />
-          <BattleHub
-            logs={logs.map((log) => ({ ...log, createdAt: log.createdAt.toISOString() }))}
-            you={{ callsign: pilot.callsign, slug: pilot.characterSlug, worn: wornBy(pilot.inventory) }}
-            life={{ left: pilot.lifeForce, max: displayMaxLifeForce(pilot), needed: pvpMinLifeForce(pilot) }}
-            picks={arenaPicks(nearby, pilot.level, new Date())}
-            initialTarget={target}
-          />
-          <div className="grid items-start gap-x-8 gap-y-6 pt-4 lg:grid-cols-2">
-            <section>
-              <h2 className="mb-2 text-[18px] font-semibold text-ink">More ways to fight</h2>
-              <PlaceList places={placesFor(watching)} />
-            </section>
-            <ActiveCorps heroes={mechas} />
-          </div>
+      <PageFrame
+        title="Battle"
+        description="Fight other players for XP and credits."
+      >
+        <BattleHub
+          logs={logs.map((log) => ({ ...log, createdAt: log.createdAt.toISOString() }))}
+          you={{ callsign: pilot.callsign, slug: pilot.characterSlug, worn: wornBy(pilot.inventory) }}
+          life={{ left: pilot.lifeForce, max: displayMaxLifeForce(pilot), needed: pvpMinLifeForce(pilot) }}
+          picks={arenaPicks(nearby, pilot.level, new Date())}
+          initialTarget={target}
+        />
+        <div className="grid items-start gap-x-8 gap-y-6 pt-4 lg:grid-cols-2">
+          <section>
+            <h2 className="mb-2 text-[18px] font-semibold text-ink">More ways to fight</h2>
+            <PlaceList places={placesFor(watching)} />
+          </section>
+          <ActiveCorps heroes={mechas} />
         </div>
-      </main>
+      </PageFrame>
     </>
   );
 }

@@ -1,8 +1,10 @@
 import { authOptions } from "@/auth";
 import { GearRoom } from "@/components/game/gear/gear-room";
+import { PageFrame } from "@/components/layout/page-frame";
 import { TopBar } from "@/components/layout/top-bar";
 import { INVENTORY_CAP } from "@/lib/economy";
 import { getOrCreatePilotState } from "@/lib/game-state";
+import { NAV_LABELS } from "@/lib/navigation";
 import { prisma } from "@/lib/prisma";
 import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
@@ -22,12 +24,9 @@ export default async function InventoryPage() {
   return (
     <>
       <TopBar session={session} pilot={pilot} />
-      <main className="min-h-screen px-3 py-5 sm:px-6">
-        <div className="mx-auto max-w-7xl">
-          <h1 className="mb-4 font-display text-2xl text-ink sm:text-3xl">Gear Room</h1>
-          <GearRoom initialItems={items} slotMax={INVENTORY_CAP} pilot={{ id, callsign, slug, strength, atkSplit }} />
-        </div>
-      </main>
+      <PageFrame title={NAV_LABELS.gear} description="Try on what you own, then wear it.">
+        <GearRoom initialItems={items} slotMax={INVENTORY_CAP} pilot={{ id, callsign, slug, strength, atkSplit }} />
+      </PageFrame>
     </>
   );
 }

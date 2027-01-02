@@ -1,6 +1,6 @@
 import { authOptions } from "@/auth";
 import { TopBar } from "@/components/layout/top-bar";
-import { PageHeader } from "@/components/ui/page-header";
+import { PageFrame } from "@/components/layout/page-frame";
 import { Paper } from "@/components/ui/paper";
 import { PlaceList, type Place } from "@/components/ui/place-list";
 import { getServerSession } from "next-auth";
@@ -29,24 +29,25 @@ export default async function TrainingGroundsPage() {
   return (
     <>
       <TopBar session={session} />
-      <main className="min-h-screen px-3 py-4">
-        <div className="mx-auto max-w-4xl space-y-6">
-          <PageHeader title="Training Grounds" description="What each stat does, and where to train and fight." trail={[{ label: "Bridge", href: "/lobby" }, { label: "Primaris", href: "/primaris" }]} />
-          <div className="grid items-start gap-x-8 gap-y-6 md:grid-cols-2">
-            <Paper subject="What your stats do">
-              <dl className="divide-y divide-[rgb(var(--t-paper-edge))]">
-                {STATS.map(({ name, does }) => (
-                  <div key={name} className="py-3 first:pt-0 last:pb-0">
-                    <dt className="text-[16px] font-semibold">{name}</dt>
-                    <dd className="text-[14px]">{does}</dd>
-                  </div>
-                ))}
-              </dl>
-            </Paper>
-            <PlaceList places={PLACES} />
-          </div>
+      <PageFrame
+        title="Training Grounds"
+        description="What each stat does, and where to train and fight."
+        under={[{ label: "Primaris", href: "/primaris" }]}
+      >
+        <div className="grid items-start gap-x-8 gap-y-6 md:grid-cols-2">
+          <Paper subject="What your stats do">
+            <dl className="divide-y divide-[rgb(var(--t-paper-edge))]">
+              {STATS.map(({ name, does }) => (
+                <div key={name} className="py-3 first:pt-0 last:pb-0">
+                  <dt className="text-[16px] font-semibold">{name}</dt>
+                  <dd className="text-[14px]">{does}</dd>
+                </div>
+              ))}
+            </dl>
+          </Paper>
+          <PlaceList places={PLACES} />
         </div>
-      </main>
+      </PageFrame>
     </>
   );
 }

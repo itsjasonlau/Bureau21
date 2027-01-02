@@ -32,7 +32,10 @@ interface BridgeProps {
   /** Server time when the page was made. */
   startMs: number;
   header: ReactNode;
-  rail: ReactNode;
+  pilotCard: ReactNode;
+  garden: ReactNode;
+  /** Calmer parts of the page, under everything there is to do. */
+  below: ReactNode;
 }
 
 const toDate = (moment: Date | string | null) => (moment === null ? null : new Date(moment));
@@ -49,7 +52,7 @@ function checklist(pilot: PilotRow, counts: ActivityCounts) {
 }
 
 /** The page that says what matters now. It owns the live pilot and fleet, so every part agrees. */
-export function Bridge({ pilot: firstPilot, counts, contracts: firstContracts, fleet, startMs, header, rail }: BridgeProps) {
+export function Bridge({ pilot: firstPilot, counts, contracts: firstContracts, fleet, startMs, header, pilotCard, garden, below }: BridgeProps) {
   const game = useConsole(firstContracts);
   const nowMs = useTicker({ startMs, offsetMs: game.offsetMs });
   const pilot = game.data.state ?? firstPilot;
@@ -65,7 +68,7 @@ export function Bridge({ pilot: firstPilot, counts, contracts: firstContracts, f
     if (contract) void game.claim(contract);
   }
 
-  function top(loaded: FleetState | null, hasFleet: boolean) {
+  function desk(loaded: FleetState | null, hasFleet: boolean) {
     const state = loaded && !hasFleet ? { ...loaded, ore: pilot.ore } : loaded;
     const next = chooseNextAction({
       steps,
@@ -79,26 +82,36 @@ export function Bridge({ pilot: firstPilot, counts, contracts: firstContracts, f
     });
     const groups = [{ name: "Enrollment", steps }, ...(state ? [{ name: "First fleet", steps: fleetPathSteps(state) }] : [])];
     return (
-      <>
-        <NextActionPanel next={next} busy={game.busy} onClaim={claimById}>
-          <PathPanel groups={groups} current={next.step} />
-        </NextActionPanel>
-        {state && hasFleet ? <FleetGlance state={state} /> : null}
-      </>
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_300px] xl:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="min-w-0 space-y-4">
+          <NextActionPanel next={next} busy={game.busy} onClaim={claimById}>
+            <PathPanel groups={groups} current={next.step} />
+          </NextActionPanel>
+          <div className="lg:hidden">{pilotCard}</div>
+          <DailyContracts
+            contracts={contracts}
+            pilot={pilot}
+            busy={game.busy}
+            claimedAbove={next.claimId}
+            onClaim={(contract) => void game.claim(contract)}
+            onRetry={() => void game.refresh()}
+          />
+          <PilotConsole game={game} />
+        </div>
+        <div className="flex min-w-0 flex-col gap-4">
+          <div className="max-lg:hidden">{pilotCard}</div>
+          {state && hasFleet ? <FleetGlance state={state} /> : null}
+          {garden}
+        </div>
+      </div>
     );
   }
 
   return (
     <BridgeClock startMs={startMs} offsetMs={game.offsetMs}>
       <div className="mb-3">{header}</div>
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_300px] xl:grid-cols-[minmax(0,1fr)_320px]">
-        <div className="min-w-0 space-y-4">
-          <LiveFleet fleet={fleet}>{top}</LiveFleet>
-          <DailyContracts contracts={contracts} pilot={pilot} busy={game.busy} onClaim={(contract) => void game.claim(contract)} onRetry={() => void game.refresh()} />
-          <PilotConsole game={game} />
-        </div>
-        <div className="min-w-0 space-y-4">{rail}</div>
-      </div>
+      <LiveFleet fleet={fleet}>{desk}</LiveFleet>
+      <div className="mt-4 space-y-4">{below}</div>
     </BridgeClock>
   );
 }

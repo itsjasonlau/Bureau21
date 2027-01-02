@@ -16,7 +16,7 @@ export function ProgressBar({ label, value, max }: { label: string; value: numbe
           style={{ transform: `scaleX(${share})` }}
         />
       </div>
-      <span className="text-[13px] tabular-nums text-ink">
+      <span className="text-[14px] tabular-nums text-ink">
         {value} of {max}
       </span>
     </div>

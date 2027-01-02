@@ -61,7 +61,7 @@ function TierChoice({ tier, rank, checked, onPick }: { tier: RaidTier; rank: num
         <span className="block text-sm font-semibold text-ink">
           {raid.name} <span className="whitespace-nowrap tabular-nums text-warning">{formatTons(raid.tons)}</span>
         </span>
-        <span className="block text-[12px] text-ink-muted">
+        <span className="block text-[14px] text-ink-muted">
           Win {prizeOf(raid)}
         </span>
       </span>
@@ -72,7 +72,7 @@ function TierChoice({ tier, rank, checked, onPick }: { tier: RaidTier; rank: num
 
 function RaidsLeft({ left }: { left: number }) {
   return (
-    <p className="text-[13px] text-ink-muted">
+    <p className="text-[14px] text-ink-muted">
       <span className="font-semibold tabular-nums text-ink">{left}</span> of {RAIDS_PER_DAY} left today
     </p>
   );
@@ -81,7 +81,7 @@ function RaidsLeft({ left }: { left: number }) {
 function TargetPicker({ tier, onPick }: { tier: RaidTier; onPick: (tier: RaidTier) => void }) {
   return (
     <fieldset className="space-y-2">
-      <legend className="mb-2 text-[13px] font-semibold text-ink">Target</legend>
+      <legend className="mb-2 text-[14px] font-semibold text-ink">Target</legend>
       {RAID_TIERS.map((key, rank) => (
         <TierChoice key={key} tier={key} rank={rank} checked={tier === key} onPick={() => onPick(key)} />
       ))}
@@ -94,7 +94,7 @@ function ExpectedLosses({ forecast }: { forecast: LossForecast | null }) {
   if (!forecast) return null;
   const [tons, low, high, alloy] = [forecast.tons, forecast.low, forecast.high, forecast.alloy].map(roughly);
   return (
-    <p className="text-[13px] leading-relaxed text-ink-muted">
+    <p className="text-[14px] leading-relaxed text-ink-muted">
       <strong className="text-ink">Expect to lose about {formatTons(tons)},</strong> most often {formatNumber(low)} to {formatNumber(high)}.
       Replacing them costs about {formatNumber(alloy)} alloy after salvage.
     </p>
@@ -168,7 +168,7 @@ function RaidForm({ state, send, onBattle }: RaidsProps) {
         <ActionButton block variant="danger" disabled={problem !== null} onClick={openConfirm}>
           Plan raid
         </ActionButton>
-        {problem ? <p className="text-[12px] text-ink-muted">{problem}</p> : null}
+        {problem ? <p className="text-[14px] text-ink-muted">{problem}</p> : null}
         {confirming ? null : <FormError message={error} />}
       </div>
       {confirming ? (
@@ -189,11 +189,11 @@ function RaidForm({ state, send, onBattle }: RaidsProps) {
 
 function RaidBody(props: RaidsProps) {
   if (props.state.raidsLeft <= 0) {
-    return <p className="text-[13px] text-ink-muted">You have used today&apos;s raids. New ones come at midnight Hong Kong time.</p>;
+    return <p className="text-[14px] text-ink-muted">You have used today&apos;s raids. New ones come at midnight Hong Kong time.</p>;
   }
   if (tonsOf(props.state.hangar) === 0) {
     return (
-      <p className="text-[13px] leading-relaxed text-ink-muted">
+      <p className="text-[14px] leading-relaxed text-ink-muted">
         Raids need ships in the hangar.{" "}
         <Link href="/station/shipyard" className="inline-flex min-h-[44px] items-center font-semibold text-accent underline underline-offset-4">
           Build ships

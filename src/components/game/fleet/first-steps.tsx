@@ -7,10 +7,10 @@ import { ShipArt } from "@/components/game/fleet/art";
 import { Countdown } from "@/components/game/fleet/server-clock";
 import { actionButtonClass } from "@/components/ui/action-button";
 import type { FleetState } from "@/lib/fleet/types";
-import { FIRST_STEPS, isBeforeFirstRaid, nextStep, type FleetPage, type NextStep } from "@/lib/fleet-view/first-steps";
+import { FIRST_STEPS, isBeforeFirstRaid, nextStep, type NextStep } from "@/lib/fleet-view/first-steps";
 
 /** The page fills in after it loads, so the browser cannot follow a link to one of its parts by itself. */
-function useHashScroll() {
+export function useHashScroll() {
   useEffect(() => {
     const id = window.location.hash.slice(1);
     if (id) document.getElementById(id)?.scrollIntoView({ block: "start" });
@@ -27,7 +27,7 @@ function StepList({ current }: { current: number }) {
           <li
             key={label}
             aria-current={isCurrent ? "step" : undefined}
-            className={`flex flex-col gap-x-2 border-t-2 px-3 py-2.5 text-[13px] leading-snug sm:flex-row sm:items-baseline sm:px-5 ${
+            className={`flex flex-col gap-x-2 border-t-2 px-3 py-2.5 text-[14px] leading-snug sm:flex-row sm:items-baseline sm:px-5 ${
               isCurrent ? "border-accent font-semibold text-ink" : "border-transparent text-ink-muted"
             }`}
           >
@@ -43,7 +43,7 @@ function StepList({ current }: { current: number }) {
   );
 }
 
-function StepAction({ action }: { action: NextStep["action"] }) {
+export function StepAction({ action }: { action: NextStep["action"] }) {
   const className = actionButtonClass({ variant: "primary", className: "w-full sm:w-auto" });
   if (action.href.startsWith("#")) {
     return (
@@ -59,11 +59,11 @@ function StepAction({ action }: { action: NextStep["action"] }) {
   );
 }
 
-/** Leads both fleet pages until the first raid is won. */
-export function FirstSteps({ state, page }: { state: FleetState; page: FleetPage }) {
+/** Leads Fleet Command until the first raid is won. */
+export function FirstSteps({ state }: { state: FleetState }) {
   useHashScroll();
   if (!isBeforeFirstRaid(state)) return null;
-  const step = nextStep(state, page);
+  const step = nextStep(state, "war");
   return (
     <section aria-labelledby="first-steps-title" className="fleet-space fleet-bay overflow-hidden rounded-panel ring-1 ring-edge">
       <ShipArt

@@ -19,7 +19,7 @@ export function Gauge({ label, used, max, unit }: { label: string; used: number;
   const share = max > 0 ? Math.min(1, used / max) : 0;
   return (
     <div>
-      <p className="flex items-baseline justify-between gap-3 text-[13px]">
+      <p className="flex items-baseline justify-between gap-3 text-[14px]">
         <span className="text-ink-muted">{label}</span>
         <span className="tabular-nums text-ink">
           <span className="font-semibold">{formatNumber(used)}</span> of {formatNumber(max)} {unit}
@@ -37,10 +37,10 @@ export function Gauge({ label, used, max, unit }: { label: string; used: number;
 
 function NothingToSmelt({ ore }: { ore: number }) {
   if (ore > 0) {
-    return <p className="text-[13px] leading-relaxed text-ink-muted">The yard is out of capacity for now. It refills through the day.</p>;
+    return <p className="text-[14px] leading-relaxed text-ink-muted">The yard is out of capacity for now. It refills through the day.</p>;
   }
   return (
-    <p className="text-[13px] leading-relaxed text-ink-muted">
+    <p className="text-[14px] leading-relaxed text-ink-muted">
       You have no ore.{" "}
       <Link href="/primaris/mining-rig" className="inline-flex min-h-[44px] items-center font-semibold text-accent underline underline-offset-4">
         Go to the Mining Rig
@@ -65,7 +65,7 @@ function SmeltForm({ state, send }: { state: FleetState; send: FleetLink["send"]
   if (max === 0) return <NothingToSmelt ore={state.ore} />;
   return (
     <div>
-      <label htmlFor={id} className="text-[13px] font-semibold text-ink">
+      <label htmlFor={id} className="text-[14px] font-semibold text-ink">
         Ore to smelt
       </label>
       <div className="mt-2 flex gap-2">
@@ -83,7 +83,7 @@ function SmeltForm({ state, send }: { state: FleetState; send: FleetLink["send"]
           Smelt
         </ActionButton>
       </div>
-      <p className="mt-2 text-[12px] text-ink-muted">1 ore makes 1 alloy and uses 1 capacity.</p>
+      <p className="mt-2 text-[14px] text-ink-muted">1 ore makes 1 alloy and uses 1 capacity.</p>
       <FormError message={error} />
     </div>
   );
@@ -97,16 +97,16 @@ export function SmeltPanel({ state, send }: { state: FleetState; send: FleetLink
       </h2>
       <dl className="flex gap-8">
         <div>
-          <dt className="text-[13px] text-ink-muted">Alloy</dt>
+          <dt className="text-[14px] text-ink-muted">Alloy</dt>
           <dd className="text-3xl font-semibold leading-tight tabular-nums text-ink">{formatNumber(state.alloy)}</dd>
         </div>
         <div>
-          <dt className="text-[13px] text-ink-muted">Ore</dt>
+          <dt className="text-[14px] text-ink-muted">Ore</dt>
           <dd className="text-3xl font-semibold leading-tight tabular-nums text-ink-muted">{formatNumber(state.ore)}</dd>
         </div>
       </dl>
       <Gauge label="Yard capacity" used={state.capacity} max={state.capacityMax} unit="ready" />
-      <p className="text-[12px] leading-relaxed text-ink-muted">
+      <p className="text-[14px] leading-relaxed text-ink-muted">
         Capacity grows by {state.capacityPerDay ?? YARD.CAPACITY_PER_DAY} a day and saves up to {state.capacityMax}. Each place you hold adds{" "}
         {YARD.CAPACITY_PER_HOLDING_PER_DAY} a day.
       </p>
@@ -117,14 +117,14 @@ export function SmeltPanel({ state, send }: { state: FleetState; send: FleetLink
 
 export function HangarPanel({ state }: { state: FleetState }) {
   return (
-    <section aria-labelledby="hangar-title" className="space-y-4 px-1">
-      <div className="flex items-baseline justify-between gap-3 border-b border-edge pb-2">
+    <section aria-labelledby="hangar-title" className="ui-panel space-y-2 p-4 sm:p-5">
+      <div className="flex items-baseline justify-between gap-3">
         <h2 id="hangar-title" className={TITLE_CLASS}>
           Hangar
         </h2>
-        <p className="text-[13px] tabular-nums text-ink-muted">{formatTons(tonsOf(state.hangar))} ready</p>
+        <p className="text-[14px] tabular-nums text-ink-muted">{formatTons(tonsOf(state.hangar))} ready</p>
       </div>
-      <ul className="!mt-1 divide-y divide-edge">
+      <ul className="divide-y divide-edge">
         {SHIP_KEYS.map((ship) => (
           <li key={ship} className="flex items-center gap-3 py-2">
             <ShipBadge ship={ship} className="h-11 w-11" isDim={state.hangar[ship] === 0} />

@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useEffect, useRef } from "react";
+import { itemEffectText } from "@/lib/item-bonus";
 import { pictureSrc } from "@/lib/wardrobe/picture";
 import type { GearItem } from "@/lib/wardrobe/try-on";
 
@@ -164,7 +165,7 @@ export function SpecialItemOverlay({
 
           <div className="mt-4 text-center">
             <div className={`inline-flex items-center gap-1.5 rounded-chip border px-3 py-1.5 ${isGodCard ? "border-purple-500/30 bg-purple-500/10" : "border-success/30 bg-success/10"}`}>
-              <span className={`text-[14px] font-semibold ${isGodCard ? VIOLET_DIM : "text-success"}`}>{isGodCard ? "Wear any gear at any level" : "Opens the Wealth tab at the bank"}</span>
+              <span className={`text-[14px] font-semibold ${isGodCard ? VIOLET_DIM : "text-success"}`}>{itemEffectText(item)}</span>
             </div>
           </div>
         </div>

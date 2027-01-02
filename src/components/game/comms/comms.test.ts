@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { BOARD_SECTIONS, findBoard } from "./board-list";
-import { layoutChat } from "./chat-layout";
+import { groupByDay, layoutChat } from "./chat-layout";
 
 const message = (id: string, authorId: string, createdAt: string) => ({ id, authorId, createdAt });
 
@@ -47,5 +47,21 @@ describe("layoutChat", () => {
     ]);
 
     expect(rows[1]).toMatchObject({ startsDay: false, startsRun: false });
+  });
+});
+
+describe("groupByDay", () => {
+  it("puts the messages of one game day together, oldest day first", () => {
+    const days = groupByDay([
+      message("1", "a", "2027-01-01T15:59:00Z"),
+      message("2", "a", "2027-01-01T16:00:00Z"),
+      message("3", "b", "2027-01-01T16:01:00Z"),
+    ]);
+
+    expect(days.map((rows) => rows.map((row) => row.message.id))).toEqual([["1"], ["2", "3"]]);
+  });
+
+  it("has no days without messages", () => {
+    expect(groupByDay([])).toEqual([]);
   });
 });

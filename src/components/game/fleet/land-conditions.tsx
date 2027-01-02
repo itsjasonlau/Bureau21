@@ -49,7 +49,7 @@ const CONDITION_ACTION: Record<LandCondition["key"], () => React.ReactNode> = {
 /** Everything needed before taking land, with what is done ticked off. */
 export function LandConditions({ conditions }: { conditions: LandCondition[] }) {
   return (
-    <ul className="mt-2 space-y-2 text-[13px] leading-relaxed">
+    <ul className="mt-2 space-y-2 text-[14px] leading-relaxed">
       {conditions.map(({ key, met, label }) => (
         <li key={key} className="flex gap-2.5">
           <ConditionMark met={met} />

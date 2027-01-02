@@ -1,9 +1,11 @@
 import { authOptions } from "@/auth";
 import { ShipyardClient } from "@/components/game/fleet/shipyard-client";
 import { TopBar } from "@/components/layout/top-bar";
-import { Breadcrumb } from "@/components/ui/breadcrumb";
-import { lobbyLink, NAV_LABELS } from "@/lib/navigation";
+import { PageFrame } from "@/components/layout/page-frame";
+import { actionButtonClass } from "@/components/ui/action-button";
+import { NAV_LABELS } from "@/lib/navigation";
 import { getServerSession } from "next-auth";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 
 export default async function ShipyardPage() {
@@ -13,19 +15,14 @@ export default async function ShipyardPage() {
   return (
     <>
       <TopBar session={session} />
-      <main className="min-h-screen px-3 py-4">
-        <div className="mx-auto max-w-6xl space-y-3">
-          <Breadcrumb
-            items={[
-              { label: lobbyLink.label, href: lobbyLink.href },
-              { label: "Station", href: "/station" },
-              { label: NAV_LABELS.shipyard },
-            ]}
-          />
-          <h1 className="font-display pt-1 text-2xl text-ink sm:text-3xl">{NAV_LABELS.shipyard}</h1>
-          <ShipyardClient />
-        </div>
-      </main>
+      <PageFrame
+        title={NAV_LABELS.shipyard}
+        description="Turn ore into alloy, then build warships with it."
+        under={[{ label: "Station", href: "/station" }]}
+        action={<Link href="/war" className={actionButtonClass()}>Open {NAV_LABELS.war}</Link>}
+      >
+        <ShipyardClient />
+      </PageFrame>
     </>
   );
 }

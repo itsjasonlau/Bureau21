@@ -12,7 +12,7 @@ export default async function ExplorationBayPage() {
   const now = new Date();
 
   return (
-    <PrimarisPlace session={session} pilot={pilot} title="Exploration Bay" description="Send your ship out and see what it finds." isWide>
+    <PrimarisPlace href="/primaris/exploration-bay" session={session} pilot={pilot} title="Exploration Bay" description="Send your ship out and see what it finds." isWide>
       <ExplorationClient motivation={{ value: pilot.motivation, at: pilot.lastMotivationAt.getTime() }} fuel={{ value: pilot.fuel, at: now.getTime() }} serverNow={now.getTime()} />
     </PrimarisPlace>
   );

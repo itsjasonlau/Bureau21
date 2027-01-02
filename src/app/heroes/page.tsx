@@ -6,7 +6,7 @@ import { hktDayStart, isSameHktDay } from "@/lib/hkt";
 import { mechaOffer } from "@/lib/mecha-offer";
 import { prisma } from "@/lib/prisma";
 import { getServerSession } from "next-auth";
-import { PageHeader } from "@/components/ui/page-header";
+import { PageFrame } from "@/components/layout/page-frame";
 import { redirect } from "next/navigation";
 import HeroesClient from "@/components/game/heroes-client";
 
@@ -35,17 +35,17 @@ export default async function HeroesPage() {
   return (
     <>
       <TopBar session={session} pilot={pilot} />
-      <main className="min-h-screen px-3 py-4">
-        <div className="mx-auto max-w-6xl space-y-4">
-          <PageHeader title="Mechas" description="Pick one free mecha a day. Three of them can help you in fights." trail={[{ label: "Bridge", href: "/lobby" }]} />
-          <HeroesClient
-            initialHeroes={heroes}
-            offer={mechaOffer(now)}
-            pickedToday={pilot.lastPackAt !== null && isSameHktDay(pilot.lastPackAt, now)}
-            msUntilNextOffer={msUntilNextOffer}
-          />
-        </div>
-      </main>
+      <PageFrame
+        title="Mechas"
+        description="Pick one free mecha a day. Three of them can help you in fights."
+      >
+        <HeroesClient
+          initialHeroes={heroes}
+          offer={mechaOffer(now)}
+          pickedToday={pilot.lastPackAt !== null && isSameHktDay(pilot.lastPackAt, now)}
+          msUntilNextOffer={msUntilNextOffer}
+        />
+      </PageFrame>
     </>
   );
 }

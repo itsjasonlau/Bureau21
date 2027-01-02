@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { cx } from "./cx";
 
 export interface Place {
   name: string;
@@ -10,9 +11,9 @@ export interface Place {
 }
 
 /** Places to go, as lines you can press. The whole line is the link. */
-export function PlaceList({ places }: { places: readonly Place[] }) {
+export function PlaceList({ places, className }: { places: readonly Place[]; className?: string }) {
   return (
-    <ul className="divide-y divide-edge border-y border-edge">
+    <ul className={cx("divide-y divide-edge border-y border-edge", className)}>
       {places.map(({ name, href, does, closed }) => (
         <li key={href}>
           {closed ? (
