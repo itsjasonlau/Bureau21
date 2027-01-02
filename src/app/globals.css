@@ -460,6 +460,8 @@ body::before {
 /* Cream paper: what the Bureau hands the player. The strip carries the form number. */
 .ui-paper {
   position: relative;
+  /* The stamp lands large and must not widen the page on a phone. */
+  overflow-x: clip;
   border-radius: var(--t-radius-panel);
   background: rgb(var(--t-paper));
   color: rgb(var(--t-paper-ink));

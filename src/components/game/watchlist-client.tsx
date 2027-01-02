@@ -1,220 +1,130 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import Link from "next/link";
-import { PilotAvatar } from "@/components/game/pilot/pilot-art";
+import { ActionButton, actionButtonClass } from "@/components/ui/action-button";
+import { Panel } from "@/components/ui/panel";
+import { Paper, Stamp } from "@/components/ui/paper";
+import { WatchRow, type WatchlistEntry } from "./watchlist/watch-row";
 
-interface WatchlistEntry {
-  id: string;
-  blockComms: boolean;
-  notes: string;
-  targetPilot: {
-    id: string;
-    userId: string;
-    callsign: string;
-    level: number;
-    characterSlug: string;
-    gender: string;
-    currentSector: string;
-  };
+const OFFLINE = "Connection error. Nothing changed. Try again.";
+
+type Answer = { entry: WatchlistEntry } & { error?: string };
+
+async function ask(method: "POST" | "PUT" | "DELETE", body: object): Promise<{ data: Answer | null; error: string | null }> {
+  try {
+    const res = await fetch("/api/game/battle/watchlist", {
+      method,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const data = await res.json();
+    return res.ok ? { data, error: null } : { data: null, error: data.error ?? "That did not work. Try again." };
+  } catch {
+    return { data: null, error: OFFLINE };
+  }
 }
 
-interface Props {
-  initialEntries: WatchlistEntry[];
-}
+export function WatchlistClient({ initialEntries }: { initialEntries: WatchlistEntry[] }) {
+  const [entries, setEntries] = useState(initialEntries);
+  const [status, setStatus] = useState("");
 
-export function WatchlistClient({ initialEntries }: Props) {
-  const [entries, setEntries] = useState<WatchlistEntry[]>(initialEntries);
-  const [addCallsign, setAddCallsign] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [editingNotes, setEditingNotes] = useState<string | null>(null);
-  const [notesValue, setNotesValue] = useState("");
-
-  async function handleAdd(e: React.FormEvent) {
-    e.preventDefault();
-    if (!addCallsign.trim() || loading) return;
-    setLoading(true);
-    setError(null);
-
-    try {
-      const res = await fetch("/api/game/battle/watchlist", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ targetCallsign: addCallsign.trim() }),
-      });
-      const data = await res.json();
-      if (!res.ok) { setError(data.error ?? "Failed to add."); return; }
-      setEntries((prev) => [data.entry, ...prev]);
-      setAddCallsign("");
-    } catch { setError("Connection error."); } finally { setLoading(false); }
+  async function add(callsign: string): Promise<string | null> {
+    const { data, error } = await ask("POST", { targetCallsign: callsign });
+    if (!data) return error;
+    setEntries((current) => [data.entry, ...current]);
+    setStatus(`${data.entry.targetPilot.callsign} added.`);
+    return null;
   }
 
-  async function handleRemove(id: string) {
-    try {
-      const res = await fetch("/api/game/battle/watchlist", {
-        method: "DELETE",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id }),
-      });
-      if (res.ok) setEntries((prev) => prev.filter((e) => e.id !== id));
-    } catch { /* ignore */ }
+  async function update(id: string, change: { notes: string } | { blockComms: boolean }): Promise<string | null> {
+    const { error } = await ask("PUT", { id, ...change });
+    if (error) return error;
+    setEntries((current) => current.map((entry) => (entry.id === id ? { ...entry, ...change } : entry)));
+    setStatus("notes" in change ? "Note saved." : change.blockComms ? "Messages blocked." : "Messages unblocked.");
+    return null;
   }
 
-  async function handleToggleComms(id: string, current: boolean) {
-    try {
-      const res = await fetch("/api/game/battle/watchlist", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id, blockComms: !current }),
-      });
-      if (!res.ok) { setError("The comms block did not change. Try again."); return; }
-      setError(null);
-      setEntries((prev) => prev.map((e) => e.id === id ? { ...e, blockComms: !current } : e));
-    } catch { setError("Connection error. The comms block did not change."); }
-  }
-
-  async function handleSaveNotes(id: string) {
-    try {
-      const res = await fetch("/api/game/battle/watchlist", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id, notes: notesValue }),
-      });
-      if (res.ok) {
-        setEntries((prev) => prev.map((e) => e.id === id ? { ...e, notes: notesValue } : e));
-        setEditingNotes(null);
-      }
-    } catch { /* ignore */ }
+  async function remove(id: string): Promise<string | null> {
+    const { error } = await ask("DELETE", { id });
+    if (error) return error;
+    const gone = entries.find((entry) => entry.id === id);
+    setEntries((current) => current.filter((entry) => entry.id !== id));
+    setStatus(gone ? `${gone.targetPilot.callsign} removed.` : "Removed.");
+    return null;
   }
 
   return (
-    <div className="space-y-3">
-      {/* Add pilot form */}
-      <form onSubmit={handleAdd} className="flex items-center gap-2">
-        <input aria-label="Pilot callsign to watch"
-          type="text"
-          value={addCallsign}
-          onChange={(e) => setAddCallsign(e.target.value)}
-          placeholder="Add pilot by callsign..."
-          maxLength={40}
-          className="flex-1 rounded border border-slate-700 bg-black/60 px-3 py-1.5 text-base sm:text-[12px] text-slate-200 placeholder:text-slate-500 focus:border-cyan-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70"
-        />
-        <button
-          type="submit"
-          disabled={!addCallsign.trim() || loading}
-          className="rounded border border-cyan-800 bg-cyan-950/40 px-4 py-1.5 text-[11px] font-bold uppercase tracking-wider text-cyan-300 transition hover:bg-cyan-900/40 disabled:opacity-40 disabled:cursor-not-allowed"
-        >
-          Add
-        </button>
-      </form>
-
-      {error && (
-        <p className="rounded border border-red-900/40 bg-red-950/20 px-3 py-2 text-[11px] text-red-400">{error}</p>
+    <div className="space-y-4">
+      <AddPilot onAdd={add} />
+      <p role="status" className={status ? "text-[14px] font-semibold text-success" : "sr-only"}>{status}</p>
+      {entries.length === 0 ? (
+        <Paper form="Form 22" subject="Watchlist" className="overflow-x-clip">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <h2 className="text-[20px] font-semibold">Nobody on your list yet</h2>
+              <p className="mt-1 max-w-[46ch] text-[16px]">Type a callsign above, or use the scanner to find pilots.</p>
+            </div>
+            <Stamp isGood={false}>Empty</Stamp>
+          </div>
+          <Link href="/battle/scanner" className={actionButtonClass({ variant: "primary", className: "mt-4" })}>Open the scanner</Link>
+        </Paper>
+      ) : (
+        <Panel>
+          <h2 className="text-[20px] font-semibold text-ink">{entries.length} {entries.length === 1 ? "pilot" : "pilots"}</h2>
+          <p className="mt-1 max-w-[68ch] text-[14px] leading-relaxed text-ink-muted">
+            When you block messages, that pilot cannot send you quick posts, and their chat and board posts are hidden from you.
+            They can still fight you. They are not told.
+          </p>
+          <ul className="mt-2 divide-y divide-edge">
+            {entries.map((entry) => <WatchRow key={entry.id} entry={entry} onUpdate={update} onRemove={remove} />)}
+          </ul>
+        </Panel>
       )}
-
-      <p className="text-[12px] text-ink-muted">
-        Blocked pilots cannot reach you by quick post, and you do not see their chat messages, board posts or quick posts.
-        They are not told.
-      </p>
-
-      {/* Watchlist table */}
-      <div className="rounded-md border border-slate-800 bg-[#0a0d11] overflow-x-auto">
-        <table className="w-full text-[11px]">
-          <thead>
-            <tr className="border-b border-slate-800">
-              <th className="px-3 py-2 text-left text-[10px] uppercase tracking-wider text-slate-500">ID</th>
-              <th className="px-3 py-2 text-left text-[10px] uppercase tracking-wider text-slate-500">Pilot</th>
-              <th className="px-3 py-2 text-center text-[10px] uppercase tracking-wider text-slate-500">Block Comms</th>
-              <th className="px-3 py-2 text-center text-[10px] uppercase tracking-wider text-slate-500">Scan</th>
-              <th className="px-3 py-2 text-left text-[10px] uppercase tracking-wider text-slate-500">Notes</th>
-              <th className="px-3 py-2 text-center text-[10px] uppercase tracking-wider text-slate-500">Remove</th>
-            </tr>
-          </thead>
-          <tbody>
-            {entries.length === 0 ? (
-              <tr>
-                <td colSpan={6} className="px-3 py-4 text-center text-[11px] text-emerald-600/70">
-                  This watchlist is entirely devoid of names.
-                </td>
-              </tr>
-            ) : (
-              entries.map((entry) => (
-                <tr key={entry.id} className="border-b border-slate-800/40 hover:bg-slate-900/30">
-                  <td className="px-3 py-2 text-slate-500 font-mono">{entry.targetPilot.id.slice(-6).toUpperCase()}</td>
-                  <td className="px-3 py-2">
-                    <span className="flex items-center gap-2">
-                      <PilotAvatar slug={entry.targetPilot.characterSlug} />
-                      <span className="min-w-[7rem]">
-                        <Link href={`/pilot/${entry.targetPilot.userId}`} className="text-cyan-400 hover:text-cyan-300 font-semibold [overflow-wrap:anywhere]">
-                          {entry.targetPilot.callsign}
-                        </Link>
-                        <span className="ml-2 text-slate-400">Lv {entry.targetPilot.level}</span>
-                        <span className="ml-1 text-slate-400">{entry.targetPilot.gender === "male" ? "♂" : entry.targetPilot.gender === "female" ? "♀" : ""}</span>
-                      </span>
-                    </span>
-                  </td>
-                  <td className="px-3 py-2 text-center">
-                    <button
-                      onClick={() => handleToggleComms(entry.id, entry.blockComms)}
-                      className={`text-[10px] px-2 py-0.5 rounded border transition ${
-                        entry.blockComms
-                          ? "border-red-800 bg-red-950/30 text-red-400"
-                          : "border-slate-700 bg-slate-900/30 text-slate-500 hover:text-slate-300"
-                      }`}
-                    >
-                      {entry.blockComms ? "Blocked" : "Open"}
-                    </button>
-                  </td>
-                  <td className="px-3 py-2 text-center">
-                    <Link
-                      href={`/battle/scanner?level=${entry.targetPilot.level}`}
-                      className="text-cyan-400 hover:text-cyan-300 text-[10px]"
-                    >
-                      Scan
-                    </Link>
-                  </td>
-                  <td className="px-3 py-2">
-                    {editingNotes === entry.id ? (
-                      <div className="flex items-center gap-1">
-                        <input aria-label="Notes"
-                          type="text"
-                          value={notesValue}
-                          onChange={(e) => setNotesValue(e.target.value)}
-                          maxLength={200}
-                          className="flex-1 rounded border border-slate-700 bg-black/60 px-2 py-0.5 text-base sm:text-[10px] text-slate-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70 focus:border-cyan-700"
-                          onKeyDown={(e) => { if (e.key === "Enter") handleSaveNotes(entry.id); if (e.key === "Escape") setEditingNotes(null); }}
-                        />
-                        <button onClick={() => handleSaveNotes(entry.id)} className="text-emerald-400 text-[10px]">✓</button>
-                        <button onClick={() => setEditingNotes(null)} className="text-red-400 text-[10px]">✗</button>
-                      </div>
-                    ) : (
-                      <button
-                        onClick={() => { setEditingNotes(entry.id); setNotesValue(entry.notes); }}
-                        className="text-slate-500 hover:text-slate-300 text-[10px] text-left"
-                      >
-                        {entry.notes || "Add note..."}
-                      </button>
-                    )}
-                  </td>
-                  <td className="px-3 py-2 text-center">
-                    <button
-                      onClick={() => handleRemove(entry.id)}
-                      className="text-red-500 hover:text-red-400 text-[10px] font-semibold"
-                    >
-                      {entry.blockComms ? "Remove and unblock" : "Remove"}
-                    </button>
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
-
-      <div className="text-center">
-        <Link href="/battle" className="text-[11px] text-cyan-400 hover:text-cyan-300">[← Back]</Link>
-      </div>
     </div>
+  );
+}
+
+function AddPilot({ onAdd }: { onAdd: (callsign: string) => Promise<string | null> }) {
+  const [callsign, setCallsign] = useState("");
+  const [isAdding, setIsAdding] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    if (isAdding) return;
+    if (!callsign.trim()) {
+      setError("Type a callsign first.");
+      return;
+    }
+    setIsAdding(true);
+    setError(null);
+    const problem = await onAdd(callsign.trim());
+    setError(problem);
+    if (!problem) setCallsign("");
+    setIsAdding(false);
+  }
+
+  return (
+    <Panel>
+      <form onSubmit={submit} noValidate>
+        <label htmlFor="watch-callsign" className="text-[16px] font-semibold text-ink">Add a pilot by callsign</label>
+        <div className="mt-2 flex flex-col gap-2 sm:flex-row">
+          <input
+            id="watch-callsign"
+            type="text"
+            autoComplete="off"
+            value={callsign}
+            onChange={(e) => { setCallsign(e.target.value); setError(null); }}
+            maxLength={40}
+            aria-invalid={error !== null}
+            aria-describedby={error ? "watch-callsign-error" : undefined}
+            className="min-h-[44px] min-w-0 flex-1 rounded-control border border-edge-strong bg-surface-sunken px-3 text-[16px] text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+          />
+          <ActionButton type="submit" loading={isAdding} loadingLabel="Adding" className="sm:w-28">Add</ActionButton>
+        </div>
+        {error ? <p id="watch-callsign-error" role="alert" className="mt-2 text-[14px] text-danger">{error}</p> : null}
+      </form>
+    </Panel>
   );
 }
