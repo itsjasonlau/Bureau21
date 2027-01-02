@@ -2,7 +2,7 @@
 .stage {
   --tall: clamp(300px, 84vw, 440px);
   /* How far each pilot stands from the middle. Follows the camera in stage/duel.ts. */
-  --out: min(27.5%, var(--tall) * 0.2975);
+  --out: min(25.7%, var(--tall) * 0.279);
   position: relative;
   overflow: hidden;
   border-radius: var(--t-radius-panel);
@@ -68,13 +68,13 @@
   left: calc(50% - var(--out));
   translate: -50% 0;
   font-family: var(--font-display), "Segoe UI", sans-serif;
-  font-size: 1.6rem;
+  font-size: calc(1.2rem + 1.5rem * var(--weight, 0));
   font-weight: 800;
   text-shadow: 0 2px 0 #0d1518, 0 0 10px #0d1518;
   animation: pop 620ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 .pop[data-on="rival"] { left: calc(50% + var(--out)); }
-.pop[data-kind="crit"] { color: #ffd27a; font-size: 2.5rem; }
+.pop[data-kind="crit"] { color: #ffd27a; font-size: calc(1.6rem + 1.7rem * var(--weight, 0)); }
 .pop[data-kind="dodge"] { color: #b2c2c6; font-family: inherit; font-size: 1rem; }
 @keyframes pop {
   from { opacity: 0; transform: translateY(14px) scale(0.6); }

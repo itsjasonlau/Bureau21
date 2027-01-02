@@ -99,27 +99,29 @@ export function BattleHub({ initialLogs, you, watchlistCount, initialTarget }: P
 
       setFound(null);
       setFought({ outcome: data.outcome, replay: replayOf(data.outcome) });
-
-      if (data.outcome) {
-        setLogs((prev) => [
-          {
-            id: Date.now().toString(),
-            opponentName: target.callsign,
-            result: data.outcome.winner === "attacker" ? "win" : "loss",
-            xpGained: data.outcome.attackerXp,
-            creditsGained: data.outcome.attackerCredits,
-            roundsCount: data.outcome.totalRounds,
-            createdAt: new Date().toISOString(),
-          },
-          ...prev.slice(0, 9),
-        ]);
-      }
     } catch {
       setRival(null);
       setError("Connection error. Try again.");
     } finally {
       setLoading(false);
     }
+  }
+
+  /** The list tells the result only after the fight has. */
+  function logFight() {
+    router.refresh();
+    if (!fought || !rival) return;
+    const { outcome } = fought;
+    const entry = {
+      id: Date.now().toString(),
+      opponentName: rival.callsign,
+      result: outcome.winner === "attacker" ? "win" : "loss",
+      xpGained: outcome.attackerXp,
+      creditsGained: outcome.attackerCredits,
+      roundsCount: outcome.totalRounds,
+      createdAt: new Date().toISOString(),
+    };
+    setLogs((current) => [entry, ...current.slice(0, 4)]);
   }
 
   function leaveFloor() {
@@ -135,7 +137,7 @@ export function BattleHub({ initialLogs, you, watchlistCount, initialTarget }: P
           rival={{ callsign: rival.callsign, slug: rival.characterSlug, worn: rival.worn }}
           replay={fought?.replay ?? null}
           isCalling={loading}
-          onDone={() => router.refresh()}
+          onDone={logFight}
         >
           {fought ? (
             <FightReport replay={fought.replay} rival={rival.callsign} lines={fightLines(fought.outcome)}>
@@ -250,7 +252,7 @@ export function BattleHub({ initialLogs, you, watchlistCount, initialTarget }: P
       {logs.length > 0 && (
         <Panel padding="sm">
           <SectionHeader level={2} title="Last fights" className="mb-2" />
-          <ul className="max-h-56 space-y-1 overflow-y-auto">
+          <ul className="space-y-1">
             {logs.map((log) => {
               const isWin = log.result === "win";
               return (

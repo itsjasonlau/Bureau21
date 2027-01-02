@@ -56,6 +56,12 @@ function join(blows: readonly ReplayBlow[]): ReplayBlow[] {
   return [{ by: last.by, kind, lifeLeft: last.lifeLeft, damage: blows.reduce((sum, b) => sum + b.damage, 0) }];
 }
 
+/** True when the fight ran out of time with both pilots still standing. */
+export function isTimeUp(replay: FightReplay): boolean {
+  const end = lifeAfter(replay, replay.blows.length);
+  return end.you > 0 && end.rival > 0;
+}
+
 const WHOLE_FIGHT_MS = 3700;
 const FASTEST_MS = 150;
 const SLOWEST_MS = 430;

@@ -19,9 +19,9 @@ const FACING = 1.05;
 const FLOOR_RADIUS = 1.5;
 const FLOOR_DEPTH = 0.62;
 const CAMERA_TILT = 0.13;
-const WIDE = 2.62;
+const WIDE = 2.8;
 /** Room for the life bars above the heads. */
-const TALL = 2.42;
+const TALL = 2.58;
 /** Lowers the picture so the boots stand clear of its edge. */
 const FLOOR_SHOWN = 0.13;
 const CHEST = 1.02;
@@ -142,7 +142,7 @@ export class Duel implements Act {
   private land({ by, blow, isShot }: Pending): void {
     const striker = this.fighters[by];
     const target = this.fighters[by === "you" ? "rival" : "you"];
-    target.knock += KNOCK[blow];
+    target.knock += KNOCK[blow] * Math.min(1, Math.max(0.4, this.camera.aspect - 0.6));
     if (isShot) striker.knock += RECOIL;
     this.shake = Math.max(this.shake, SHAKE[blow]);
     target.overlays[blow === "dodge" ? "dodge" : "flinch"]?.reset().setEffectiveWeight(blow === "crit" ? 1.25 : 1).play();
@@ -152,14 +152,18 @@ export class Duel implements Act {
     if (blow !== "dodge") this.impact.burst(to, striker.body.glow, blow === "crit");
   }
 
-  /** The beaten pilot goes down and the other one celebrates. */
-  finish(winner: Corner): void {
+  /** The winner celebrates. The other one goes down, or only lowers the guard when time ran out. */
+  finish(winner: Corner, isStanding: boolean): void {
+    if (this.winner) return;
     this.winner = winner;
     this.pending = [];
     this.isStale = true;
     const [won, lost] = [this.fighters[winner], this.fighters[winner === "you" ? "rival" : "you"]];
-    if (this.options.isStill) { lost.body.settle("fight-fall"); return; }
-    lost.body.play("fight-fall", { fade: 0.1 });
+    if (this.options.isStill) {
+      if (!isStanding) lost.body.settle("fight-fall");
+      return;
+    }
+    lost.body.play(isStanding ? lost.body.stance : "fight-fall", { fade: 0.1 });
     won.body.play("cheer", { fade: 0.35 });
   }
 

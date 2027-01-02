@@ -17,6 +17,5 @@
 .days { display: grid; grid-template-columns: repeat(15, minmax(0, 1fr)); gap: 4px; margin-top: 12px; }
 .days span { height: 18px; border: 1px solid rgb(var(--t-edge)); border-radius: var(--t-radius-chip); }
 .days span[data-done="true"] { border-color: transparent; background: rgb(var(--t-accent)); }
-.days span[data-today="true"] { outline: 1px solid rgb(var(--t-ink-muted)); outline-offset: 1px; }
 @media (min-width: 640px) { .days { grid-template-columns: repeat(30, minmax(0, 1fr)); } }
 @media (prefers-reduced-motion: reduce) { .bar span { transition: none; } .bump { animation: none; } }

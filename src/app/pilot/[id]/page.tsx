@@ -139,7 +139,7 @@ export default async function PilotProfilePage({ params }: { params: Promise<{ i
 
           <div className="grid gap-5 md:grid-cols-2">
             <Panel>
-              <SectionHeader title="Condition" className="mb-2" />
+              <SectionHeader title={`${pilot.callsign}'s condition`} className="mb-2" />
               <StatList
                 rows={[
                   { label: "Life Force", value: `${pilot.lifeForce} of ${maxLF}`, tone: pilot.lifeForce * 2 < maxLF ? "danger" : "success" },

@@ -6,16 +6,17 @@ import { outfitKey, readKey } from "@/components/game/pilot/pilot-stage";
 import type { Duel } from "@/components/game/pilot/stage/duel";
 import { useAct } from "@/components/game/pilot/use-act";
 import { ActionButton } from "@/components/ui/action-button";
-import { beatMs, blowTiming, condense, lifeAfter, type FightReplay } from "@/lib/fight/replay";
+import { playFight } from "@/lib/fight/play";
+import { condense, isTimeUp, lifeAfter, type FightReplay } from "@/lib/fight/replay";
 import type { FightLife } from "@/lib/battle-engine";
 import type { WornItem } from "@/lib/wardrobe/types";
 import styles from "./fight.module.css";
 
-/** The last blow gets a moment before the verdict. */
-const VERDICT_MS = 550;
 /** A slow connection still gets its fight, over the still pictures. */
 const LONGEST_WAIT_MS = 1500;
-const FIRST_BLOW_MS = 260;
+const STILL = "(prefers-reduced-motion: reduce)";
+/** Damage from here on is shown at full size. */
+const HEAVY_BLOW = 24;
 const HOLOGRAM = "#7fe9d8";
 
 export interface FightSide { callsign: string; slug: string; worn: readonly WornItem[] }
@@ -40,7 +41,7 @@ export function FightStage({ you, rival, isHologram = false, replay, isCalling =
   const [hasWaited, setHasWaited] = useState(false);
   const top = useRef<HTMLDivElement>(null);
   const done = useRef(onDone);
-  const timer = useRef<ReturnType<typeof setTimeout>>();
+  const stop = useRef<() => void>(() => undefined);
   const keys = { you: outfitKey(you.worn), rival: outfitKey(rival.worn) };
   const { box, canvas, live, isLive } = useAct<Duel>(JSON.stringify([you.slug, keys.you, rival.slug, keys.rival, isHologram]), async (target, house, calls) => {
     const { Duel: Live } = await import("@/components/game/pilot/stage/duel");
@@ -57,56 +58,49 @@ export function FightStage({ you, rival, isHologram = false, replay, isCalling =
 
   useEffect(() => {
     if (!replay && !isCalling) return;
-    top.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    top.current?.scrollIntoView({ block: "nearest", behavior: window.matchMedia(STILL).matches ? "auto" : "smooth" });
     const timer = setTimeout(() => setHasWaited(true), LONGEST_WAIT_MS);
     return () => clearTimeout(timer);
   }, [replay, isCalling]);
 
-  // One timer runs the whole fight, so a slow page cannot start two blows at once.
   useEffect(() => {
     if (!replay || !canStart) return;
-    const act = live.current;
-    const isStill = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const beat = beatMs(blows.length);
-    const { landsMs } = blowTiming(beat);
-    const wait = (run: () => void, ms: number) => { timer.current = setTimeout(run, ms); };
-    const end = () => {
-      setTold({ replay, blows: blows.length, isOver: true });
-      done.current?.();
-    };
-    const next = (index: number) => {
-      const blow = blows[index];
-      if (!blow) {
-        act?.finish(replay.winner);
-        wait(end, VERDICT_MS);
-        return;
-      }
-      act?.strike(blow.by, blow.kind, beat);
-      wait(() => {
-        setTold({ replay, blows: index + 1, isOver: false });
-        wait(() => next(index + 1), beat - landsMs);
-      }, landsMs);
-    };
-    act?.reset();
-    if (isStill) {
-      act?.finish(replay.winner);
-      wait(end, 0);
-    } else wait(() => next(0), FIRST_BLOW_MS);
-    return () => clearTimeout(timer.current);
+    stop.current = playFight({
+      replay,
+      blows,
+      floor: () => live.current,
+      isStill: window.matchMedia(STILL).matches,
+      onBlow: (count) => setTold({ replay, blows: count, isOver: false }),
+      onEnd: () => {
+        setTold({ replay, blows: blows.length, isOver: true });
+        done.current?.();
+      },
+    });
+    return () => stop.current();
   }, [replay, blows, canStart, live]);
+
+  // The pilots may load after the verdict, or load again when a phone took the graphics away.
+  useEffect(() => {
+    if (isLive && isOver && replay) live.current?.finish(replay.winner, isTimeUp(replay));
+  }, [isLive, isOver, replay, live]);
+
+  // The button that was pressed is gone by now, so the keyboard goes on from the fight.
+  useEffect(() => {
+    if ((replay || isCalling) && document.activeElement === document.body) top.current?.focus({ preventScroll: true });
+  }, [replay, isCalling, isOver]);
 
   function skip() {
     if (!replay) return;
-    clearTimeout(timer.current);
-    live.current?.finish(replay.winner);
+    stop.current();
     setTold({ replay, blows: blows.length, isOver: true });
     done.current?.();
   }
 
   const life = replay ? lifeAfter(replay, shown, blows) : null;
+  const isKnockout = isOver && replay !== null && !isTimeUp(replay);
   const last = shown > 0 && !isOver ? blows[shown - 1] : undefined;
   return (
-    <div ref={top} className="scroll-mt-16 space-y-3">
+    <div ref={top} tabIndex={-1} className="scroll-mt-16 space-y-3 outline-none">
       <div className={styles.stage}>
         <div className={styles.lives}>
           <Life side={you} of={replay?.you} left={life?.you} />
@@ -114,13 +108,13 @@ export function FightStage({ you, rival, isHologram = false, replay, isCalling =
         </div>
         <div ref={box} className={styles.floor} data-live={isLive}>
           <div className={styles.stills}>
-            <PilotFigure slug={you.slug} sizes="(max-width: 480px) 45vw, 260px" decorative beaten={isOver && replay?.winner === "rival"} />
-            <PilotFigure slug={rival.slug} sizes="(max-width: 480px) 45vw, 260px" decorative mirrored beaten={isOver && replay?.winner === "you"} />
+            <PilotFigure slug={you.slug} sizes="(max-width: 480px) 45vw, 260px" decorative beaten={isKnockout && replay.winner === "rival"} />
+            <PilotFigure slug={rival.slug} sizes="(max-width: 480px) 45vw, 260px" decorative mirrored beaten={isKnockout && replay.winner === "you"} />
           </div>
           <canvas ref={canvas} aria-hidden="true" className={styles.canvas} />
         </div>
         {last ? (
-          <span key={shown} aria-hidden="true" className={styles.pop} data-on={last.by === "you" ? "rival" : "you"} data-kind={last.kind}>
+          <span key={shown} aria-hidden="true" className={styles.pop} data-on={last.by === "you" ? "rival" : "you"} data-kind={last.kind} style={{ "--weight": Math.min(1, last.damage / HEAVY_BLOW) } as CSSProperties}>
             {last.kind === "dodge" ? "Dodged" : last.damage}
           </span>
         ) : null}

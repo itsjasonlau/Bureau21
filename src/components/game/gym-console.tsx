@@ -50,6 +50,7 @@ const LONGEST_STREAK = 30;
 const WEEK_DAYS = 7;
 const DAY_MS = 86_400_000;
 const REFRESH_MS = 60_000;
+const GAIN_SHOWN_MS = 2600;
 
 const shown = (value: number) => value.toFixed(2);
 
@@ -90,6 +91,13 @@ export function GymConsole({ pilot, initial, serverNow }: Props) {
       controller.abort();
     };
   }, []);
+
+  // The gain is news for a moment, then the weekly total comes back.
+  useEffect(() => {
+    if (!gained) return;
+    const timer = setTimeout(() => setGained(null), GAIN_SHOWN_MS);
+    return () => clearTimeout(timer);
+  }, [gained]);
 
   async function train(program: Program) {
     if (busy) return;
@@ -188,9 +196,9 @@ export function GymConsole({ pilot, initial, serverNow }: Props) {
                     disabled={isShort}
                     loading={busy === program.key}
                     loadingLabel="Training"
-                    aria-label={`Train ${program.name} for ${cost} energy, ${signed(gain * bonus)}`}
+                    aria-label={isShort ? `${program.name}: needs ${cost} energy, you have ${state.gymEnergy}` : `Train ${program.name} for ${cost} energy, ${signed(gain * bonus)}`}
                   >
-                    {isShort ? `Needs ${cost} energy` : `Train, ${cost} energy`}
+                    {isShort ? `Needs ${cost} energy` : `Train for ${cost} energy`}
                   </ActionButton>
                 </li>
               );
@@ -200,7 +208,7 @@ export function GymConsole({ pilot, initial, serverNow }: Props) {
         {error ? <p role="alert" className="text-[14px] text-danger">{error}</p> : null}
         <p role="status" className="sr-only">{gained ? `${PROGRAMS.find((p) => p.key === gained.key)?.name} ${signed(gained.by)}` : ""}</p>
 
-        <Streak days={state.gymStreak} bonus={bonus} missed={missed} next={nextStreak} logs={state.gymLogs} now={now} />
+        <Streak days={state.gymStreak} bonus={bonus} missed={missed} next={nextStreak} isTrainedToday={last !== null && hktDayNumber(last) === hktDayNumber(new Date(now))} />
       </div>
     </div>
   );
@@ -208,26 +216,26 @@ export function GymConsole({ pilot, initial, serverNow }: Props) {
 
 const signed = (value: number) => `${value < 0 ? "\u2212" : "+"}${Math.abs(value).toFixed(2)}`;
 
-/** The last 30 days, one box a day, filled in when the pilot trained. */
-function Streak({ days, bonus, missed, next, logs, now }: { days: number; bonus: number; missed: number; next: number; logs: GymLogEntry[]; now: number }) {
-  const today = hktDayNumber(new Date(now));
-  const trained = new Set(logs.map((log) => hktDayNumber(new Date(log.createdAt))));
-  const boxes = Array.from({ length: LONGEST_STREAK }, (_, i) => today - (LONGEST_STREAK - 1) + i);
-  const count = boxes.filter((day) => trained.has(day)).length;
+interface StreakProps { days: number; bonus: number; missed: number; next: number; isTrainedToday: boolean }
+
+/** One box for each day of streak, out of the most you can get. */
+function Streak({ days, bonus, missed, next, isTrainedToday }: StreakProps) {
   return (
     <Panel>
       <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
         <h2 className="text-[18px] font-semibold text-ink">{days === 0 ? "No streak yet" : `${days} day streak`}</h2>
         {bonus > 1 ? <p className="text-[14px] text-ink-muted">Your next session counts {Math.round((bonus - 1) * 100)}% extra</p> : null}
       </div>
-      <div role="img" aria-label={`You trained on ${count} of the last ${LONGEST_STREAK} days.`} className={styles.days}>
-        {boxes.map((day) => <span key={day} data-done={trained.has(day)} data-today={day === today} />)}
+      <div aria-hidden="true" className={styles.days}>
+        {Array.from({ length: LONGEST_STREAK }, (_, i) => <span key={i} data-done={i < days} />)}
       </div>
-      <p className="mt-3 text-[14px] text-ink-muted">
-        {missed > 0 && days > 0
-          ? `You were away for ${missed} ${missed === 1 ? "day" : "days"}, so your next session counts as day ${next}.`
-          : `A day off takes one day away. It never goes back to zero. Most you can get is ${LONGEST_STREAK} days.`}
-      </p>
+      <p className="mt-3 text-[14px] text-ink-muted">{streakNote({ days, missed, next, isTrainedToday })}</p>
     </Panel>
   );
+}
+
+function streakNote({ days, missed, next, isTrainedToday }: Omit<StreakProps, "bonus">): string {
+  if (missed > 0 && days > 0) return `You were away for ${missed} ${missed === 1 ? "day" : "days"}, so your next session counts as day ${next}.`;
+  if (days === 0) return isTrainedToday ? "Train again tomorrow to start one. Every day in a row makes training count for more." : "Train on two days in a row to start one.";
+  return `A day off takes one day away. It never goes back to zero. Most you can get is ${LONGEST_STREAK} days.`;
 }

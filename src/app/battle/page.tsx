@@ -24,7 +24,7 @@ export default async function BattlePage({
   const recentLogs = await prisma.battleLog.findMany({
     where: { pilotId: pilot.id },
     orderBy: { createdAt: "desc" },
-    take: 10,
+    take: 5,
     select: {
       id: true,
       opponentName: true,

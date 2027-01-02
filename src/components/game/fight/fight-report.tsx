@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { formatSignedStat } from "@/components/format";
 import { Paper, Stamp } from "@/components/ui/paper";
 import type { BattleOutcome } from "@/lib/battle-engine";
-import { lifeAfter, type FightReplay } from "@/lib/fight/replay";
+import { isTimeUp, type FightReplay } from "@/lib/fight/replay";
 
 export interface ReportLine { label: string; value: string }
 
@@ -30,14 +30,12 @@ interface FightReportProps {
 /** The form the Bureau files after every fight. */
 export function FightReport({ replay, rival, isPractice = false, lines, children }: FightReportProps) {
   const isWon = replay.winner === "you";
-  const end = lifeAfter(replay, replay.blows.length);
-  const isTimeUp = end.you > 0 && end.rival > 0;
   return (
     <Paper form={isPractice ? "Form 9 P" : "Form 9"} subject={isPractice ? "Practice report" : "Incident report"}>
       <div className="flex items-start justify-between gap-4">
         <div>
           <h3 className="text-[18px] font-semibold leading-snug [overflow-wrap:anywhere]">{isWon ? `You beat ${rival}.` : `${atStart(rival)} beat you.`}</h3>
-          {isTimeUp ? <p className="mt-1 text-[14px]">Time ran out with both of you standing. {isWon ? "You" : atStart(rival)} had more life left.</p> : null}
+          {isTimeUp(replay) ? <p className="mt-1 text-[14px]">Time ran out with both of you standing. {isWon ? "You kept the bigger share of your life." : "You did not do enough damage to win."}</p> : null}
         </div>
         <Stamp isGood={isWon}>{isWon ? "Won" : "Lost"}</Stamp>
       </div>
