@@ -6,10 +6,9 @@ import { hktDayStart, isSameHktDay } from "@/lib/hkt";
 import { mechaOffer } from "@/lib/mecha-offer";
 import { prisma } from "@/lib/prisma";
 import { getServerSession } from "next-auth";
-import { Breadcrumb } from "@/components/ui/breadcrumb";
+import { PageHeader } from "@/components/ui/page-header";
 import { redirect } from "next/navigation";
 import HeroesClient from "@/components/game/heroes-client";
-import { PixelBanner } from "@/components/layout/pixel-banner";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -36,11 +35,9 @@ export default async function HeroesPage() {
   return (
     <>
       <TopBar session={session} pilot={pilot} />
-      <main className="min-h-screen px-3 py-4 text-ink">
-        <div className="mx-auto max-w-3xl space-y-3">
-          <Breadcrumb items={[{ label: "Bridge", href: "/lobby" }, { label: "Mechas" }]} />
-          <PixelBanner scene="heroes" title="Mechas" subtitle="Your Battle Support Corps: AI souls bonded to combat hulls. Active mechas boost your stats every time you fight." />
-
+      <main className="min-h-screen px-3 py-4">
+        <div className="mx-auto max-w-6xl space-y-4">
+          <PageHeader title="Mechas" description="Pick one free mecha a day. Three of them can help you in fights." trail={[{ label: "Bridge", href: "/lobby" }]} />
           <HeroesClient
             initialHeroes={heroes}
             offer={mechaOffer(now)}

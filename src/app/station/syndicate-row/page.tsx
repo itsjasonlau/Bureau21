@@ -1,14 +1,13 @@
 import { authOptions } from "@/auth";
 import { TopBar } from "@/components/layout/top-bar";
 import { SyndicateClient } from "@/components/game/syndicate-client";
+import { PageHeader } from "@/components/ui/page-header";
 import { getOrCreatePilotState } from "@/lib/game-state";
 import { prisma } from "@/lib/prisma";
 import { OWN_SYNDICATE_INCLUDE, toOwnSyndicateView } from "@/lib/syndicate-server";
 import { getServerSession } from "next-auth";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { STATION_DISTRICT, districtLockedMessage } from "@/lib/station-locks";
-import { PixelBanner } from "@/components/layout/pixel-banner";
 
 export default async function SyndicateRowPage() {
   const session = await getServerSession(authOptions);
@@ -36,7 +35,6 @@ export default async function SyndicateRowPage() {
   });
 
   const currentSyndicate = fullPilot?.syndicateMember?.syndicate ?? null;
-  const currentRole = fullPilot?.syndicateMember?.role ?? null;
 
   const serializedCurrent = currentSyndicate ? toOwnSyndicateView(currentSyndicate) : null;
 
@@ -45,7 +43,6 @@ export default async function SyndicateRowPage() {
     name: s.name,
     tag: s.tag,
     description: s.description,
-    treasury: s.treasury,
     leaderId: s.leaderId,
     memberCount: s.members.length,
   }));
@@ -54,23 +51,12 @@ export default async function SyndicateRowPage() {
     <>
       <TopBar session={session} pilot={pilot} />
       <main className="min-h-screen px-3 py-4">
-        <div className="mx-auto max-w-3xl space-y-3">
-          {/* Breadcrumb */}
-          <div className="flex items-center gap-2 rounded-md border border-slate-800 bg-[#0a0d11] px-4 py-2.5">
-            <Link href="/lobby" className="text-[11px] text-slate-500 hover:text-cyan-300">← Bridge</Link>
-            <span className="text-slate-700">/</span>
-            <Link href="/station" className="text-[11px] text-slate-500 hover:text-cyan-300">← Station</Link>
-            <span className="text-slate-700">/</span>
-            <span className="text-[11px] text-purple-400">Syndicate Row</span>
-          </div>
-
-          {/* Header */}
-          <PixelBanner scene="syndicate-row" title="Syndicate Row" subtitle="Found a syndicate or join with a tag." />
-
+        <div className="mx-auto max-w-4xl space-y-4">
+          <PageHeader title="Syndicate Row" description="Join a team of pilots, or start your own." trail={[{ label: "Bridge", href: "/lobby" }, { label: "Station", href: "/station" }]} />
           <SyndicateClient
             pilotId={pilot.id}
             initialCurrent={serializedCurrent}
-            initialRole={currentRole}
+            credits={pilot.credits}
             initialList={serializedList}
           />
         </div>

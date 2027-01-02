@@ -1,98 +1,72 @@
 "use client";
 
-import { useState } from "react";
-import { calculateATK, calculateDEF } from "@/lib/constants";
+import Link from "next/link";
+import { useId, useState } from "react";
+import { SheetNote } from "@/components/game/sheet/sheet-parts";
+import sheet from "@/components/game/sheet/sheet.module.css";
+import { ActionButton, actionButtonClass } from "@/components/ui/action-button";
+import { cx } from "@/components/ui/cx";
+import { Panel } from "@/components/ui/panel";
+import { Paper } from "@/components/ui/paper";
+import { PANIC_BALANCE, PVP_COMBAT } from "@/lib/balance";
+import { GAME_CONSTANTS, calculateATK, calculateDEF, clampAtkSplit } from "@/lib/constants";
 
-interface Props {
-  pilotStrength: number;
-  pilotSplit: number;
-  pilotWeaponBonus: number;
-  pilotArmorBonus: number;
-  pilotLevel: number;
+interface Props { strength: number; split: number; weaponBonus: number; armorBonus: number; level: number }
+
+const SPLIT_STEP = 5;
+const NEW_PILOT_LEVEL = 5;
+const percent = (share: number) => `${Math.round(share * 1000) / 10}%`;
+const TOP_DODGE_LEAD = PVP_COMBAT.DODGE_MAX / PVP_COMBAT.DODGE_PER_SPEED_RATIO;
+
+/** Every number here is read from the fight rules, so the guide cannot drift from them. */
+const STATS: readonly { name: string; does: string }[] = [
+  { name: "Strength", does: "Feeds your attack and your defence. Train it at the gym." },
+  { name: "Speed", does: `The faster pilot hits first. You dodge ${percent(PVP_COMBAT.DODGE_PER_SPEED_RATIO)} of hits from someone just as fast, and up to ${percent(PVP_COMBAT.DODGE_MAX)} once you are ${TOP_DODGE_LEAD.toFixed(1)} times as fast.` },
+  { name: "Critical hits", does: `These do ${PVP_COMBAT.CRIT_MULTIPLIER} times the damage. Every hit that lands has at least a ${percent(PVP_COMBAT.BASE_CRIT_CHANCE)} chance to be one.` },
+  { name: "Confidence", does: `Gives you up to ${percent(PVP_COMBAT.CONFIDENCE_CRIT_MAX)} more critical hits when it is full. Stat points raise it for good. What you gain or lose by fighting goes back at midnight, Hong Kong time.` },
+  { name: "Panic", does: `Each point makes critical hits on you ${percent(PVP_COMBAT.PANIC_CRIT_PER_POINT)} more likely, up to ${percent(PVP_COMBAT.PANIC_CRIT_MAX)}. You gain ${PANIC_BALANCE.PER_LOSS} when you lose to a pilot or in the Fight Pit. Gym training brings it down.` },
+  { name: "Life Force", does: `At 0 you are knocked out. You get 1 back every 2 minutes, or up to ${GAME_CONSTANTS.BLUE_HERB_REVIVE_LF} at once from a Blue Herb.` },
+  { name: "Level", does: `You do ${percent(PVP_COMBAT.LEVEL_EDGE_PER_LEVEL)} more damage for each level you are above the other pilot, up to ${percent(PVP_COMBAT.LEVEL_EDGE_MAX)}. If they are above you, you do less in the same way.` },
+  { name: "Gear", does: "What you wear adds straight to attack or defence. Your split does not change it." },
+];
+
+export function AcademyClient({ strength, split: initialSplit, weaponBonus, armorBonus, level }: Props) {
+  const [split, setSplit] = useState(clampAtkSplit(initialSplit));
+  return (
+    <div className="space-y-4">
+      <StyleSheet strength={strength} weaponBonus={weaponBonus} armorBonus={armorBonus} level={level} initialSplit={clampAtkSplit(initialSplit)} split={split} onSplit={setSplit} />
+      <Panel>
+        <h2 className="text-[18px] font-semibold text-ink">What each stat does in a fight</h2>
+        <dl className="mt-2 divide-y divide-edge">
+          {STATS.map(({ name, does }) => (
+            <div key={name} className="py-3 last:pb-0 sm:grid sm:grid-cols-[9rem_minmax(0,1fr)] sm:gap-4">
+              <dt className="text-[16px] font-semibold text-ink">{name}</dt>
+              <dd className="mt-0.5 max-w-[65ch] text-[16px] leading-relaxed text-ink-muted sm:mt-0">{does}</dd>
+            </div>
+          ))}
+        </dl>
+      </Panel>
+      <WhatIf split={split} strength={strength} weaponBonus={weaponBonus} armorBonus={armorBonus} />
+    </div>
+  );
 }
 
-const STAT_CARDS = [
-  {
-    stat: "Strength",
-    icon: "⚡",
-    color: "amber",
-    description:
-      "Your raw combat power. Higher Strength increases both ATK and DEF before the split is applied. Grows through Gym training.",
-    tip: "Strength is the foundation of all combat. Train daily to maximise it.",
-  },
-  {
-    stat: "ATK / DEF Split",
-    icon: "⚔️",
-    color: "cyan",
-    description:
-      "Controls how your Strength is distributed between offence (ATK) and defence (DEF). 70/30 split means 70% goes to ATK and 30% to DEF.",
-    tip: "Set your split with the calculator above, then press Save Split. Higher ATK wins faster; higher DEF lets you survive longer.",
-  },
-  {
-    stat: "Speed",
-    icon: "💨",
-    color: "violet",
-    description:
-      "Decides who strikes first, and gives a chance to dodge each incoming strike: 25% at equal Speed, rising with how much faster you are than the attacker, up to 40%.",
-    tip: "Speed is critical in close fights. You reach the 40% dodge cap at 1.6 times the attacker's Speed.",
-  },
-  {
-    stat: "Confidence",
-    icon: "🔥",
-    color: "emerald",
-    description:
-      "Raises your critical hit chance, by up to 8% at full Confidence. Stat points raise it for good, up to 50. Unit 627 can reach 100, but needs all of it for the full 8%. Wins add 0.05 and losses take 0.0125, and those battle changes reset each midnight, Hong Kong time.",
-    tip: "Battle wins can add less than 1 point a day. Stat points do the real work.",
-  },
-  {
-    stat: "Panic",
-    icon: "💀",
-    color: "red",
-    description:
-      "Raises the chance that enemy strikes land as critical hits (+1.5% per point, up to +15% at 10 Panic). Every lost fight adds 0.25 Panic. Stat points cannot raise it.",
-    tip: "Train Panic Control at the gym after a losing streak. A panicked pilot eats far more crits.",
-  },
-  {
-    stat: "Life Force",
-    icon: "❤️",
-    color: "rose",
-    description:
-      "Your combat HP. Reaching 0 means defeat. Restores slowly over time, or at once with a Blue Herb.",
-    tip: "Never enter a hard fight below 50% Life Force. Opponent crits can end a battle in two hits.",
-  },
-];
+interface StyleSheetProps extends Omit<Props, "split"> { initialSplit: number; split: number; onSplit: (split: number) => void }
 
-const BATTLE_TIPS = [
-  { icon: "🎯", title: "Know your target", body: "Check an opponent's level before fighting. Each level they have over you adds 8% to their damage, up to 30%." },
-  { icon: "🧘", title: "Lost a few? Calm down", body: "Every loss adds Panic, and Panic makes enemy critical hits more likely. Train Panic Control at the gym before you go back in." },
-  { icon: "🛡️", title: "Gear fills the gap", body: "Even a Tier 1 weapon or shield provides a flat ATK/DEF bonus that can flip a borderline fight in your favour." },
-  { icon: "⏱️", title: "Timing your heals", body: "Life Force restores 1 point every 2 minutes passively. Use a Blue Herb to recover faster before important fights." },
-  { icon: "🔄", title: "Split is situational", body: "Use a high ATK split (70+) against fragile targets for fast kills. Flip to higher DEF (40 ATK / 60 DEF) when tanking strong bosses." },
-];
+/** The one thing to decide here: how much strength goes to attack. */
+function StyleSheet({ strength, weaponBonus, armorBonus, level, initialSplit, split, onSplit }: StyleSheetProps) {
+  const id = useId();
+  const [saved, setSaved] = useState(initialSplit);
+  const [isSaving, setIsSaving] = useState(false);
+  const [hasSaved, setHasSaved] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  // Battle settings allow any whole number, which a step of 5 would show wrong.
+  const step = saved % SPLIT_STEP === 0 ? SPLIT_STEP : 1;
 
-const COLOR_MAP: Record<string, string> = {
-  amber: "border-amber-800/50 bg-amber-900/10 text-amber-300",
-  cyan: "border-cyan-800/50 bg-cyan-900/10 text-cyan-300",
-  violet: "border-violet-800/50 bg-violet-900/10 text-violet-300",
-  emerald: "border-emerald-800/50 bg-emerald-900/10 text-emerald-300",
-  red: "border-red-800/50 bg-red-900/10 text-red-400",
-  rose: "border-rose-800/50 bg-rose-900/10 text-rose-400",
-};
-
-export function AcademyClient({ pilotStrength, pilotSplit, pilotWeaponBonus, pilotArmorBonus, pilotLevel }: Props) {
-  const [split, setSplit] = useState(pilotSplit);
-  const [strength, setStrength] = useState(Math.round(pilotStrength * 10) / 10);
-  const [weaponBonus, setWeaponBonus] = useState(pilotWeaponBonus);
-  const [armorBonus, setArmorBonus] = useState(pilotArmorBonus);
-  const [savedSplit, setSavedSplit] = useState(pilotSplit);
-  const [saving, setSaving] = useState(false);
-  const [saveMsg, setSaveMsg] = useState<string | null>(null);
-  const [saveErr, setSaveErr] = useState<string | null>(null);
-
-  async function saveSplit() {
-    setSaving(true);
-    setSaveMsg(null);
-    setSaveErr(null);
+  async function save() {
+    setIsSaving(true);
+    setError(null);
+    setHasSaved(false);
     try {
       const res = await fetch("/api/game/settings", {
         method: "POST",
@@ -101,191 +75,98 @@ export function AcademyClient({ pilotStrength, pilotSplit, pilotWeaponBonus, pil
       });
       const data = await res.json();
       if (!res.ok) {
-        setSaveErr(data.error ?? "Failed to save.");
+        setError(data.error ?? "It was not saved. Try again.");
         return;
       }
-      setSavedSplit(split);
-      setSaveMsg(data.message ?? "Split saved.");
+      setSaved(split);
+      setHasSaved(true);
     } catch {
-      setSaveErr("Connection error.");
+      setError("Connection error. It was not saved. Try again.");
     } finally {
-      setSaving(false);
+      setIsSaving(false);
     }
   }
 
-  const atk = calculateATK(strength, split, weaponBonus);
-  const def = calculateDEF(strength, split, armorBonus);
-  const total = atk + def;
-  const atkPct = total > 0 ? Math.round((atk / total) * 100) : 50;
-
+  const isSame = split === saved;
   return (
-    <div className="space-y-8">
-      {/* ── Interactive Calculator ───────────────────────────────── */}
-      <section className="rounded-xl border border-cyan-900/40 bg-[#0b1825] p-6">
-        <h2 className="mb-1 font-[family-name:var(--font-orbitron)] text-lg font-bold text-cyan-300">
-          ATK / DEF Split Calculator
-        </h2>
-        <p className="mb-6 text-sm text-slate-400">
-          Adjust the sliders to see how your combat stats change. Your current values are pre-loaded.
-        </p>
-
-        <div className="grid gap-6 sm:grid-cols-2">
-          {/* Strength */}
-          <div>
-            <label className="mb-1 flex justify-between text-xs text-slate-400">
-              <span>Strength</span>
-              <span className="text-amber-300">{strength.toFixed(1)}</span>
-            </label>
-            <input
-              type="range" min={1} max={50} step={0.1}
-              value={strength}
-              onChange={(e) => setStrength(parseFloat(e.target.value))}
-              className="w-full accent-amber-400"
-            />
-          </div>
-
-          {/* Split */}
-          <div>
-            <label className="mb-1 flex justify-between text-xs text-slate-400">
-              <span>ATK Split</span>
-              <span className="text-cyan-300">{split}% ATK / {100 - split}% DEF</span>
-            </label>
-            <input
-              type="range" min={10} max={90} step={5}
-              value={split}
-              onChange={(e) => setSplit(parseInt(e.target.value))}
-              className="w-full accent-cyan-400"
-            />
-          </div>
-
-          {/* Weapon bonus */}
-          <div>
-            <label className="mb-1 flex justify-between text-xs text-slate-400">
-              <span>Weapon Bonus (flat ATK)</span>
-              <span className="text-violet-300">+{weaponBonus}</span>
-            </label>
-            <input
-              type="range" min={0} max={20}
-              value={weaponBonus}
-              onChange={(e) => setWeaponBonus(parseInt(e.target.value))}
-              className="w-full accent-violet-400"
-            />
-          </div>
-
-          {/* Armor bonus */}
-          <div>
-            <label className="mb-1 flex justify-between text-xs text-slate-400">
-              <span>Armor Bonus (flat DEF)</span>
-              <span className="text-emerald-300">+{armorBonus}</span>
-            </label>
-            <input
-              type="range" min={0} max={20}
-              value={armorBonus}
-              onChange={(e) => setArmorBonus(parseInt(e.target.value))}
-              className="w-full accent-emerald-400"
-            />
-          </div>
-        </div>
-
-        {/* Result bar */}
-        <div className="mt-6 rounded-lg border border-slate-700 bg-[#080c10] p-4">
-          <div className="mb-3 flex items-center justify-between text-sm font-semibold">
-            <span className="text-red-400">ATK {atk}</span>
-            <span className="text-slate-400 text-xs">Total Power: {total}</span>
-            <span className="text-blue-400">DEF {def}</span>
-          </div>
-          <div className="h-4 w-full overflow-hidden rounded-full bg-slate-800">
-            <div
-              className="h-full rounded-full bg-gradient-to-r from-red-500 to-red-400 transition-all duration-300"
-              style={{ width: `${atkPct}%` }}
-            />
-          </div>
-          <div className="mt-2 flex justify-between text-xs text-slate-500">
-            <span>← More Defence</span>
-            <span>More Offence →</span>
-          </div>
-        </div>
-
-        <div className="mt-3 grid grid-cols-3 gap-3 text-center text-sm">
-          <div className="rounded-lg border border-red-900/40 bg-red-900/10 px-3 py-2">
-            <div className="text-lg font-bold text-red-400">{atk}</div>
-            <div className="text-xs text-slate-400">Attack</div>
-          </div>
-          <div className="rounded-lg border border-slate-700 bg-slate-800/30 px-3 py-2">
-            <div className="text-lg font-bold text-slate-200">{total}</div>
-            <div className="text-xs text-slate-400">Total Power</div>
-          </div>
-          <div className="rounded-lg border border-blue-900/40 bg-blue-900/10 px-3 py-2">
-            <div className="text-lg font-bold text-blue-400">{def}</div>
-            <div className="text-xs text-slate-400">Defence</div>
-          </div>
-        </div>
-
-        {pilotLevel < 5 && (
-          <p className="mt-4 rounded-md border border-amber-900/40 bg-amber-900/10 px-3 py-2 text-xs text-amber-300">
-            Tip: At your current level, train Strength first. It raises ATK and DEF together, while the split only moves points between them.
-          </p>
-        )}
-
-        {/* Save ATK/DEF Split */}
-        <div className="mt-4 flex items-center justify-between gap-3 rounded-lg border border-cyan-900/40 bg-cyan-950/10 p-3">
-          <div className="text-xs text-slate-400">
-            {split === savedSplit ? (
-              <span className="text-emerald-400">✓ Active split: {savedSplit}% ATK / {100 - savedSplit}% DEF</span>
-            ) : (
-              <span className="text-amber-400">Unsaved change: {split}% ATK / {100 - split}% DEF</span>
-            )}
-          </div>
-          <button
-            onClick={saveSplit}
-            disabled={saving || split === savedSplit}
-            className="shrink-0 rounded border border-cyan-700 bg-cyan-950/40 px-3 py-1.5 text-xs font-semibold text-cyan-300 transition hover:bg-cyan-900/50 disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            {saving ? "Saving…" : "Save Split"}
-          </button>
-        </div>
-        {saveMsg && <p className="mt-2 text-xs text-emerald-400">{saveMsg}</p>}
-        {saveErr && <p className="mt-2 text-xs text-red-400">{saveErr}</p>}
-      </section>
-
-      {/* ── Stat Reference Cards ─────────────────────────────────── */}
-      <section>
-        <h2 className="mb-4 font-[family-name:var(--font-orbitron)] text-lg font-bold text-slate-100">
-          Stat Guide
-        </h2>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {STAT_CARDS.map((card) => (
-            <div key={card.stat} className={`rounded-xl border p-4 ${COLOR_MAP[card.color]}`}>
-              <div className="mb-2 flex items-center gap-2">
-                <span className="text-xl">{card.icon}</span>
-                <span className="font-[family-name:var(--font-orbitron)] text-sm font-semibold">{card.stat}</span>
-              </div>
-              <p className="mb-3 text-xs leading-relaxed text-slate-300">{card.description}</p>
-              <p className="border-t border-slate-700 pt-2 text-xs italic text-slate-400">
-                {card.tip}
-              </p>
+    <Paper form="Form 59" subject="Fighting style">
+      <div className="grid grid-cols-2 gap-4">
+        <Score label="Attack" value={calculateATK(strength, split, weaponBonus)} note={`${split}% of your strength${weaponBonus > 0 ? `, +${weaponBonus} from gear` : ""}`} />
+        <Score label="Defence" value={calculateDEF(strength, split, armorBonus)} note={`${100 - split}% of your strength${armorBonus > 0 ? `, +${armorBonus} from gear` : ""}`} isRight />
+      </div>
+      <label htmlFor={id} className={cx(sheet.label, "mt-5")}>Where should your strength go?</label>
+      <input
+        id={id}
+        type="range"
+        min={GAME_CONSTANTS.ATK_SPLIT_MIN}
+        max={GAME_CONSTANTS.ATK_SPLIT_MAX}
+        step={step}
+        value={split}
+        aria-valuetext={`${split}% attack, ${100 - split}% defence`}
+        onChange={(event) => { onSplit(Number(event.target.value)); setHasSaved(false); }}
+        className={sheet.range}
+      />
+      <div className={cx(sheet.faint, "flex justify-between text-[14px]")}><span>More defence</span><span>More attack</span></div>
+      <div className="mt-4 space-y-3">
+        <ActionButton variant="primary" className="w-full sm:w-auto sm:min-w-[18rem]" onClick={save} disabled={isSame && !isSaving} loading={isSaving} loadingLabel="Saving">
+          {isSame ? `You use ${saved}% attack now` : `Use ${split}% attack, ${100 - split}% defence`}
+        </ActionButton>
+        <div role="status">
+          {hasSaved ? (
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-[16px] font-semibold">Saved. Your next fight uses it.</p>
+              <Link href="/battle/simulator" className={actionButtonClass()}>Try it in the Simulator</Link>
             </div>
-          ))}
+          ) : null}
         </div>
-      </section>
+        <SheetNote error={error} reason={hasSaved ? null : isSame ? "Move the slider to change it." : `You use ${saved}% attack now.`} />
+        {level < NEW_PILOT_LEVEL ? <p className="text-[14px]">New here? Train Strength first. It raises both numbers, while this only moves points between them.</p> : null}
+      </div>
+    </Paper>
+  );
+}
 
-      {/* ── Battle Strategy Tips ─────────────────────────────────── */}
-      <section>
-        <h2 className="mb-4 font-[family-name:var(--font-orbitron)] text-lg font-bold text-slate-100">
-          Combat Strategy
-        </h2>
-        <div className="space-y-3">
-          {BATTLE_TIPS.map((tip) => (
-            <div key={tip.title} className="flex gap-4 rounded-xl border border-slate-800 bg-[#0b0f14] px-4 py-3">
-              <span className="mt-0.5 text-2xl">{tip.icon}</span>
-              <div>
-                <div className="mb-1 text-sm font-semibold text-slate-100">{tip.title}</div>
-                <div className="text-xs leading-relaxed text-slate-400">{tip.body}</div>
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
+function Score({ label, value, note, isRight = false }: { label: string; value: number; note: string; isRight?: boolean }) {
+  return (
+    <div className={isRight ? "text-right" : undefined}>
+      <p className="text-[16px] font-semibold">{label}</p>
+      <p className="text-[36px] font-semibold leading-tight tabular-nums">{value}</p>
+      <p className={cx(sheet.faint, "text-[14px]")}>{note}</p>
+    </div>
+  );
+}
+
+const TRY_STRENGTH = 50;
+const TRY_GEAR = 20;
+
+/** Plays with numbers the pilot does not have yet. Nothing here is saved. */
+function WhatIf({ split, strength, weaponBonus, armorBonus }: Omit<Props, "level">) {
+  const [trial, setTrial] = useState({ strength: Math.round(strength), weaponBonus, armorBonus });
+  const set = (key: keyof typeof trial) => (value: number) => setTrial((before) => ({ ...before, [key]: value }));
+  return (
+    <Panel>
+      <h2 className="text-[18px] font-semibold text-ink">What if you were stronger?</h2>
+      <p className="mt-1 text-[14px] text-ink-muted">Try other numbers with the split above. Nothing here is saved.</p>
+      <div className="mt-4 grid gap-x-6 gap-y-3 sm:grid-cols-3">
+        <Slider label="Strength" value={trial.strength} min={1} max={Math.max(TRY_STRENGTH, Math.round(strength) * 2)} onChange={set("strength")} />
+        <Slider label="Attack from gear" value={trial.weaponBonus} min={0} max={Math.max(TRY_GEAR, weaponBonus * 2)} onChange={set("weaponBonus")} />
+        <Slider label="Defence from gear" value={trial.armorBonus} min={0} max={Math.max(TRY_GEAR, armorBonus * 2)} onChange={set("armorBonus")} />
+      </div>
+      <p className="mt-3 text-[18px] font-semibold tabular-nums text-ink">
+        Attack {calculateATK(trial.strength, split, trial.weaponBonus)}, defence {calculateDEF(trial.strength, split, trial.armorBonus)}
+      </p>
+    </Panel>
+  );
+}
+
+interface SliderProps { label: string; value: number; min: number; max: number; onChange: (value: number) => void }
+
+function Slider({ label, value, min, max, onChange }: SliderProps) {
+  const id = useId();
+  return (
+    <div>
+      <div className="flex justify-between text-[14px]"><label htmlFor={id} className="text-ink-muted">{label}</label><span className="font-semibold tabular-nums text-ink">{value}</span></div>
+      <input id={id} type="range" min={min} max={max} value={value} onChange={(event) => onChange(Number(event.target.value))} className="h-11 w-full cursor-pointer accent-[rgb(var(--t-accent))]" />
     </div>
   );
 }
