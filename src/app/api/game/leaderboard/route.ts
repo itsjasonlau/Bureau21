@@ -1,3 +1,4 @@
+import { FINDABLE_PILOT } from "@/lib/pilot-visibility";
 import { prisma } from "@/lib/prisma";
 import { Prisma } from "@prisma/client";
 import { requireUser } from "@/lib/require-user";
@@ -29,7 +30,7 @@ function isCategory(value: string | null): value is Category {
 const getTopPilots = unstable_cache(
   async (category: Category) => {
     const pilots = await prisma.pilotState.findMany({
-      where: { user: { suspended: false } },
+      where: FINDABLE_PILOT,
       orderBy: ORDER_MAP[category],
       take: 25,
       select: {
@@ -55,7 +56,7 @@ const getTopPilots = unstable_cache(
       characterSlug: p.characterSlug,
     }));
   },
-  ["leaderboard-top25-v1"],
+  ["leaderboard-top25-v2"],
   { revalidate: 60, tags: ["leaderboard"] }
 );
 

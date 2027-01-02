@@ -183,15 +183,25 @@ BEGIN
   RAISE NOTICE 'Account names changed: %', renamed;
 END $$;
 
--- Check: all three must be 0 before you commit.
-SELECT
+-- Check: if any count is not 0, this stops with an error and nothing is changed.
+DO $$
+DECLARE
+  left_over record;
+BEGIN
+  SELECT
   COUNT(*) FILTER (WHERE p."id" IS NOT NULL AND p."appearanceNeedsSetup"
     AND (p."callsign" !~ '^Pilot-[0-9]{6}$' OR u."name" IS DISTINCT FROM p."callsign")) AS a_unfinished,
   COUNT(*) FILTER (WHERE p."id" IS NULL AND u."name" !~ '^Pilot-[0-9]{6}$')             AS b_no_pilot,
   COUNT(*) FILTER (WHERE NOT p."appearanceNeedsSetup"
     AND u."name" IS DISTINCT FROM p."callsign")                                         AS c_old_account_name
+  INTO left_over
 FROM "User" u
 LEFT JOIN "PilotState" p ON p."userId" = u."id"
 WHERE u."hashedPassword" IS NULL;
+  IF left_over.a_unfinished + left_over.b_no_pilot + left_over.c_old_account_name > 0 THEN
+    RAISE EXCEPTION 'Names left over: % unfinished, % without a pilot, % old account names. Nothing was changed.',
+      left_over.a_unfinished, left_over.b_no_pilot, left_over.c_old_account_name;
+  END IF;
+END $$;
 
 COMMIT;

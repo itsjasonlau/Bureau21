@@ -1,3 +1,4 @@
+import { FINDABLE_PILOT } from "@/lib/pilot-visibility";
 import { prisma } from "@/lib/prisma";
 import { rateLimit, tooManyRequests } from "@/lib/rate-limit";
 import { requireUser } from "@/lib/require-user";
@@ -27,7 +28,7 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Missing userId." }, { status: 400 });
 
   const pilot = await prisma.pilotState.findFirst({
-    where: { userId, user: { suspended: false } },
+    where: { userId, ...FINDABLE_PILOT },
     select: {
       callsign: true,
       level: true,

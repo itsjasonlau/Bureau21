@@ -28,7 +28,7 @@ import { hasVerifiedEmail, PVP_UNVERIFIED_MESSAGE } from "@/lib/email-verificati
 import { requireUser } from "@/lib/require-user";
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { sameText } from "@/lib/same-text";
+import { findPilotByCallsign } from "@/lib/callsign";
 
 /** Sent with a refusal that trying again at once will not change, so the fight button can rest. */
 const FIGHT_CLOSED = { isFightClosed: true };
@@ -74,15 +74,16 @@ async function loadCombatant(tx: Db, userId: string, now: Date): Promise<Combata
   return { ...synced, confidence: daily.confidence, lastConfidenceResetAt: now };
 }
 
-async function assertNotSuspended(tx: Db, attackerUserId: string, defenderUserId: string) {
+async function assertBothCanFight(tx: Db, attackerUserId: string, defenderUserId: string) {
   const users = await tx.user.findMany({
     where: { id: { in: [attackerUserId, defenderUserId] } },
-    select: { id: true, suspended: true },
+    select: { id: true, suspended: true, pilotState: { select: { appearanceNeedsSetup: true } } },
   });
   if (users.find((u) => u.id === attackerUserId)?.suspended) {
     throw new EconomyError("Your account is suspended.", 403);
   }
-  if (users.find((u) => u.id === defenderUserId)?.suspended) {
+  const defender = users.find((u) => u.id === defenderUserId);
+  if (defender?.suspended || defender?.pilotState?.appearanceNeedsSetup) {
     throw new EconomyError("That pilot cannot be attacked.", 403);
   }
 }
@@ -233,7 +234,7 @@ async function grantHeroXp(tx: Db, heroes: PlayerHero[], won: boolean) {
 async function runBattle(tx: Db, attackerUserId: string, defenderUserId: string): Promise<BattleOutcome> {
   const now = new Date();
   await lockCombatants(tx, attackerUserId, defenderUserId);
-  await assertNotSuspended(tx, attackerUserId, defenderUserId);
+  await assertBothCanFight(tx, attackerUserId, defenderUserId);
 
   const attacker = await loadCombatant(tx, attackerUserId, now);
   const defender = await loadCombatant(tx, defenderUserId, now);
@@ -355,12 +356,12 @@ export async function POST(request: Request) {
   // Resolve target: by userId or callsign lookup
   let resolvedTargetUserId = parsed.data.targetUserId;
   if (!resolvedTargetUserId && parsed.data.targetCallsign) {
-    const found = await prisma.pilotState.findFirst({
-      where: { callsign: sameText(parsed.data.targetCallsign) },
-      select: { userId: true },
-    });
-    if (!found) return NextResponse.json({ error: "Pilot not found." }, { status: 404 });
-    resolvedTargetUserId = found.userId;
+    const found = await findPilotByCallsign(prisma, parsed.data.targetCallsign);
+    if (found.status === "ambiguous") {
+      return NextResponse.json({ error: "More than one pilot uses that callsign. Fight them from their profile." }, { status: 409 });
+    }
+    if (found.status === "not_found") return NextResponse.json({ error: "Pilot not found." }, { status: 404 });
+    resolvedTargetUserId = found.pilot.userId;
   }
   if (!resolvedTargetUserId) return NextResponse.json({ error: "Target required." }, { status: 400 });
   if (resolvedTargetUserId === attackerUserId) return NextResponse.json({ error: "You cannot fight yourself." }, { status: 400 });

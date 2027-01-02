@@ -4,6 +4,7 @@ import { PrimarisPlace } from "@/components/game/errand/primaris-place";
 import { PilotAvatar } from "@/components/game/pilot/pilot-art";
 import { actionButtonClass } from "@/components/ui/action-button";
 import { Panel } from "@/components/ui/panel";
+import { FINDABLE_PILOT } from "@/lib/pilot-visibility";
 import { prisma } from "@/lib/prisma";
 import { getServerSession } from "next-auth";
 import Link from "next/link";
@@ -20,7 +21,7 @@ export default async function LoungePage() {
   if (!session?.user) redirect("/");
 
   const now = new Date();
-  const seenRecently = { updatedAt: { gte: new Date(now.getTime() - SEEN_WITHIN_MINUTES * MINUTE_MS) } };
+  const seenRecently = { ...FINDABLE_PILOT, updatedAt: { gte: new Date(now.getTime() - SEEN_WITHIN_MINUTES * MINUTE_MS) } };
   const [guests, seenCount, totalPilots] = await Promise.all([
     prisma.pilotState.findMany({
       where: seenRecently,
@@ -29,7 +30,7 @@ export default async function LoungePage() {
       take: SHOWN_MAX,
     }),
     prisma.pilotState.count({ where: seenRecently }),
-    prisma.pilotState.count(),
+    prisma.pilotState.count({ where: FINDABLE_PILOT }),
   ]);
   const others = guests.filter(({ userId }) => userId !== session.user.id);
   const othersCount = seenCount - (guests.length - others.length);

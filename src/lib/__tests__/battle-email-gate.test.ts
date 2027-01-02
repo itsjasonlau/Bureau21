@@ -67,6 +67,20 @@ describe("POST /api/game/battle email-verification gate", () => {
     expect(mocks.economyTx).toHaveBeenCalledTimes(1);
   });
 
+  it("refuses a pilot who never finished signing up", async () => {
+    mocks.hasVerifiedEmail.mockResolvedValue(true);
+    const findMany = vi.fn(async () => [
+      { id: `attacker-${userSeq}`, suspended: false, pilotState: { appearanceNeedsSetup: false } },
+      { id: "defender-1", suspended: false, pilotState: { appearanceNeedsSetup: true } },
+    ]);
+    mocks.economyTx.mockImplementation((run: (tx: unknown) => unknown) => run({ $queryRaw: vi.fn(), user: { findMany } }));
+
+    const response = await POST(attack({ targetUserId: "defender-1" }));
+
+    expect(response.status).toBe(403);
+    await expect(response.json()).resolves.toMatchObject({ error: "That pilot cannot be attacked." });
+  });
+
   it("still answers 400 for a malformed body without reading verification", async () => {
     const response = await POST(
       new Request("http://localhost/api/game/battle", { method: "POST", body: "{not json" })

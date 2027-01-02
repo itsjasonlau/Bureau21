@@ -42,7 +42,7 @@ export async function POST(request: Request) {
 
   const validSlug = starterCharacters.some((c) => c.slug === characterSlug);
   if (!validSlug) {
-    return NextResponse.json({ error: "Unknown alien model." }, { status: 400 });
+    return NextResponse.json({ error: "That pilot does not exist. Pick another." }, { status: 400 });
   }
 
   const pilot = await getOrCreatePilotState(userId, auth.name);

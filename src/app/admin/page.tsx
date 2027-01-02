@@ -3,6 +3,7 @@ import { UserRoleManager } from "@/components/admin/user-role-manager";
 import { TopBar } from "@/components/layout/top-bar";
 import { actionButtonClass } from "@/components/ui/action-button";
 import { prisma } from "@/lib/prisma";
+import { escapeLike } from "@/lib/same-text";
 import type { Prisma } from "@prisma/client";
 import { getServerSession } from "next-auth";
 import Link from "next/link";
@@ -47,8 +48,8 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
         OR: [
           // Player reports link here with the reported account's id.
           { id: q },
-          { email: { contains: q, mode: "insensitive" } },
-          { name: { contains: q, mode: "insensitive" } },
+          { email: { contains: escapeLike(q), mode: "insensitive" } },
+          { name: { contains: escapeLike(q), mode: "insensitive" } },
         ],
       }
     : {};
