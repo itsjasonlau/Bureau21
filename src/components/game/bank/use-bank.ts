@@ -43,7 +43,7 @@ export function useBank(initial: Accounts, hasVentureCard: boolean): BankDesk {
       .catch((err) => console.warn("[bank] card check failed, keeping what the page loaded with", err));
   }, [hasVentureCard]);
 
-  async function send(key: string, url: string, body: Record<string, unknown>, describe: (after: Accounts) => BankReceipt) {
+  async function send(key: string, url: string, body: Record<string, unknown>, describe: (after: Accounts, data: BankAnswer) => BankReceipt) {
     if (busy) return;
     setBusy(key);
     setError(null);
@@ -56,7 +56,7 @@ export function useBank(initial: Accounts, hasVentureCard: boolean): BankDesk {
       }
       const after = withAnswer(accounts, data);
       setAccounts(after);
-      setReceipt(describe(after));
+      setReceipt(describe(after, data));
     } catch {
       setError("Connection error. Reload the page to check your balance before you try again.");
     } finally {
@@ -71,7 +71,7 @@ export function useBank(initial: Accounts, hasVentureCard: boolean): BankDesk {
     error,
     receipt,
     ask: (action, amount = UNUSED_BANK_AMOUNT, extra = {}) =>
-      send(action, "/api/game/bank", { action, amount, ...extra }, (after) => bankReceipt(action, amount, accounts, after, extra.recipientCallsign?.trim())),
+      send(action, "/api/game/bank", { action, amount, ...extra }, (after, data) => bankReceipt(action, amount, accounts, after, data.sentTo ?? extra.recipientCallsign?.trim())),
     askWealth: (action, amount = UNUSED_WEALTH_AMOUNT, extra = {}) =>
       send(`${action}:${extra.investmentId ?? ""}`, "/api/game/wealth", { action, amount, ...extra }, (after) => wealthReceipt(action, accounts, after)),
     clear: () => {

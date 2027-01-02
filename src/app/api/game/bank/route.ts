@@ -171,7 +171,7 @@ export async function POST(request: Request) {
         await tx.pilotState.update({ where: { id: recipient.id }, data: { credits: { increment: amt } } });
         return row;
       });
-      return json({ message: `Sent ${amt.toLocaleString()} ₡ to ${recipient.callsign}.`, ...balances(updated) });
+      return json({ message: `Sent ${amt.toLocaleString()} ₡ to ${recipient.callsign}.`, sentTo: recipient.callsign, ...balances(updated) });
     }
 
     // ── Take Loan ─────────────────────────────────────────────────────────

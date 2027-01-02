@@ -38,7 +38,7 @@ export function ScanForm({ filters, syndicates, isScanning, found, onChange, onS
         <Check label="Online now" hint="Did something in the last 15 minutes" checked={filters.onlineOnly} onChange={(on) => onChange("onlineOnly", on)} />
         <Check
           label="Can be attacked"
-          hint={`Leaves out pilots too low for your level, and new pilots in their first ${GAME_CONSTANTS.NEWBIE_PROTECTION_DAYS} days`}
+          hint={`Leaves out pilots too low for your level, and low level pilots in their first ${GAME_CONSTANTS.NEWBIE_PROTECTION_DAYS} days`}
           checked={filters.attackableOnly}
           onChange={(on) => onChange("attackableOnly", on)}
         />

@@ -8,6 +8,7 @@ import { LastFights, type FightLog } from "@/components/game/battle/last-fights"
 import { FightReport, fightLines } from "@/components/game/fight/fight-report";
 import { FightStage, type FightSide } from "@/components/game/fight/fight-stage";
 import { PilotBay } from "@/components/game/pilot-bay";
+import { useRefreshWhile } from "@/components/use-refresh-while";
 import { ActionButton, actionButtonClass } from "@/components/ui/action-button";
 import type { ArenaMatch } from "@/lib/arena-search";
 import type { BattleOutcome } from "@/lib/battle-engine";
@@ -21,6 +22,7 @@ interface Props {
   initialTarget?: string;
 }
 
+const REFUSED_REST_MS = 60_000;
 const HEALING = "It heals 1 every 2 minutes.";
 
 export function BattleHub({ logs, you, life, picks, initialTarget = "" }: Props) {
@@ -31,6 +33,7 @@ export function BattleHub({ logs, you, life, picks, initialTarget = "" }: Props)
   const [rival, setRival] = useState<ArenaMatch | null>(null);
   const [fought, setFought] = useState<{ outcome: BattleOutcome; replay: FightReplay } | null>(null);
   const isHurt = life.left < life.needed;
+  useRefreshWhile(isHurt && rival === null);
 
   async function fight(target: ArenaMatch) {
     if (isCalling) return;
@@ -49,7 +52,7 @@ export function BattleHub({ logs, you, life, picks, initialTarget = "" }: Props)
       if (!res.ok) {
         setRival(null);
         setRefusal({ text: data.error ?? "The fight did not start.", needsEmail: data.code === "email_unverified" });
-        if (data.isFightClosed === true) setRefused((current) => [...current, target.userId]);
+        if (data.isFightClosed === true) restPilot(target.userId);
         return;
       }
       setFought({ outcome: data.outcome, replay: replayOf(data.outcome) });
@@ -59,6 +62,12 @@ export function BattleHub({ logs, you, life, picks, initialTarget = "" }: Props)
     } finally {
       setIsCalling(false);
     }
+  }
+
+  /** The reason can pass at any time, so the button comes back after a minute. */
+  function restPilot(userId: string) {
+    setRefused((current) => [...current, userId]);
+    setTimeout(() => setRefused((current) => current.filter((id) => id !== userId)), REFUSED_REST_MS);
   }
 
   function leaveFloor() {

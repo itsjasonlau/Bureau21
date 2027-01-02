@@ -48,6 +48,8 @@ export type WealthAction = "buy_investment" | "claim_yield" | "collect_investmen
 export interface BankAnswer {
   error?: string;
   message?: string;
+  /** The pilot a transfer went to, as the game spells the name. */
+  sentTo?: string;
   credits?: number;
   creditsBank?: number;
   tokens?: number;

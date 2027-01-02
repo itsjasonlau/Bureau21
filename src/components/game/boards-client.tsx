@@ -8,6 +8,7 @@ import { BlockedPilots } from "@/components/game/player-block";
 import { ActionButton } from "@/components/ui/action-button";
 import { Panel } from "@/components/ui/panel";
 import { Paper } from "@/components/ui/paper";
+import { focusSoon } from "@/components/focus-soon";
 
 interface Props {
   initialPosts: BoardPost[];
@@ -104,11 +105,16 @@ export function BoardsClient({ initialPosts, currentUser, currentUserId, boardCa
     }
   }
 
-  const write = canPost ? <ActionButton variant="primary" onClick={() => setIsWriting(true)}>Write a post</ActionButton> : null;
+  function cancelWriting() {
+    setIsWriting(false);
+    focusSoon("write-post");
+  }
+
+  const write = canPost ? <ActionButton id="write-post" variant="primary" onClick={() => setIsWriting(true)}>Write a post</ActionButton> : null;
 
   return (
     <div className="space-y-4">
-      {isWriting ? <BoardForm onSubmit={submit} onCancel={() => setIsWriting(false)} /> : null}
+      {isWriting ? <BoardForm onSubmit={submit} onCancel={cancelWriting} /> : null}
       {error ? <p role="alert" className="text-[14px] text-danger">{error}</p> : null}
 
       {posts.length > 0 ? (

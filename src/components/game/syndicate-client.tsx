@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { ResultSheet } from "@/components/game/sheet/sheet-parts";
+import { focusSoon } from "@/components/focus-soon";
 import { ActionButton } from "@/components/ui/action-button";
 import { SYNDICATE_CREATION_COST } from "@/lib/syndicate";
 import { FoundSheet, type Founding } from "./syndicate/found-sheet";
@@ -86,6 +87,11 @@ export function SyndicateClient({ pilotId, credits: initialCredits, initialCurre
     setIsFounding(isOpen);
   }
 
+  function cancelFounding() {
+    openFounding(false);
+    focusSoon("start-syndicate");
+  }
+
   return (
     <div className="space-y-4">
       {news ? (
@@ -94,7 +100,7 @@ export function SyndicateClient({ pilotId, credits: initialCredits, initialCurre
         </ResultSheet>
       ) : null}
       {current ? <OwnSyndicatePanel syndicate={current} pilotId={pilotId} busy={busy} error={error} onLeave={leave} onHandOver={handOver} /> : null}
-      {!current && !news && isFounding ? <FoundSheet credits={credits} isBusy={busy === "found"} error={error} onFound={found} onCancel={() => openFounding(false)} /> : null}
+      {!current && !news && isFounding ? <FoundSheet credits={credits} isBusy={busy === "found"} error={error} onFound={found} onCancel={cancelFounding} /> : null}
       {!current && !news && !isFounding ? <JoinSheet isBusy={busy === "join"} error={error} onJoin={join} onFound={() => openFounding(true)} /> : null}
       {current && list.every(({ id }) => id === current.id) ? null : <SyndicateList list={list} ownId={current?.id ?? null} pilotId={pilotId} />}
     </div>

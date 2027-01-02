@@ -50,6 +50,7 @@ export function StudyHallClient({ courses, progress, motivation: firstMotivation
     setError(null);
     setReceipt(null);
     const lines: Line[] = [];
+    const taken = new Set<string>();
     let gained = 0;
     for (const { course, amount } of plan) {
       setStudyingSlug(course.slug);
@@ -61,12 +62,13 @@ export function StudyHallClient({ courses, progress, motivation: firstMotivation
       const { pointsGained, totalPoints, motivationLeft } = reply.data;
       gained += pointsGained;
       lines.push({ label: `${course.name}, ${lessons(amount)}`, value: plus(pointsGained) });
+      taken.add(course.slug);
       setPoints((current) => ({ ...current, [course.slug]: totalPoints }));
       motivation.settle(motivationLeft);
     }
     setStudyingSlug(null);
     if (lines.length === 0) return;
-    setAmounts({});
+    setAmounts((current) => Object.fromEntries(Object.entries(current).filter(([slug]) => !taken.has(slug))));
     setReceipt({
       id: resultId(),
       title: gained === 1 ? "You earned 1 point" : `You earned ${count(gained)} points`,

@@ -4,18 +4,23 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type { ReportLine } from "@/components/game/fight/fight-report";
 import { formatSignedStat } from "@/components/format";
-import type { FightPurse } from "@/lib/npc-entry";
+import { useRefreshWhile } from "@/components/use-refresh-while";
+import { entryBlock, type FightPurse } from "@/lib/npc-entry";
 import type { NpcFightResult } from "@/lib/npc-fight";
 
 /** A fight against a computer pilot. What the player has changes only once the fight has been shown. */
 export function useNpcFight(url: string, initial: FightPurse) {
   const router = useRouter();
-  const [purse, setPurse] = useState(initial);
+  /** What the last fight left, until the page brings newer numbers. */
+  const [after, setAfter] = useState<{ since: FightPurse; purse: FightPurse } | null>(null);
+  const purse = after?.since === initial ? after.purse : initial;
   const [result, setResult] = useState<NpcFightResult | null>(null);
   const [levelBefore, setLevelBefore] = useState(initial.level);
   const [isCalling, setIsCalling] = useState(false);
   const [isTold, setIsTold] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  useRefreshWhile(entryBlock(purse) !== null && result === null && !isCalling);
 
   async function fight(body?: object) {
     if (isCalling || !isTold) return;
@@ -45,7 +50,7 @@ export function useNpcFight(url: string, initial: FightPurse) {
   function tell() {
     setIsTold(true);
     if (!result) return;
-    setPurse({ credits: result.credits, lifeForce: result.lfRemaining, motivation: result.motivationLeft, level: result.level });
+    setAfter({ since: initial, purse: { credits: result.credits, lifeForce: result.lfRemaining, motivation: result.motivationLeft, level: result.level } });
     router.refresh();
   }
 

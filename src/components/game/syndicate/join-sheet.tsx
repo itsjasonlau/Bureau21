@@ -31,7 +31,7 @@ export function JoinSheet({ isBusy, error, onJoin, onFound }: JoinSheetProps) {
       <div className="mt-3"><SheetNote error={error} reason={tag.length < TAG_MIN ? "Type a tag from the list below, or one a friend gave you." : "You join at once. Nobody has to let you in."} /></div>
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[rgb(var(--t-paper-edge))] pt-4">
         <p className="text-[16px]">Want to lead one instead?</p>
-        <ActionButton onClick={onFound} disabled={isBusy}>Start your own</ActionButton>
+        <ActionButton id="start-syndicate" onClick={onFound} disabled={isBusy}>Start your own</ActionButton>
       </div>
     </Paper>
   );
