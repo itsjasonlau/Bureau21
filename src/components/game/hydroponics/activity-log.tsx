@@ -1,66 +1,26 @@
-"use client";
-
-import { displayLogMessage } from "@/lib/hydroponics/display";
+import { formatGameDateTime } from "@/components/format";
 import type { EventLogEntry } from "@/lib/hydroponics/types";
-import { useState } from "react";
-import { formatGameTime } from "@/components/format";
+import { plainLog } from "./farm-text";
 
-interface Props {
-  log: EventLogEntry[];
-}
+const SHOWN = 20;
 
-export function ActivityLog({ log }: Props) {
-  const [expanded, setExpanded] = useState(false);
-  const recent = log.slice(-20).reverse();
-
-  return (
-    <div className="rounded-lg border border-slate-800 bg-[#080a0d]">
-      <button
-        onClick={() => setExpanded(!expanded)}
-        className="flex w-full items-center justify-between px-3 py-2 text-[10px]"
-        aria-expanded={expanded}
-        aria-label="Toggle activity log"
-      >
-        <span className="text-slate-500 uppercase tracking-[0.15em]">Activity Log</span>
-        <span className="text-slate-400">{expanded ? "▲" : "▼"}</span>
-      </button>
-
-      {expanded && (
-        <div className="border-t border-slate-800 max-h-48 overflow-y-auto scrollbar-thin">
-          {recent.length === 0 ? (
-            <p className="px-3 py-4 text-[11px] text-slate-400 text-center">No activity yet</p>
-          ) : (
-            <ActivityLogEntries entries={recent} />
-          )}
-        </div>
-      )}
-    </div>
-  );
-}
-
-export function ActivityLogEntries({ entries }: { entries: EventLogEntry[] }) {
+export function ActivityLog({ log }: { log: readonly EventLogEntry[] }) {
+  const recent = log.slice(-SHOWN).reverse();
   return (
     <>
-      {entries.map((entry, i) => (
-        <div
-          key={i}
-          className={`flex items-start gap-2 border-b border-slate-800/50 px-3 py-1.5 last:border-0
-            ${entry.type === "harvest" ? "text-emerald-500/80" : ""}
-            ${entry.type === "event" ? "text-amber-500/80" : ""}
-            ${entry.type === "sale" ? "text-amber-400/80" : ""}
-            ${entry.type === "purchase" ? "text-cyan-500/80" : ""}
-            ${entry.type === "staff" ? "text-blue-400/80" : ""}
-            ${entry.type === "tech" ? "text-purple-400/80" : ""}
-            ${entry.type === "info" ? "text-slate-500" : ""}
-          `}
-        >
-          <span className="text-xs flex-shrink-0">{entry.icon}</span>
-          <p className="text-[11px] leading-snug flex-1">{displayLogMessage(entry.message)}</p>
-          <span className="text-[10px] text-slate-400 flex-shrink-0 tabular-nums font-mono">
-            {formatGameTime(entry.timestamp)}
-          </span>
-        </div>
-      ))}
+      <h2 className="text-[18px] font-semibold text-ink">What happened on your farm</h2>
+      {recent.length === 0
+        ? <p className="mt-2 text-[16px] text-ink-muted">Nothing yet. Plant something to start.</p>
+        : <ul className="mt-2 divide-y divide-edge"><ActivityLogEntries entries={recent} /></ul>}
     </>
   );
+}
+
+export function ActivityLogEntries({ entries }: { entries: readonly EventLogEntry[] }) {
+  return entries.map((entry, i) => (
+    <li key={`${entry.timestamp}-${i}`} className="flex flex-wrap items-baseline justify-between gap-x-6 py-3 last:pb-0">
+      <p className="text-[16px] text-ink">{plainLog(entry.message)}</p>
+      <p className="text-[14px] tabular-nums text-ink-muted">{formatGameDateTime(entry.timestamp)}</p>
+    </li>
+  ));
 }

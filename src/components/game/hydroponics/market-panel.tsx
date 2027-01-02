@@ -1,146 +1,124 @@
 "use client";
 
-import { CROPS, QUALITY_TIERS } from "@/lib/hydroponics/config";
+import { useId, useState } from "react";
+import { amountOf, cleanAmount, countOf, whole } from "@/components/game/sheet/amount";
+import { ResultSheet } from "@/components/game/sheet/sheet-parts";
+import { ActionButton } from "@/components/ui/action-button";
+import { Panel } from "@/components/ui/panel";
+import { topTier } from "@/lib/garden/predict";
+import { CROPS, QUALITY_TIERS, type CropDef } from "@/lib/hydroponics/config";
+import { cropDisplayName } from "@/lib/hydroponics/display";
+import { getInventoryCap, getSellPrice, inventoryKey, inventoryTotal } from "@/lib/hydroponics/engine";
 import type { HydroponicsGameState } from "@/lib/hydroponics/types";
-import { getSellPrice, inventoryKey, inventoryTotal, getInventoryCap } from "@/lib/hydroponics/engine";
-import { useState } from "react";
+import { CropArt } from "./crop-art";
+import { Outcome } from "./farm-parts";
+import { gradeName } from "./farm-text";
+
+export interface Sale { cropId: string; tier: number; amount: number; total: number }
 
 interface Props {
   state: HydroponicsGameState;
   credits: number;
+  /** The last sale, until the pilot puts the receipt away. */
+  sale?: Sale | null;
+  error?: string | null;
+  isSelling?: boolean;
   onSell: (cropId: string, tier: number, amount: number) => void;
   onClose: () => void;
 }
 
-/** Mini sparkline rendered as inline SVG */
-function Sparkline({ data, color }: { data: number[]; color: string }) {
-  if (data.length < 2) return null;
-  const min = Math.min(...data);
-  const max = Math.max(...data);
-  const range = max - min || 1;
-  const w = 80;
-  const h = 24;
-  const points = data.map((v, i) => `${(i / (data.length - 1)) * w},${h - ((v - min) / range) * h}`).join(" ");
-  return (
-    <svg width={w} height={h} className="inline-block" aria-hidden="true">
-      <polyline points={points} fill="none" stroke={color} strokeWidth="1.5" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
-function TrendArrow({ data }: { data: number[] }) {
-  if (data.length < 2) return <span className="text-slate-500">━</span>;
-  const recent = data[data.length - 1];
-  const prev = data[data.length - 2];
-  if (recent > prev) return <span className="text-emerald-400">▲</span>;
-  if (recent < prev) return <span className="text-red-400">▼</span>;
-  return <span className="text-slate-500">━</span>;
-}
-
-export function MarketPanel({ state, credits, onSell, onClose }: Props) {
-  const [sellAmounts, setSellAmounts] = useState<Record<string, number>>({});
-  const maxTierOwned = Math.max(...state.properties.map((p) => {
-    return parseInt(p.id.replace("p", "")) || 1;
-  }));
-
-  const unlockedCrops = CROPS.filter((c) => c.unlockTier <= maxTierOwned);
+export function MarketPanel({ state, credits, sale, error, isSelling = false, onSell, onClose }: Props) {
+  const stored = inventoryTotal(state.inventory);
+  const stacks = CROPS.flatMap((crop) => QUALITY_TIERS.map(({ tier }) => ({ crop, tier, have: state.inventory[inventoryKey(crop.id, tier)] ?? 0 }))).filter(({ have }) => have > 0);
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <div>
-          <h3 className="text-sm font-bold text-amber-300">Market</h3>
-          <p className="text-[11px] text-slate-500">Prices update every 15 minutes. Buy low, sell high.</p>
-        </div>
-        <button onClick={onClose} className="text-[10px] text-slate-500 hover:text-white" aria-label="Close market">✕</button>
-      </div>
-
-      <div className="space-y-2">
-        {unlockedCrops.map((crop) => {
-          const price = state.marketPrices[crop.id] ?? crop.basePrice;
-          const history = state.marketHistory[crop.id] ?? [];
-          const high24 = history.length > 0 ? Math.max(...history) : price;
-          const low24 = history.length > 0 ? Math.min(...history) : price;
-
-          // Inventory for this crop across all tiers
-          const tiers = QUALITY_TIERS.filter((q) => {
-            const key = inventoryKey(crop.id, q.tier);
-            return (state.inventory[key] ?? 0) > 0;
-          });
-
-          return (
-            <div key={crop.id} className="rounded-lg border border-slate-800 bg-[#0a0d11] p-3">
-              <div className="flex items-center gap-3">
-                <span className="text-lg">{crop.icon}</span>
-                <div className="flex-1">
-                  <div className="flex items-center gap-2">
-                    <span className="text-[11px] font-semibold text-slate-200">{crop.name}</span>
-                    <TrendArrow data={history} />
-                  </div>
-                  <div className="flex items-center gap-3 text-[11px] text-slate-500">
-                    <span>Now: <span className="text-amber-400 font-mono">{price.toFixed(0)} cr</span></span>
-                    <span>Hi: <span className="text-emerald-400 font-mono">{high24.toFixed(0)}</span></span>
-                    <span>Lo: <span className="text-red-400 font-mono">{low24.toFixed(0)}</span></span>
-                  </div>
-                </div>
-                <Sparkline data={history} color="#34d399" />
-              </div>
-
-              {/* Sell controls per quality tier */}
-              {tiers.length > 0 && (
-                <div className="mt-2 space-y-1 border-t border-slate-800 pt-2">
-                  {tiers.map((q) => {
-                    const key = inventoryKey(crop.id, q.tier);
-                    const have = state.inventory[key] ?? 0;
-                    const sellKey = `${crop.id}:${q.tier}`;
-                    const amt = sellAmounts[sellKey] ?? 0;
-                    const unitPrice = getSellPrice(crop.id, q.tier, state.marketPrices, state.activeEvents);
-
-                    return (
-                      <div key={q.tier} className="flex items-center gap-2 text-[11px]">
-                        <span className={`w-16 ${q.color} font-semibold`}>{q.name}</span>
-                        <span className="text-slate-500 w-8 text-right font-mono">{have}</span>
-                        <span className="text-slate-400">@</span>
-                        <span className="text-amber-400 font-mono w-12">{unitPrice} cr</span>
-                        <input
-                          type="number"
-                          min={0}
-                          max={have}
-                          value={amt}
-                          onChange={(e) => setSellAmounts((prev) => ({ ...prev, [sellKey]: Math.min(have, Math.max(0, parseInt(e.target.value) || 0)) }))}
-                          className="w-14 rounded bg-slate-800 px-1.5 py-0.5 text-base sm:text-[11px] text-white border border-slate-700 text-center"
-                          aria-label={`Amount of ${q.name} ${crop.name} to sell`}
-                        />
-                        <button
-                          onClick={() => { onSell(crop.id, q.tier, amt); setSellAmounts((prev) => ({ ...prev, [sellKey]: 0 })); }}
-                          disabled={amt <= 0}
-                          className="rounded bg-amber-700/60 px-2 py-0.5 text-[11px] font-semibold text-amber-200 hover:bg-amber-600/60 disabled:opacity-30 transition-colors"
-                          aria-label={`Sell ${amt} ${q.name} ${crop.name}`}
-                        >
-                          Sell
-                        </button>
-                        <button
-                          onClick={() => { onSell(crop.id, q.tier, have); setSellAmounts((prev) => ({ ...prev, [sellKey]: 0 })); }}
-                          disabled={have <= 0}
-                          className="text-[10px] text-slate-500 hover:text-amber-400"
-                          aria-label={`Sell all ${q.name} ${crop.name}`}
-                        >
-                          All
-                        </button>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          );
-        })}
-      </div>
-
-      {/* Inventory summary */}
-      <div className="rounded border border-slate-800 bg-[#080a0d] p-2 text-[11px] text-slate-500">
-        Inventory: {inventoryTotal(state.inventory)} / {getInventoryCap(state.techUnlocked)} units
-      </div>
+      {sale ? (
+        <ResultSheet
+          form="Form 65"
+          subject="Sale receipt"
+          title={`You sold ${whole(sale.amount)} ${gradeName(sale.tier)} ${cropDisplayName(sale.cropId)}`}
+          stamp="Paid"
+          rows={[{ label: "You got, in credits", value: whole(sale.total) }, { label: "Price each", value: whole(sale.total / sale.amount) }, { label: "You carry", value: whole(credits) }]}
+        >
+          <ActionButton variant="primary" onClick={onClose}>{stacks.length > 0 ? "Sell more" : "Back to your farm"}</ActionButton>
+        </ResultSheet>
+      ) : null}
+      <Panel aria-labelledby="farm-sell-title">
+        <h2 id="farm-sell-title" tabIndex={-1} className="text-[20px] font-semibold text-ink outline-none">Your store</h2>
+        <p className="mt-1 text-[14px] text-ink-muted">{whole(stored)} of {whole(getInventoryCap(state.techUnlocked))} spaces used. Nothing here goes bad.</p>
+        <Outcome error={error} />
+        {stacks.length === 0
+          ? <p className="mt-4 text-[16px] text-ink-muted">Nothing to sell yet. Harvest a plot first.</p>
+          : (
+            <ul className="mt-2 divide-y divide-edge">
+              {stacks.map(({ crop, tier, have }) => (
+                // A new count starts the box at "all of them" again.
+                <Stack key={`${crop.name}-${tier}-${have}`} crop={crop} tier={tier} have={have} price={getSellPrice(crop.id, tier, state.marketPrices, state.activeEvents)} isSelling={isSelling} onSell={onSell} />
+              ))}
+            </ul>
+          )}
+        <Prices state={state} />
+      </Panel>
     </div>
+  );
+}
+
+interface StackProps { crop: CropDef; tier: number; have: number; price: number; isSelling: boolean; onSell: Props["onSell"] }
+
+function Stack({ crop, tier, have, price, isSelling, onSell }: StackProps) {
+  const id = useId();
+  const [text, setText] = useState(String(have));
+  const amount = amountOf(text);
+  const isTooMany = amount > have;
+  const name = `${gradeName(tier)} ${crop.name}`;
+  return (
+    <li className="py-4">
+      <div className="flex items-center gap-3">
+        <CropArt cropId={crop.id} size={48} />
+        <div className="min-w-0">
+          <h3 className="text-[16px] font-semibold text-ink">{crop.name}</h3>
+          <p className="text-[14px] text-ink-muted">{whole(have)} {gradeName(tier)}, {countOf(price, "credit")} each</p>
+        </div>
+      </div>
+      <div className="mt-3 flex gap-2">
+        <label htmlFor={id} className="sr-only">How many {name} to sell</label>
+        <input
+          id={id}
+          type="text"
+          inputMode="numeric"
+          autoComplete="off"
+          value={text}
+          onChange={(event) => setText(cleanAmount(event.target.value))}
+          className="min-h-[44px] w-24 shrink-0 rounded-control border border-edge-strong bg-surface-sunken px-3 text-center text-[18px] font-semibold tabular-nums text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+        />
+        <ActionButton className="flex-1" onClick={() => onSell(crop.id, tier, amount)} disabled={amount < 1 || isTooMany} loading={isSelling} loadingLabel="Selling" aria-label={isTooMany ? `You only have ${have} ${name}` : `Sell ${amount} ${name} for ${price * amount} credits`}>
+          {amount < 1 ? "Type how many" : isTooMany ? `You have ${whole(have)}` : `Sell for ${whole(price * amount)}`}
+        </ActionButton>
+      </div>
+    </li>
+  );
+}
+
+/** Today's price of everything the pilot can grow, next to what it usually is. */
+function Prices({ state }: { state: HydroponicsGameState }) {
+  const tier = topTier(state);
+  return (
+    <details className="mt-2 border-t border-edge pt-2">
+      <summary className="min-h-[44px] cursor-pointer py-2.5 text-[16px] font-semibold text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">Prices now</summary>
+      <table className="w-full text-[14px] tabular-nums text-ink">
+        <thead><tr className="text-left text-ink-muted"><th className="py-2 font-normal">Standard grade</th><th className="py-2 text-right font-normal">Now</th><th className="py-2 text-right font-normal">Usual</th></tr></thead>
+        <tbody>
+          {CROPS.filter((crop) => crop.unlockTier <= tier).map((crop) => (
+            <tr key={crop.name} className="border-t border-edge">
+              <th scope="row" className="py-3 text-left font-semibold">{crop.name}</th>
+              <td className="py-3 text-right">{whole(Math.round(state.marketPrices[crop.id] ?? crop.basePrice))}</td>
+              <td className="py-3 text-right text-ink-muted">{whole(crop.basePrice)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="mt-2 text-[14px] text-ink-muted">Prices move every 15 minutes. Open this page again to see the new ones.</p>
+    </details>
   );
 }

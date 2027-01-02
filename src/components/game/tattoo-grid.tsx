@@ -67,7 +67,7 @@ export function TattooGrid({ currentSlug, worn, credits, cost, buy }: TattooGrid
     <>
       <div ref={receiptRef} role="status" tabIndex={-1} className="scroll-mt-20 outline-none">
         {receipt ? (
-          <Paper form="Form 64" subject="Change of appearance">
+          <Paper form="Form 67" subject="Change of appearance">
             <Receipt {...receipt} />
             <Link href="/house" className={actionButtonClass({ variant: "primary", className: "mt-4" })}>See yourself at your House</Link>
           </Paper>
