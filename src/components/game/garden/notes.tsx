@@ -76,7 +76,7 @@ export function AwayNote({ report, onClose }: { report: OfflineReport; onClose: 
       <p className="text-lg font-bold">While you were away for {formatWait(report.elapsedHours * HOUR_MS)}</p>
       {report.ripeWaiting > 0 && <p className="mt-1 text-sm">{report.ripeWaiting === 1 ? "One bed is" : `${report.ripeWaiting} beds are`} ripe and waiting for you.</p>}
       {crops.length > 0 && <p className="mt-1 text-sm">Your robots picked {crops.map(([id, n]) => `${money(n)} ${cropDisplayName(id)}`).join(", ")}.{report.autoReplants > 0 ? ` ${report.autoReplants} beds were planted again.` : ""}</p>}
-      {report.wagesDeducted > 0 && <p className="mt-1 text-sm">Robots were paid {money(report.wagesDeducted)} credits.</p>}
+      {report.wagesDeducted > 0 && <p className="mt-1 text-sm">Robots were paid {money(report.wagesDeducted)} {report.wagesDeducted === 1 ? "credit" : "credits"}.</p>}
       {report.restingStaff.length > 0 && <p className="mt-1 text-sm">{report.restingStaff.join(", ")} took a rest, because there was not enough to pay them. You owe nothing.</p>}
       <div className="mt-3"><Act onClick={onClose}>Good</Act></div>
     </Card>

@@ -16,10 +16,10 @@ function buildFormatter(options: Intl.DateTimeFormatOptions): Intl.DateTimeForma
 }
 
 const FORMATTERS = {
-  date: buildFormatter({ year: "numeric", month: "numeric", day: "numeric" }),
+  date: buildFormatter({ year: "numeric", month: "short", day: "numeric" }),
   shortDate: buildFormatter({ month: "short", day: "numeric" }),
-  time: buildFormatter({ hour: "2-digit", minute: "2-digit" }),
-  shortDateTime: buildFormatter({ month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }),
+  time: buildFormatter({ hour: "2-digit", minute: "2-digit", hourCycle: "h23" }),
+  shortDateTime: buildFormatter({ month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }),
 } as const;
 
 export type GameDateStyle = keyof typeof FORMATTERS;
@@ -30,7 +30,7 @@ function format(value: DateInput, style: GameDateStyle): string {
   return FORMATTERS[style].format(date);
 }
 
-/** "11/18/2026" */
+/** "Nov 18, 2026" */
 export function formatGameDate(value: DateInput): string {
   return format(value, "date");
 }

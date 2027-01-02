@@ -88,9 +88,8 @@ export function ChartGround({ chart, entries, selectedKey, glowId, onSelect }: C
           x={title.at[0]}
           y={title.at[1]}
           textAnchor={title.anchor}
-          className="font-display fill-ink-muted uppercase"
+          className="fill-ink-muted font-semibold"
           fontSize={chart.width > 500 ? 14 : 11}
-          letterSpacing="2.5"
         >
           {title.name}
         </text>

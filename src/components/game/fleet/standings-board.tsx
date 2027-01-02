@@ -45,7 +45,7 @@ function Row({ row, format }: { row: StandingRow; format: BoardText["format"] })
         row.isYou ? "bg-accent/10" : ""
       } ${isLeader ? "min-h-[64px]" : "min-h-[48px]"}`}
     >
-      <span className={`tabular-nums ${isLeader ? "font-display text-3xl text-accent" : "text-base font-semibold text-ink-muted"}`}>
+      <span className={`tabular-nums ${isLeader ? "text-3xl font-semibold text-accent" : "text-base font-semibold text-ink-muted"}`}>
         <span className="sr-only">Place </span>
         {row.place}
       </span>

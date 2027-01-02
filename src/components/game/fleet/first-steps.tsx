@@ -31,7 +31,7 @@ function StepList({ current }: { current: number }) {
               isCurrent ? "border-accent font-semibold text-ink" : "border-transparent text-ink-muted"
             }`}
           >
-            <span className={`font-display text-sm ${isCurrent ? "text-accent" : ""}`}>{index + 1}</span>
+            <span className={`text-sm font-semibold tabular-nums ${isCurrent ? "text-accent" : ""}`}>{index + 1}</span>
             <span>
               {label}
               {isDone ? <span className="text-success"> (done)</span> : null}
@@ -43,8 +43,8 @@ function StepList({ current }: { current: number }) {
   );
 }
 
-export function StepAction({ action }: { action: NextStep["action"] }) {
-  const className = actionButtonClass({ variant: "primary", className: "w-full sm:w-auto" });
+export function StepAction({ action, variant = "primary" }: { action: NextStep["action"]; variant?: "primary" | "secondary" }) {
+  const className = actionButtonClass({ variant, className: "w-full sm:w-auto" });
   if (action.href.startsWith("#")) {
     return (
       <a href={action.href} className={className}>
@@ -71,7 +71,7 @@ export function FirstSteps({ state }: { state: FleetState }) {
         pirate={step.current === 1}
         sizes="(min-width: 640px) 560px, 300px"
         eager
-        className="fleet-hull fleet-rolled-out absolute right-[-3rem] top-[-1rem] h-auto w-[280px] sm:right-0 sm:top-1/2 sm:mt-[-175px] sm:w-[520px]"
+        className="fleet-hull fleet-rolled-out absolute right-2 top-0 h-auto w-[250px] sm:right-0 sm:top-1/2 sm:mt-[-175px] sm:w-[520px]"
       />
       <div className="fleet-steps-shade absolute inset-0" />
       <div className="relative flex flex-col items-start gap-4 p-4 pt-32 sm:min-h-[250px] sm:justify-center sm:p-8">

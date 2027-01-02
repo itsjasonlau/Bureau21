@@ -72,8 +72,8 @@ export function FittingRoom({ slug, owned, shown, now, next, selectedId, onSlot,
             })}
           </ul>
           <dl className={styles.numbers}>
-            <Strength label="ATK" now={now.atk} next={next.atk} />
-            <Strength label="DEF" now={now.def} next={next.def} />
+            <Strength label="Attack" now={now.atk} next={next.atk} />
+            <Strength label="Defence" now={now.def} next={next.def} />
           </dl>
         </div>
         <div className={styles.detail}>{detail}</div>

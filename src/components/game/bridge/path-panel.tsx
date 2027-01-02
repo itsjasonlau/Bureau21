@@ -7,7 +7,7 @@ export interface PathGroup {
 }
 
 function StepMark({ done, number }: { done: boolean; number: number }) {
-  if (!done) return <span className="w-4 shrink-0 font-display text-sm text-ink-faint" aria-hidden="true">{number}</span>;
+  if (!done) return <span className="w-4 shrink-0 text-sm font-semibold tabular-nums text-ink-faint" aria-hidden="true">{number}</span>;
   return (
     <svg aria-hidden="true" viewBox="0 0 16 16" className="mt-0.5 h-4 w-4 shrink-0 text-success" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
       <path d="M2.5 8.5 6.2 12 13.5 4.5" />

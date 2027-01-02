@@ -240,7 +240,7 @@ export function landConditions(pilot: LandApplicant, now: Date): LandCondition[]
   return [
     { key: "raid", met: pilot.raidsFinished >= 1, label: "Win one pirate raid" },
     { key: "email", met: pilot.emailOk, label: "Verify your email address" },
-    { key: "age", met: hours === 0, label: `Account ${ACCOUNT_DAYS} days old${hours > 0 ? `. ${hoursToGo(hours)}` : ""}` },
+    { key: "age", met: hours === 0, label: `Account at least ${ACCOUNT_DAYS} days old${hours > 0 ? `. ${hoursToGo(hours)}` : ""}` },
   ];
 }
 

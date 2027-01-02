@@ -129,7 +129,7 @@ export function SectorMap({ children, ...props }: SectorMapProps) {
       ref={frame}
       id="map"
       aria-labelledby="map-title"
-      className="fleet-space scroll-mt-28 overflow-hidden max-sm:-mx-4 sm:max-md:-mx-6 md:rounded-panel md:ring-1 md:ring-edge"
+      className="fleet-space scroll-mt-28 overflow-hidden rounded-panel ring-1 ring-edge"
     >
       <h2 id="map-title" className="sr-only">
         Inner sectors

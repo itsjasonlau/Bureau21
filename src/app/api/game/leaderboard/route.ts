@@ -2,7 +2,6 @@ import { FINDABLE_PILOT } from "@/lib/pilot-visibility";
 import { prisma } from "@/lib/prisma";
 import { Prisma } from "@prisma/client";
 import { requireUser } from "@/lib/require-user";
-import { unstable_cache } from "next/cache";
 import { NextResponse } from "next/server";
 
 type Category = "overall" | "pvp" | "wealth" | "xp";
@@ -22,13 +21,8 @@ function isCategory(value: string | null): value is Category {
   return value !== null && Object.prototype.hasOwnProperty.call(ORDER_MAP, value);
 }
 
-/**
- * The top 25 is the same for every viewer, so each category is computed at
- * most once per 60s across requests (unstable_cache keys on the argument).
- * Only `isYou` is per-viewer and is added after the cache.
- */
-const getTopPilots = unstable_cache(
-  async (category: Category) => {
+/** Read fresh each time: an old copy contradicts the level shown elsewhere on the same page. */
+async function getTopPilots(category: Category) {
     const pilots = await prisma.pilotState.findMany({
       where: FINDABLE_PILOT,
       orderBy: ORDER_MAP[category],
@@ -55,10 +49,7 @@ const getTopPilots = unstable_cache(
       sector: p.currentSector,
       characterSlug: p.characterSlug,
     }));
-  },
-  ["leaderboard-top25-v2"],
-  { revalidate: 60, tags: ["leaderboard"] }
-);
+}
 
 export async function GET(request: Request) {
   const auth = await requireUser();

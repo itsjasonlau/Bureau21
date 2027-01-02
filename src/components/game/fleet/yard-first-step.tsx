@@ -20,7 +20,7 @@ export function YardFirstStep({ state }: { state: FleetState }) {
           {detail}
         </p>
       </div>
-      <div className="w-full sm:w-auto"><StepAction action={action} /></div>
+      <div className="w-full sm:w-auto"><StepAction action={action} variant="secondary" /></div>
     </Panel>
   );
 }

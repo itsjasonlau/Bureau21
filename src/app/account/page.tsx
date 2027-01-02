@@ -6,7 +6,6 @@ import { PageFrame } from "@/components/layout/page-frame";
 import { Paper, Stamp } from "@/components/ui/paper";
 import { INVENTORY_CAP } from "@/lib/constants";
 import { getOrCreatePilotState } from "@/lib/game-state";
-import { NAV_LABELS } from "@/lib/navigation";
 import { prisma } from "@/lib/prisma";
 import { getStarterCharacter } from "@/lib/starter-characters";
 import { getServerSession } from "next-auth";
@@ -18,11 +17,6 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const LINKS = [
   { label: "Settings", href: "/settings" },
   { label: "QuickPosts", href: "/quickposts" },
-  { label: "House", href: "/house" },
-  { label: NAV_LABELS.gear, href: "/inventory" },
-  { label: "Bank", href: "/bank" },
-  { label: "Gym", href: "/gym" },
-  { label: "Battle", href: "/battle" },
 ] as const;
 
 export default async function AccountPage() {
@@ -65,7 +59,7 @@ export default async function AccountPage() {
         <Paper subject="Pilot record">
           <div className="flex items-start justify-between gap-4">
             <h2 className="min-w-0 text-[24px] font-semibold leading-tight [overflow-wrap:anywhere]">{pilot.callsign}</h2>
-            <Stamp isGood={!user.suspended}>{user.suspended ? "Suspended" : "Active"}</Stamp>
+            {user.suspended ? <Stamp isGood={false}>Suspended</Stamp> : null}
           </div>
           <dl className="mt-4 grid gap-x-8 sm:grid-cols-2">
             {details.map(({ label, value }) => (

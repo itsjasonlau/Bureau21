@@ -71,7 +71,10 @@
     padding-top: 28px;
   }
   .art {
-    object-position: 66% center;
+    object-position: 84% center;
+    /* The bright heart of the station shows under the button. */
+    transform: translateY(36%);
+    mask-image: linear-gradient(180deg, transparent, #000 26%);
   }
   .shade {
     background: linear-gradient(180deg, #040b12 0%, #040b12e6 46%, #040b1233 68%, #080f13 100%);

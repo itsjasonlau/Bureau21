@@ -64,10 +64,9 @@
 .pop {
   position: absolute;
   z-index: 2;
-  top: 15%;
+  top: max(15%, 84px);
   left: calc(50% - var(--out));
   translate: -50% 0;
-  font-family: var(--font-display), "Segoe UI", sans-serif;
   font-size: calc(1.2rem + 1.5rem * var(--weight, 0));
   font-weight: 800;
   text-shadow: 0 2px 0 #0d1518, 0 0 10px #0d1518;
@@ -75,12 +74,12 @@
 }
 .pop[data-on="rival"] { left: calc(50% + var(--out)); }
 .pop[data-kind="crit"] { color: #ffd27a; font-size: calc(1.6rem + 1.7rem * var(--weight, 0)); }
-.pop[data-kind="dodge"] { font-family: inherit; font-size: 1.1rem; }
+.pop[data-kind="dodge"] { font-size: 1.1rem; }
 @keyframes pop {
   from { opacity: 0; transform: translateY(14px) scale(0.6); }
   22% { opacity: 1; transform: translateY(-4px) scale(1.08); }
   70% { opacity: 1; }
-  to { opacity: 0; transform: translateY(-34px) scale(1); }
+  to { opacity: 0; transform: translateY(-22px) scale(1); }
 }
 .under { display: flex; min-height: 44px; align-items: center; justify-content: center; font-size: 14px; color: rgb(var(--t-ink-muted)); }
 

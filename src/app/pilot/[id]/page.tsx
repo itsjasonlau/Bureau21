@@ -116,7 +116,7 @@ export default async function PilotProfilePage({ params }: { params: Promise<{ i
           online={isOnline}
           facts={[
             { label: "Level", value: pilot.level },
-            ...(isOwnProfile ? [{ label: "ATK", value: atk }, { label: "DEF", value: def }] : []),
+            ...(isOwnProfile ? [{ label: "Attack", value: atk }, { label: "Defence", value: def }] : []),
             { label: "Kills", value: pilot.kills },
             { label: "Bounty", value: `${pilot.bounty.toLocaleString("en-US")} credits` },
             { label: "On the station for", value: `${accountAgeDays} ${accountAgeDays === 1 ? "day" : "days"}` },
@@ -140,7 +140,7 @@ export default async function PilotProfilePage({ params }: { params: Promise<{ i
           />
         )}
 
-        <div className="grid gap-5 md:grid-cols-2">
+        <div className="grid items-start gap-5 md:grid-cols-2">
           <Panel>
             <SectionHeader title={`${pilot.callsign}'s condition`} className="mb-2" />
             {isOwnProfile ? <StatList

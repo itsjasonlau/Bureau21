@@ -79,7 +79,7 @@ export default async function HousePage() {
 
         <HealthSection pilot={pilot} />
         <FightsSection record={record} />
-        <div className={`grid gap-5 ${jobs.length > 0 ? "lg:grid-cols-2" : ""}`}>
+        <div className={`grid items-start gap-5 ${jobs.length > 0 ? "lg:grid-cols-2" : ""}`}>
           <SuppliesSection pilot={pilot} />
           {jobs.length > 0 ? <OneTimeJobs jobs={jobs} /> : null}
         </div>

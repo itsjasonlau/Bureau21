@@ -338,7 +338,7 @@ describe("launchBlock", () => {
     expect(landConditions(nothing, now)).toEqual([
       { key: "raid", met: false, label: "Win one pirate raid" },
       { key: "email", met: false, label: "Verify your email address" },
-      { key: "age", met: false, label: "Account 3 days old. About 72 hours to go." },
+      { key: "age", met: false, label: "Account at least 3 days old. About 72 hours to go." },
     ]);
     for (const raidsFinished of [0, 1]) {
       for (const emailOk of [false, true]) {

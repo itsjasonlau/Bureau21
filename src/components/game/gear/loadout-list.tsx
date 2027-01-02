@@ -1,4 +1,4 @@
-import { itemEffectInWords } from "@/lib/item-bonus";
+import { itemEffectText } from "@/lib/item-bonus";
 import { itemRank } from "@/lib/wardrobe/picture";
 import { GEAR_SLOTS, loadout, SLOT_NAMES, type GearItem } from "@/lib/wardrobe/try-on";
 import { ItemPicture } from "./item-picture";
@@ -18,7 +18,7 @@ export function LoadoutList({ items }: { items: readonly Omit<GearItem, "id">[] 
                 <span className="min-w-0">
                   <span className="block text-[14px] font-semibold leading-tight text-ink">{item.name}</span>
                   <span className="mt-0.5 block text-[14px] leading-snug text-ink-muted">
-                    {itemRank(item.name, item.type, item.tier)}. {itemEffectInWords(item)}
+                    {itemRank(item.name, item.type, item.tier)}. {itemEffectText(item)}
                   </span>
                 </span>
               </>

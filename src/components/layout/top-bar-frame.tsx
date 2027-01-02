@@ -29,7 +29,7 @@ export function TopBarFrame({ isAdmin, quicklinks, pilotSlot, banner = null }: T
             <Link
               href={lobbyLink.href}
               aria-label={`Bureau 21 ${lobbyLink.label}`}
-              className="font-display shrink-0 text-sm uppercase tracking-[0.22em] text-accent"
+              className="font-display shrink-0 whitespace-nowrap text-[18px] font-bold text-ink"
             >
               Bureau 21
             </Link>

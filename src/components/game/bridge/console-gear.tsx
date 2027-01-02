@@ -5,7 +5,7 @@ import { useState } from "react";
 import type { Console, InventoryItem } from "@/components/game/bridge/use-console";
 import { ItemPicture } from "@/components/game/gear/item-picture";
 import { ActionButton } from "@/components/ui/action-button";
-import { itemEffectInWords } from "@/lib/item-bonus";
+import { itemEffectText } from "@/lib/item-bonus";
 import { itemRank } from "@/lib/wardrobe/picture";
 
 const MAX_SLOTS = 20;
@@ -49,7 +49,7 @@ function GearRow({ item, game, isConfirming, onConfirming }: GearRowProps) {
       <div className="min-w-0 flex-1 basis-44">
         <p className={`text-[15px] font-semibold ${TIER_CLASS[item.tier] ?? "rarity-common"} rarity-text`}>{item.name}</p>
         <p className="mt-0.5 text-[14px] text-ink-muted">
-          {item.type === "special" ? "Special item" : `${itemRank(item.name, item.type, item.tier)} ${item.type}`}{item.equipped ? ", equipped" : ""}. {itemEffectInWords(item)}.
+          {item.type === "special" ? "Special item" : `${itemRank(item.name, item.type, item.tier)} ${item.type}`}{item.equipped ? ", equipped" : ""}. {itemEffectText(item)}.
         </p>
       </div>
       {isConfirming ? (
