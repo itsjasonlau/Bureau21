@@ -9,8 +9,8 @@ const LAMPS: readonly Lamp[] = [
   { size: [0.35, 5], at: [-5, 1.8, -1], color: "#dff3ff", power: 9 },
   { size: [6, 0.35], at: [0, 1.1, 5.6], color: "#ffe6c4", power: 4 },
 ];
-const WALLS = "#34444e";
-const FLOOR = "#1a2227";
+const WALLS = "#66798a";
+const FLOOR = "#2a353c";
 
 /** Draws the studio once into a map that metal reflects. `tint` is the pilot's own light. */
 export function studioLight(renderer: THREE.WebGLRenderer, tint: string): THREE.WebGLRenderTarget {
@@ -58,4 +58,4 @@ export function roomLights(tint: string): THREE.Group {
   return group;
 }
 
-export const ROOM = { exposure: 1.12, reflections: 0.85 } as const;
+export const ROOM = { exposure: 1.12, reflections: 0.8 } as const;

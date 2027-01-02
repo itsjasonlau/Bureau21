@@ -82,17 +82,16 @@
 }
 .heroStage {
   position: relative;
-  display: flex;
-  justify-content: center;
+  min-height: 330px;
 }
 .heroStage .ground {
   border-radius: var(--t-radius-panel) var(--t-radius-panel) 0 0;
   border-bottom: 0;
 }
-.heroStage .figure {
-  width: 232px;
-  margin-top: -40px;
-  margin-bottom: 10px;
+/* The pilot rises a little over the top edge of the coloured ground. */
+.heroLive,
+.pickerLive {
+  top: -36px;
 }
 .heroPanel {
   border: 1px solid rgb(var(--t-edge));
@@ -108,23 +107,12 @@
     grid-template-columns: 42% minmax(0, 1fr);
   }
   .heroStage {
-    min-height: 400px;
+    min-height: 440px;
   }
   .heroStage .ground {
     border-radius: var(--t-radius-panel) 0 0 var(--t-radius-panel);
     border: 1px solid color-mix(in srgb, var(--pilot) 55%, rgb(var(--t-edge)));
     border-right: 0;
-  }
-  /* As tall as the panel plus the rise, so the head always clears the top edge. */
-  .heroStage .figure {
-    position: absolute;
-    left: 50%;
-    bottom: 12px;
-    width: auto;
-    height: calc(100% + 34px);
-    max-height: 690px;
-    margin: 0;
-    transform: translateX(-50%);
   }
   .heroPanel {
     border-top: 1px solid rgb(var(--t-edge));
@@ -141,18 +129,14 @@
 }
 .pickerStage {
   position: relative;
-  display: grid;
-  justify-items: center;
+  min-height: 330px;
 }
 .pickerStage .ground {
   border-radius: var(--t-radius-panel) var(--t-radius-panel) 0 0;
 }
 .stack {
-  position: relative;
   display: grid;
-  width: 216px;
-  margin-top: -38px;
-  margin-bottom: 10px;
+  aspect-ratio: 2 / 3;
 }
 .stack > * {
   grid-area: 1 / 1;
@@ -254,17 +238,6 @@
     border-radius: var(--t-radius-panel) 0 0 var(--t-radius-panel);
     border-right: 0;
   }
-  .stack {
-    position: absolute;
-    left: 50%;
-    bottom: 12px;
-    width: auto;
-    height: calc(100% + 34px);
-    max-height: 690px;
-    aspect-ratio: 2 / 3;
-    margin: 0;
-    transform: translateX(-50%);
-  }
   .details {
     border-top: 1px solid rgb(var(--t-edge));
     border-left: 2px solid var(--pilot);
@@ -280,8 +253,8 @@
   position: relative;
   display: flex;
   align-items: flex-end;
-  margin-top: 36px;
-  min-height: 124px;
+  margin-top: 28px;
+  min-height: 148px;
   border-radius: var(--t-radius-panel);
   text-decoration: none;
 }
@@ -304,18 +277,21 @@
   padding: 16px 0 16px 16px;
   color: #eaf1ee;
 }
-.card .figure {
-  width: 104px;
+.cardLive {
+  position: relative;
   flex: none;
-  margin: -32px 8px 4px 0;
+  align-self: stretch;
+  width: 44%;
+  max-width: 190px;
+  margin-top: -24px;
 }
 @media (min-width: 1024px) {
   .card {
-    min-height: 176px;
+    min-height: 232px;
   }
-  .card .figure {
-    width: 142px;
-    margin-right: 0;
+  .cardLive {
+    width: 54%;
+    max-width: none;
   }
 }
 
@@ -343,9 +319,12 @@
   border-radius: 0 var(--t-radius-panel) var(--t-radius-panel) 0;
   border-left: 0;
 }
-.side .figure {
-  width: min(210px, 92%);
+.sideLive {
+  position: relative;
+  width: 100%;
+  height: clamp(230px, 62vw, 330px);
 }
+.beatenLive,
 .beaten img {
   filter: grayscale(0.85) brightness(0.7);
 }
@@ -381,17 +360,20 @@
     min-height: 250px;
     padding-right: 220px;
   }
-  .ready .figure {
+  .readyLive {
     position: absolute;
     right: 0;
     bottom: -8px;
-    width: 200px;
+    width: 220px;
+    height: 300px;
   }
 }
 @media (max-width: 639px) {
-  .ready .figure {
+  .ready > .readyLive {
+    position: relative;
     float: right;
-    width: 112px;
+    width: 124px;
+    height: 176px;
     margin: -44px -6px 4px 8px;
   }
 }

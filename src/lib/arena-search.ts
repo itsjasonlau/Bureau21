@@ -1,4 +1,6 @@
 import type { Prisma } from "@prisma/client";
+import { wornBy } from "@/lib/wardrobe/outfit";
+import type { WornItem } from "@/lib/wardrobe/types";
 import { FINDABLE_PILOT } from "@/lib/pilot-visibility";
 
 /** Arena target search: by part of a callsign, or by the pilot ID the scanner shows. */
@@ -17,6 +19,7 @@ export interface ArenaSearchRow {
   callsign: string;
   characterSlug: string;
   level: number;
+  inventory: WornItem[];
 }
 
 export interface ArenaMatch {
@@ -25,6 +28,8 @@ export interface ArenaMatch {
   characterSlug: string;
   level: number;
   pilotId: string;
+  /** Equipped gear, as anyone can see on the pilot's profile. */
+  worn: WornItem[];
 }
 
 export interface ArenaSearchResult {
@@ -50,12 +55,13 @@ export function arenaSearchWhere(searcherUserId: string, query: string) {
 export function arenaSearchResult(exact: ArenaSearchRow[], partial: ArenaSearchRow[]): ArenaSearchResult {
   const unique = [...new Map([...exact, ...partial].map((row) => [row.userId, row])).values()];
   return {
-    matches: unique.slice(0, ARENA_SEARCH_LIMIT).map(({ id, userId, callsign, characterSlug, level }) => ({
+    matches: unique.slice(0, ARENA_SEARCH_LIMIT).map(({ id, userId, callsign, characterSlug, level, inventory }) => ({
       userId,
       callsign,
       characterSlug,
       level,
       pilotId: id.slice(-PILOT_ID_LENGTH).toUpperCase(),
+      worn: wornBy(inventory),
     })),
     hasMore: unique.length > ARENA_SEARCH_LIMIT,
   };

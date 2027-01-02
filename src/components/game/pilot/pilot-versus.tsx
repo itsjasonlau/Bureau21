@@ -1,9 +1,12 @@
 import { PilotFigure, pilotColour } from "@/components/game/pilot/pilot-art";
+import { PilotStage } from "@/components/game/pilot/pilot-stage";
+import type { WornItem } from "@/lib/wardrobe/types";
 import styles from "./pilot.module.css";
 
 interface Side {
   callsign: string;
-  slug?: string | null;
+  slug: string;
+  worn: readonly WornItem[];
 }
 
 interface PilotVersusProps {
@@ -21,15 +24,20 @@ export function PilotVersus({ you, rival, winner }: PilotVersusProps) {
   ];
   return (
     <div className={styles.versus}>
-      {sides.map(({ key, callsign, slug }) => (
+      {sides.map(({ key, callsign, slug, worn }) => (
         <div key={key} className={styles.side} style={pilotColour(slug)}>
           <div aria-hidden="true" className={styles.ground} />
-          <PilotFigure
-            slug={slug}
-            sizes="(max-width: 480px) 45vw, 210px"
-            mirrored={key === "rival"}
-            beaten={winner !== undefined && winner !== key}
-          />
+          <div className={styles.sideLive}>
+            <PilotStage
+              slug={slug}
+              worn={worn}
+              isMirrored={key === "rival"}
+              isCheering={winner === key}
+              className={winner !== undefined && winner !== key ? styles.beatenLive : undefined}
+            >
+              <PilotFigure slug={slug} sizes="(max-width: 480px) 45vw, 210px" mirrored={key === "rival"} />
+            </PilotStage>
+          </div>
           <p className={styles.sideName}>{callsign}</p>
         </div>
       ))}

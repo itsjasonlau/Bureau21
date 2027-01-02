@@ -17,6 +17,7 @@ import { AwayNote, Discovery, Hint, Poster, Refusal, SeedInHand } from "./notes"
 import { SeedTray } from "./seed-tray";
 import { play } from "./sounds";
 import { useGarden } from "./use-garden";
+import type { WornItem } from "@/lib/wardrobe/types";
 import { useStage } from "./use-stage";
 import { WorldLabels } from "./world-labels";
 import { DecorPreview } from "./decor-preview";
@@ -25,7 +26,7 @@ const SECOND_MS = 1000;
 const SOUND_KEY = "garden-sound";
 const FIRST_BED = "p1_1";
 
-export function GardenGame({ pilot, isDecorPreview }: { pilot: string; isDecorPreview: boolean }) {
+export function GardenGame({ pilot, worn, isDecorPreview }: { pilot: string; worn: readonly WornItem[]; isDecorPreview: boolean }) {
   const garden = useGarden();
   const { view, act, refuse, clockOffset, peek } = garden;
   const [panel, setPanel] = useState<Panel | null>(null);
@@ -99,7 +100,7 @@ export function GardenGame({ pilot, isDecorPreview }: { pilot: string; isDecorPr
   const close = useCallback(() => setPanel(null), []);
 
   const { canvas, ...stage } = useStage({
-    view, clockOffset, pilot,
+    view, clockOffset, pilot, worn,
     isSowing: seed !== null,
     onBed: tapBed,
     onSweepPick: pick,

@@ -16,7 +16,7 @@ const COVERS_YOKE: ReadonlySet<WearPiece> = new Set(["jacket", "coat", "suit", "
 /** Where the palm closes, measured from the wrist, and how the hand lies at rest. Same as the garden tools. */
 const GRIP = { at: [-0.0389, -0.0813, 0] as const, turn: Math.PI / 4 };
 /** Slung across the back while the hands are busy. */
-const STOWED = { at: [0.03, 0.06, -0.245] as const, turn: [Math.PI / 2 - 0.0, 0.62, 0] as const };
+const STOWED = { at: [0.03, 0.06, -0.245] as const, turn: [Math.PI / 2, 0.62, 0] as const };
 
 export type Hold = "hold-low" | "hold-staff" | "hold-rest" | "hold-port" | "hold-fist";
 const HOLDS: Record<ArmModel, Hold> = {
@@ -39,9 +39,10 @@ function paint(skin: Skin, look: Paint): THREE.Material {
 export class Dresser {
   private worn: THREE.Object3D[] = [];
   private materials: THREE.Material[] = [];
-  private readonly whole = new Map<THREE.Mesh, THREE.BufferAttribute | null>();
+  private readonly whole = new Map<THREE.Mesh, THREE.BufferGeometry>();
 
-  constructor(private readonly pilot: THREE.Object3D, private readonly slug: string, private readonly wardrobe: THREE.Object3D) {}
+  /** `room` is what polished gear mirrors, for scenes that have no surroundings of their own. */
+  constructor(private readonly pilot: THREE.Object3D, private readonly slug: string, private readonly wardrobe: THREE.Object3D, private readonly room: THREE.Texture | null = null) {}
 
   wear(outfit: Outfit, options: { stowed?: boolean } = {}): void {
     this.strip();
@@ -54,15 +55,23 @@ export class Dresser {
     this.cover(new Set(worn.flatMap((w) => w.pieces)));
   }
 
-  /** Worn meshes, for shadows and for the single draw version. */
-  get parts(): THREE.Mesh[] { return this.worn.flatMap((o) => { const all: THREE.Mesh[] = []; o.traverse((c) => { if (c instanceof THREE.Mesh) all.push(c); }); return all; }); }
+  /** Every mesh the gear is made of. */
+  get parts(): THREE.Mesh[] {
+    const all = new Set<THREE.Mesh>();
+    for (const o of this.worn) o.traverse((c) => { if (c instanceof THREE.Mesh) all.add(c); });
+    return [...all];
+  }
 
   private putOn(name: string, look: Paint, materials: Map<Skin, THREE.Material>, place: (mesh: THREE.Mesh) => THREE.Object3D): void {
     for (const skin of SKINS) {
       const model = this.wardrobe.getObjectByName(`${name}_${skin}`);
       if (!(model instanceof THREE.Mesh)) continue;
       const material = materials.get(skin) ?? paint(skin, look);
-      if (!materials.has(skin)) { materials.set(skin, material); this.materials.push(material); }
+      if (!materials.has(skin)) {
+        if (material instanceof THREE.MeshStandardMaterial) material.envMap = this.room;
+        materials.set(skin, material);
+        this.materials.push(material);
+      }
       const mesh = place(model);
       mesh.traverse((o) => {
         if (!(o instanceof THREE.Mesh)) return;
@@ -120,15 +129,22 @@ export class Dresser {
     for (const name of ["gear", "glow"] as const) {
       const mesh = this.pilot.getObjectByName(`${this.slug}-${name}`);
       if (!(mesh instanceof THREE.SkinnedMesh)) continue;
-      this.whole.set(mesh, mesh.geometry.index);
-      mesh.geometry.setIndex(coveredTriangles(mesh, cover, name === "glow"));
+      const { geometry } = mesh;
+      this.whole.set(mesh, geometry);
+      // A second list of triangles over the same corners: other pilots on the page share the first one.
+      const open = new THREE.BufferGeometry();
+      for (const key of Object.keys(geometry.attributes)) open.setAttribute(key, geometry.getAttribute(key));
+      mesh.geometry = open.setIndex(coveredTriangles(mesh, cover, name === "glow"));
     }
   }
 
   strip(): void {
     for (const o of this.worn) o.removeFromParent();
     this.materials.forEach((m) => m.dispose());
-    this.whole.forEach((index, mesh) => mesh.geometry.setIndex(index));
+    this.whole.forEach((geometry, mesh) => {
+      mesh.geometry.dispose();
+      mesh.geometry = geometry;
+    });
     this.whole.clear();
     const yoke = this.pilot.getObjectByName(`${this.slug}-yoke`);
     if (yoke) yoke.visible = true;

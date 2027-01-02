@@ -8,7 +8,7 @@ import { GET } from "@/app/api/game/battle/search/route";
 import { ARENA_SEARCH_LIMIT, arenaSearchWhere, arenaSearchResult } from "@/lib/arena-search";
 
 function row(n: number, callsign: string) {
-  return { id: `cm0abcdefghijklmno${String(n).padStart(6, "0")}`, userId: `u${n}`, callsign, characterSlug: "base-onyx", level: n };
+  return { id: `cm0abcdefghijklmno${String(n).padStart(6, "0")}`, userId: `u${n}`, callsign, characterSlug: "base-onyx", level: n, inventory: [{ name: "Trainee Vest", type: "armor", equipped: true }] };
 }
 
 describe("arenaSearchWhere", () => {
@@ -43,7 +43,7 @@ describe("arenaSearchResult", () => {
     const partial = Array.from({ length: ARENA_SEARCH_LIMIT + 1 }, (_, i) => row(i + 2, `A Nova ${i}`));
     const result = arenaSearchResult([row(1, "Nova")], [...partial, row(1, "Nova")]);
     expect(result.matches).toHaveLength(ARENA_SEARCH_LIMIT);
-    expect(result.matches[0]).toEqual({ userId: "u1", callsign: "Nova", characterSlug: "base-onyx", level: 1, pilotId: "000001" });
+    expect(result.matches[0]).toEqual({ userId: "u1", callsign: "Nova", characterSlug: "base-onyx", level: 1, pilotId: "000001", worn: [{ name: "Trainee Vest", type: "armor", equipped: true }] });
     expect(result.hasMore).toBe(true);
   });
 });
@@ -79,7 +79,7 @@ describe("GET /api/game/battle/search", () => {
     expect((await search("nova")).status).toBe(200);
     for (const [args] of mocks.findMany.mock.calls) {
       expect(args.take).toBeLessThanOrEqual(ARENA_SEARCH_LIMIT + 1);
-      expect(args.select).toEqual({ id: true, userId: true, callsign: true, characterSlug: true, level: true });
+      expect(args.select).toEqual({ id: true, userId: true, callsign: true, characterSlug: true, level: true, inventory: { where: { equipped: true }, select: { name: true, type: true, equipped: true } } });
     }
   });
 

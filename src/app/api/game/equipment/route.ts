@@ -53,8 +53,9 @@ export async function POST(request: Request) {
   }
 
   // Debit (free items debit 0, which still serializes the cap check) then create.
+  let itemId: string;
   try {
-    await purchaseInventoryItem(
+    ({ itemId } = await purchaseInventoryItem(
       auth.userId,
       Math.max(0, equip.price),
       {
@@ -65,7 +66,7 @@ export async function POST(request: Request) {
         bonusAmt: equip.stat,
       },
       { insufficientCredits, inventoryFull }
-    );
+    ));
   } catch (error) {
     return economyErrorResponse(error);
   }
@@ -73,6 +74,7 @@ export async function POST(request: Request) {
   return NextResponse.json({
     message: `Purchased ${equip.name} for ${equip.price.toLocaleString()} credits.`,
     creditsSpent: equip.price,
+    itemId,
   });
 }
 

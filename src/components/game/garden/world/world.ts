@@ -3,6 +3,7 @@
  * plays it: a new crop sends the pilot over, an emptied bed bursts and its
  * produce flies to the store, an undone action simply disappears again.
  */
+import type { Outfit } from "@/lib/wardrobe/types";
 import * as THREE from "three";
 import { getCurrentSeason, getInventoryCap, inventoryTotal } from "@/lib/hydroponics/engine";
 import type { HydroponicsGameState, PlotState } from "@/lib/hydroponics/types";
@@ -93,14 +94,14 @@ export class GardenWorld {
   private time = 0;
   private calm = false;
 
-  constructor(canvas: HTMLCanvasElement, private readonly events: WorldEvents, options: { lowPower: boolean; pilot: string }) {
+  constructor(canvas: HTMLCanvasElement, private readonly events: WorldEvents, options: { lowPower: boolean; pilot: string; outfit: Outfit }) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance", stencil: false });
     this.renderer.autoClear = false;
     this.renderer.toneMapping = THREE.NoToneMapping;
     this.sun.attach(this.renderer, this.scene, options.lowPower);
     this.sky.add(this.backdrop.mesh);
     this.sparks = new Sparks(this.pixels);
-    this.pilot = new Pilot(standFor("p1_1"), options.pilot, () => this.sun.refresh());
+    this.pilot = new Pilot(standFor("p1_1"), options.pilot, options.outfit, this.renderer, () => this.sun.refresh());
     this.pilot.findThirsty = () => this.thirstyBed();
     this.pilot.onDrop = ({ kind, at, push }) => this.sparks.drip(at, push, kind === "water" ? WATER : SEED, kind === "water" ? 0.1 : 0.13);
     this.pilot.onBeam = (from, to) => [from, to].forEach((at) => this.sparks.burst(at.setY(1.2), ["#7dfff0", "#ffffff"], 26, 2.4, 0.1));

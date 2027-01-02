@@ -1,24 +1,29 @@
 import type { ReactNode } from "react";
 import { PilotFigure, pilotColour } from "@/components/game/pilot/pilot-art";
+import { PilotStage } from "@/components/game/pilot/pilot-stage";
 import { getStarterCharacter } from "@/lib/starter-characters";
+import type { WornItem } from "@/lib/wardrobe/types";
 import styles from "./pilot.module.css";
 
 interface PilotHeroProps {
   slug: string;
   callsign: string;
+  worn: readonly WornItem[];
   online?: boolean;
   facts: readonly { label: string; value: ReactNode }[];
   children?: ReactNode;
 }
 
 /** Who this pilot is: the character standing, the name and the facts beside it. */
-export function PilotHero({ slug, callsign, online = false, facts, children }: PilotHeroProps) {
+export function PilotHero({ slug, callsign, worn, online = false, facts, children }: PilotHeroProps) {
   const character = getStarterCharacter(slug);
   return (
     <section aria-label={callsign} className={styles.hero} style={pilotColour(slug)}>
       <div className={styles.heroStage}>
         <div aria-hidden="true" className={styles.ground} />
-        <PilotFigure slug={slug} sizes="(max-width: 767px) 232px, 330px" eager />
+        <PilotStage slug={slug} worn={worn} isTurnable className={styles.heroLive}>
+          <PilotFigure slug={slug} sizes="(max-width: 767px) 232px, 330px" eager />
+        </PilotStage>
       </div>
       <div className={styles.heroPanel}>
         <p className="font-display text-2xl font-semibold leading-tight text-ink [overflow-wrap:anywhere] lg:text-3xl">{callsign}</p>

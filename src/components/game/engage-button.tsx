@@ -5,6 +5,7 @@ import Link from "next/link";
 import type { BattleOutcome } from "@/lib/battle-engine";
 import { formatSignedStat } from "@/components/format";
 import { PilotVersus } from "@/components/game/pilot/pilot-versus";
+import type { WornItem } from "@/lib/wardrobe/types";
 import { ActionButton } from "@/components/ui/action-button";
 import { Panel } from "@/components/ui/panel";
 import { SectionHeader } from "@/components/ui/section-header";
@@ -19,7 +20,8 @@ function prefersReducedMotion(): boolean {
 interface Props {
   targetCallsign: string;
   targetSlug: string;
-  you: { callsign: string; slug: string };
+  targetWorn: readonly WornItem[];
+  you: { callsign: string; slug: string; worn: readonly WornItem[] };
   winPct: number;
   avgRounds: number;
   avgLfRemaining: number;
@@ -31,7 +33,7 @@ function winTone(winPct: number): { text: string; bar: string } {
   return { text: "text-danger", bar: "bg-danger" };
 }
 
-export function EngageButton({ targetCallsign, targetSlug, you, winPct, avgRounds, avgLfRemaining }: Props) {
+export function EngageButton({ targetCallsign, targetSlug, targetWorn, you, winPct, avgRounds, avgLfRemaining }: Props) {
   const [loading, setLoading] = useState(false);
   const [outcome, setOutcome] = useState<BattleOutcome | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -89,7 +91,7 @@ export function EngageButton({ targetCallsign, targetSlug, you, winPct, avgRound
         <SectionHeader level={2} title="Combat!" eyebrow={`vs ${targetCallsign}`} />
         <PilotVersus
           you={you}
-          rival={{ callsign: targetCallsign, slug: targetSlug }}
+          rival={{ callsign: targetCallsign, slug: targetSlug, worn: targetWorn }}
           winner={!revealDone ? undefined : won ? "you" : "rival"}
         />
 

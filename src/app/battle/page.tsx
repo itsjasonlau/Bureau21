@@ -7,6 +7,7 @@ import { Breadcrumb } from "@/components/ui/breadcrumb";
 import { loadPilotForPlay } from "@/lib/pilot-sync";
 import { getConfidenceCap, hpPerPoint } from "@/lib/constants";
 import { prisma } from "@/lib/prisma";
+import { wornBy } from "@/lib/wardrobe/outfit";
 import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
 import { PixelBanner } from "@/components/layout/pixel-banner";
@@ -20,7 +21,7 @@ export default async function BattlePage({
   if (!session?.user) redirect("/");
 
   const params = await searchParams;
-  const pilot = await loadPilotForPlay(session.user.id, session.user.name);
+  const pilot = await loadPilotForPlay(session.user.id, session.user.name, { inventory: true });
 
   const recentLogs = await prisma.battleLog.findMany({
     where: { pilotId: pilot.id },
@@ -74,7 +75,7 @@ export default async function BattlePage({
 
           <BattleHub
             initialLogs={recentLogs.map((l) => ({ id: l.id, opponentName: l.opponentName, result: l.result, xpGained: l.xpGained, creditsGained: l.creditsGained, roundsCount: l.roundsCount, createdAt: l.createdAt.toISOString() }))}
-            you={{ callsign: pilot.callsign, slug: pilot.characterSlug }}
+            you={{ callsign: pilot.callsign, slug: pilot.characterSlug, worn: wornBy(pilot.inventory) }}
             watchlistCount={watchlistCount}
             initialTarget={params.target ?? ""}
           />

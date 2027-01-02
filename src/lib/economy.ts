@@ -151,7 +151,7 @@ export async function purchaseInventoryItem(
   price: number,
   item: NewInventoryItem,
   errors: { insufficientCredits: string; inventoryFull: string }
-): Promise<PilotState> {
+): Promise<{ pilot: PilotState; itemId: string }> {
   return economyTx(async (tx) => {
     const pilot = await guardedPilotUpdate(
       tx,
@@ -164,7 +164,7 @@ export async function purchaseInventoryItem(
     const owned = await tx.inventoryItem.count({ where: { pilotId: pilot.id } });
     if (owned >= INVENTORY_CAP) throw new EconomyError(errors.inventoryFull);
 
-    await tx.inventoryItem.create({ data: { ...item, pilotId: pilot.id } });
-    return pilot;
+    const { id: itemId } = await tx.inventoryItem.create({ data: { ...item, pilotId: pilot.id }, select: { id: true } });
+    return { pilot, itemId };
   });
 }

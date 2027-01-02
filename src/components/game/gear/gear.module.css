@@ -1,0 +1,351 @@
+/* The fitting room: the pilot and the shelf. --pilot and --rank are set inline. */
+
+.room {
+  display: grid;
+  gap: 16px;
+}
+.booth {
+  position: sticky;
+  top: var(--topbar, 57px);
+  z-index: 10;
+  border-radius: var(--t-radius-panel);
+  background: rgb(var(--t-surface-raised));
+  box-shadow: 0 18px 30px -18px rgb(0 0 0 / 0.75);
+}
+.mirror {
+  position: relative;
+  height: clamp(210px, 33dvh, 300px);
+  border-radius: var(--t-radius-panel) var(--t-radius-panel) 0 0;
+}
+.mirror > :first-child {
+  border-radius: inherit;
+}
+
+/* ── Slots and strength, over the pilot's ground. That ground is dark in every theme. ── */
+.slots {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  display: grid;
+  gap: 6px;
+}
+.slot {
+  display: grid;
+  width: 46px;
+  height: 46px;
+  place-items: center;
+  overflow: hidden;
+  border-radius: var(--t-radius-control);
+  box-shadow: 0 0 0 1px rgb(234 241 238 / 0.28);
+  transition: box-shadow 140ms, transform 140ms;
+}
+.slot > :first-child {
+  width: 100%;
+  border-radius: inherit;
+}
+button.slot:hover {
+  box-shadow: 0 0 0 2px rgb(234 241 238 / 0.7);
+}
+button.slot:active {
+  transform: scale(0.95);
+}
+button.slot[aria-pressed="true"] {
+  box-shadow: 0 0 0 2px #eaf1ee;
+}
+.slot:focus-visible,
+.tile:focus-visible,
+.filter:focus-visible {
+  outline: 2px solid rgb(var(--t-accent));
+  outline-offset: 2px;
+}
+.empty {
+  background: rgb(4 10 14 / 0.55);
+  box-shadow: inset 0 0 0 1px rgb(234 241 238 / 0.22);
+  color: #b9c9cb;
+  font-size: 11px;
+}
+.numbers {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  display: grid;
+  gap: 4px;
+  justify-items: end;
+  color: #eaf1ee;
+  pointer-events: none;
+}
+.number {
+  text-align: right;
+}
+.number dt {
+  color: #b9c9cb;
+  font-size: 12px;
+}
+.number dd {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-family: var(--font-display), sans-serif;
+  font-size: 24px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.number dd span {
+  order: -1;
+  font-size: 14px;
+}
+.numbers .better {
+  color: #6ee7b7;
+}
+.numbers .worse {
+  color: #fca5a5;
+}
+.worse {
+  color: rgb(var(--t-danger));
+}
+
+/* ── The picked item ── */
+.detail {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 12px;
+  align-items: center;
+  min-height: 84px;
+  padding: 10px 14px;
+  border: 1px solid rgb(var(--t-edge));
+  border-top: 2px solid var(--pilot);
+  border-radius: 0 0 var(--t-radius-panel) var(--t-radius-panel);
+}
+.detailName {
+  color: rgb(var(--t-ink));
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.detailRank {
+  margin-top: 2px;
+  color: rgb(var(--t-ink-muted));
+  font-size: 13px;
+}
+.detailEffect {
+  margin-top: 6px;
+  color: rgb(var(--t-ink));
+  font-size: 13px;
+  line-height: 1.45;
+}
+.hint {
+  color: rgb(var(--t-ink-muted));
+  font-size: 14px;
+  line-height: 1.45;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.message {
+  grid-column: 1 / -1;
+  color: rgb(var(--t-success));
+  font-size: 13px;
+}
+.message.worse {
+  color: rgb(var(--t-danger));
+}
+.message:empty {
+  display: none;
+}
+
+/* ── Shelf ── */
+.shelf {
+  min-width: 0;
+}
+.filters {
+  display: flex;
+  gap: 4px;
+  margin: 0 -4px 12px;
+  overflow-x: auto;
+  padding: 4px;
+  scrollbar-width: none;
+}
+.filter {
+  flex: none;
+  min-height: 44px;
+  border-radius: var(--t-radius-control);
+  padding: 0 14px;
+  color: rgb(var(--t-ink-muted));
+  font-size: 14px;
+  font-weight: 600;
+  transition: background-color 140ms, color 140ms;
+}
+.filter span {
+  margin-left: 2px;
+  color: rgb(var(--t-ink-faint));
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+.filter:hover {
+  background: rgb(var(--t-ink) / 0.07);
+  color: rgb(var(--t-ink));
+}
+.filter[aria-pressed="true"] {
+  background: rgb(var(--t-ink) / 0.13);
+  color: rgb(var(--t-ink));
+}
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 10px;
+}
+.tile {
+  position: relative;
+  display: flex;
+  width: 100%;
+  height: 100%;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: var(--t-radius-control);
+  background: rgb(var(--t-surface-raised));
+  box-shadow: 0 0 0 1px rgb(var(--t-edge));
+  text-align: left;
+  transition: box-shadow 140ms, transform 140ms;
+}
+.tile:hover {
+  box-shadow: 0 0 0 1px rgb(var(--t-edge-strong));
+}
+.tile:hover img {
+  transform: scale(1.06);
+}
+.tile:active {
+  transform: scale(0.98);
+}
+.tile[aria-pressed="true"] {
+  box-shadow: 0 0 0 2px rgb(var(--t-accent));
+}
+.tile[data-dimmed="true"] img {
+  opacity: 0.5;
+}
+.tileText {
+  display: block;
+  padding: 8px 10px 10px;
+}
+.tileName {
+  display: block;
+  color: rgb(var(--t-ink));
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.tileCaption {
+  display: block;
+  margin-top: 3px;
+  color: rgb(var(--t-ink-muted));
+  font-size: 12px;
+  line-height: 1.35;
+}
+.mark {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  border-radius: var(--t-radius-chip);
+  background: #0b151c;
+  padding: 2px 7px;
+  color: #eaf1ee;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+/* ── Item picture ── */
+.picture {
+  display: block;
+  flex: none;
+  width: 100%;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: var(--t-radius-chip);
+  background:
+    radial-gradient(75% 65% at 50% 42%, color-mix(in srgb, var(--rank) 42%, #33444d), transparent),
+    linear-gradient(180deg, color-mix(in srgb, var(--rank) 16%, #16232b), color-mix(in srgb, var(--rank) 34%, #16232b));
+}
+.tile .picture {
+  border-radius: 0;
+}
+.picture img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  padding: 7%;
+  transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@media (min-width: 640px) {
+  .tiles {
+    grid-template-columns: repeat(auto-fill, minmax(138px, 1fr));
+    gap: 12px;
+  }
+}
+/* On a wide screen the pilot stands next to the shelf at full height. */
+@media (min-width: 1024px) {
+  .room {
+    grid-template-columns: minmax(360px, 440px) minmax(0, 1fr);
+    gap: 28px;
+    align-items: start;
+  }
+  .booth {
+    top: calc(var(--topbar, 57px) + 16px);
+    box-shadow: none;
+  }
+  .mirror {
+    height: clamp(380px, calc(100dvh - 330px), 640px);
+  }
+  .slots {
+    top: 16px;
+    left: 16px;
+    gap: 8px;
+  }
+  .slot {
+    width: 60px;
+    height: 60px;
+  }
+  .empty {
+    font-size: 12px;
+  }
+  .numbers {
+    top: 16px;
+    right: 18px;
+    gap: 10px;
+  }
+  .number dd {
+    font-size: 34px;
+  }
+  .number dd span {
+    font-size: 16px;
+  }
+  .detail {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 176px;
+    align-content: start;
+    gap: 12px;
+    padding: 18px 20px;
+  }
+  .detailName {
+    font-size: 20px;
+  }
+  .actions {
+    justify-content: flex-start;
+  }
+}
+/* A phone on its side has no height to spare. */
+@media (max-height: 560px) {
+  .booth {
+    position: static;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tile,
+  .slot,
+  .picture img {
+    transition: none;
+  }
+}

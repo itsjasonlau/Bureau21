@@ -3,15 +3,17 @@
  * stand-in until then. Jobs are done in order: walk over, plant, next.
  */
 import * as THREE from "three";
-import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { Dresser } from "@/components/game/pilot/stage/dresser";
+import { loadModel, loadWardrobe, PILOT_URL } from "@/components/game/pilot/stage/load-model";
+import { studioLight } from "@/components/game/pilot/stage/room";
 import type { Point } from "@/lib/garden/layout";
 import { routeLength, standFor, walkRoute, walkSpeed, type Stand } from "@/lib/garden/path";
+import { getStarterCharacter } from "@/lib/starter-characters";
+import type { Outfit } from "@/lib/wardrobe/types";
 import { ball, block, box, cylinder, finish, merge } from "./geo";
 import { createMaterial, shared } from "./materials";
-import { MeshoptPlain } from "./meshopt";
 import { PilotLook, addRimLight, choosePilot } from "./pilot-look";
 
-const MODEL_URL = "/game/world/pilots/pilot.glb";
 const PLANT_SECONDS = 1.35;
 const HURRY_SECONDS = 0.42;
 /** The model walks one unit a second at normal speed. Faster than this its legs blur. */
@@ -164,6 +166,8 @@ export class Pilot {
   private heading = 0.6;
   private rested = 0;
   private isGone = false;
+  private dresser: Dresser | null = null;
+  private room: THREE.WebGLRenderTarget | null = null;
   /** A growing bed to water while nothing else is going on. It is only for show; the sprinklers do the real work. */
   findThirsty: () => string | null = () => null;
 
@@ -172,7 +176,7 @@ export class Pilot {
   onBeam: (from: THREE.Vector3, to: THREE.Vector3) => void = () => undefined;
   private owed = 0;
 
-  constructor(start: Stand, private readonly slug: string, private readonly onModel: () => void) {
+  constructor(start: Stand, private readonly slug: string, private readonly outfit: Outfit, private readonly renderer: THREE.WebGLRenderer, private readonly onModel: () => void) {
     this.stand = start;
     this.shade = new THREE.Mesh(new THREE.CircleGeometry(0.42, 20).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: "#10251c", transparent: true, opacity: 0.32, depthWrite: false }));
     this.shade.position.y = 0.03;
@@ -202,24 +206,32 @@ export class Pilot {
   }
 
   async loadModel(): Promise<boolean> {
-    const found = await fetch(MODEL_URL, { method: "HEAD" }).then((r) => r.ok).catch(() => false);
-    if (!found) return false;
-    // The loader only calls decodeGltfBuffer; its type asks for the whole WebAssembly module.
-    const loader = new GLTFLoader().setMeshoptDecoder(MeshoptPlain as unknown as Parameters<GLTFLoader["setMeshoptDecoder"]>[0]);
-    loader.register((parser) => {
-      // The default loader fetches blob addresses, which the security policy refuses. An image element may use them.
-      parser.textureLoader = new THREE.TextureLoader();
-      return { name: "image-element-textures" };
-    });
-    const gltf = await loader.loadAsync(MODEL_URL);
+    const [gltf, wardrobe] = await Promise.all([loadModel(PILOT_URL), this.loadClothes()]);
     if (this.isGone) return false;
     choosePilot(gltf.scene, this.slug);
+    if (wardrobe) this.dress(gltf.scene, wardrobe);
     this.group.remove(this.body.root);
     this.body.dispose();
     this.body = animated(gltf.scene, gltf.animations);
     this.group.add(this.body.root);
     this.onModel();
     return true;
+  }
+
+  /** The pilot works without its gear when that cannot be loaded. */
+  private loadClothes(): Promise<THREE.Object3D | null> {
+    if (Object.values(this.outfit).every((piece) => piece === null)) return Promise.resolve(null);
+    return loadWardrobe().then((gltf) => gltf.scene).catch((error: unknown) => {
+      console.error("[garden] gear did not load, the pilot works without it", error);
+      return null;
+    });
+  }
+
+  /** The weapon goes on the back: both hands are needed for the plants. */
+  private dress(pilot: THREE.Object3D, wardrobe: THREE.Object3D): void {
+    this.room = studioLight(this.renderer, getStarterCharacter(this.slug).glow);
+    this.dresser = new Dresser(pilot, this.slug, wardrobe, this.room.texture);
+    this.dresser.wear(this.outfit, { stowed: true });
   }
 
   get busy(): boolean { return this.active !== null || this.jobs.length > 0 || this.cheer > 0; }
@@ -332,6 +344,8 @@ export class Pilot {
 
   dispose(): void {
     this.isGone = true;
+    this.dresser?.strip();
+    this.room?.dispose();
     this.body.dispose();
     this.shade.geometry.dispose();
     this.halo.geometry.dispose();

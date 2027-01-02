@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: "Garden | Bureau 21" };
 export default async function GardenPage({ searchParams }: { searchParams: Promise<{ preview?: string }> }) {
   const session = await getServerSession(authOptions);
   if (!session?.user) redirect("/");
-  const pilot = await prisma.pilotState.findUnique({ where: { userId: session.user.id }, select: { characterSlug: true } });
+  const pilot = await prisma.pilotState.findUnique({ where: { userId: session.user.id }, select: { characterSlug: true, inventory: { where: { equipped: true }, select: { name: true, type: true, equipped: true } } } });
   const { preview } = await searchParams;
-  return <GardenGame pilot={pilot?.characterSlug ?? defaultStarterCharacter} isDecorPreview={preview === "decorate"} />;
+  return <GardenGame pilot={pilot?.characterSlug ?? defaultStarterCharacter} worn={pilot?.inventory ?? []} isDecorPreview={preview === "decorate"} />;
 }

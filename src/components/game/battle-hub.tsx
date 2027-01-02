@@ -7,7 +7,9 @@ import type { BattleOutcome } from "@/lib/battle-engine";
 import { formatSignedStat } from "@/components/format";
 import { PilotAvatar, PilotFigure, pilotColour } from "@/components/game/pilot/pilot-art";
 import styles from "@/components/game/pilot/pilot.module.css";
+import { PilotStage } from "@/components/game/pilot/pilot-stage";
 import { PilotVersus } from "@/components/game/pilot/pilot-versus";
+import type { WornItem } from "@/lib/wardrobe/types";
 import { ActionButton } from "@/components/ui/action-button";
 import { Panel } from "@/components/ui/panel";
 import { SectionHeader } from "@/components/ui/section-header";
@@ -23,7 +25,7 @@ interface Props {
     roundsCount: number;
     createdAt: string;
   }>;
-  you: { callsign: string; slug: string };
+  you: { callsign: string; slug: string; worn: readonly WornItem[] };
   watchlistCount: number;
   initialTarget?: string;
 }
@@ -119,7 +121,11 @@ export function BattleHub({ initialLogs, you, watchlistCount, initialTarget }: P
       {/* ── Engage a Pilot ── */}
       <Panel variant="danger" glow>
         <div className={styles.ready} style={pilotColour(you.slug)}>
-          <PilotFigure slug={you.slug} sizes="(max-width: 639px) 112px, 200px" />
+          <div className={styles.readyLive}>
+            <PilotStage slug={you.slug} worn={you.worn}>
+              <PilotFigure slug={you.slug} sizes="(max-width: 639px) 112px, 200px" />
+            </PilotStage>
+          </div>
           <SectionHeader level={2} tone="danger" title="Engage a Pilot" />
           <p className="mt-2 text-[12px] leading-relaxed text-ink-muted">
             Combat is a way of life on Bureau 21. Enter a callsign, part of one, or a pilot ID, then pick
@@ -215,7 +221,7 @@ export function BattleHub({ initialLogs, you, watchlistCount, initialTarget }: P
           {rival && (
             <PilotVersus
               you={you}
-              rival={{ callsign: rival.callsign, slug: rival.characterSlug }}
+              rival={{ callsign: rival.callsign, slug: rival.characterSlug, worn: rival.worn }}
               winner={won ? "you" : "rival"}
             />
           )}

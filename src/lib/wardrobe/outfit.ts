@@ -40,3 +40,8 @@ export function lookOf({ name, type }: Pick<WornItem, "name" | "type">): Partial
 export function outfitOf(items: readonly WornItem[]): Outfit {
   return items.filter((i) => i.equipped).reduceRight(withItem, BARE);
 }
+
+/** What anyone may see of a pilot's gear: the names of the equipped pieces. */
+export function wornBy(items: readonly WornItem[]): WornItem[] {
+  return items.filter((i) => i.equipped).map(({ name, type }) => ({ name, type, equipped: true }));
+}

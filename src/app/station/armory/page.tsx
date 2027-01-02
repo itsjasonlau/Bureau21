@@ -1,78 +1,61 @@
 import { authOptions } from "@/auth";
-import { ArmoryClient } from "@/components/game/armory-client";
-import { EquipmentVendor } from "@/components/game/equipment-vendor";
+import { Armory, type Offer } from "@/components/game/gear/armory";
 import { TopBar } from "@/components/layout/top-bar";
+import { INVENTORY_CAP } from "@/lib/economy";
+import { CLEARANCE_TIERS, getClearance, getVendorCatalog } from "@/lib/equipment-data";
 import { getOrCreatePilotState } from "@/lib/game-state";
-import { ITEM_TEMPLATES, pilotBypassesEquipRequirements } from "@/lib/item-data";
-import { getVendorCatalog } from "@/lib/equipment-data";
+import { itemBonusText } from "@/lib/item-bonus";
+import { ARMORY_PRICES, ITEM_TEMPLATES, pilotBypassesEquipRequirements } from "@/lib/item-data";
 import { getServerSession } from "next-auth";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { PixelBanner } from "@/components/layout/pixel-banner";
 
-const ITEM_PRICES: Record<number, number> = { 1: 120, 2: 300, 3: 750 };
+const GADGET_GROUPS: Record<string, string> = { weapon: "Weapons for station work", shield: "Shields", engine: "Engines" };
+
+function offers(): Offer[] {
+  const equipment = getVendorCatalog().map((e): Offer => {
+    const { range, desc } = getClearance(e.tier);
+    return {
+      id: e.name, name: e.name, type: e.slot, equipped: false,
+      tier: CLEARANCE_TIERS.findIndex((t) => t.id === e.tier) + 1,
+      bonusType: e.slot === "weapon" ? "atk" : "def", bonusAmt: e.stat,
+      counter: e.slot === "weapon" ? "weapons" : "armor",
+      group: `${desc}, level ${range.replace("–", " to ")}`,
+      price: e.price, level: e.lvl, notes: e.notes,
+    };
+  });
+  const gadgets = ITEM_TEMPLATES.map(({ name, type, tier, bonusType, bonusAmt }): Offer => ({
+    id: name, name, type, tier, bonusType, bonusAmt, equipped: false,
+    counter: "gadgets", group: GADGET_GROUPS[type] ?? "Other", price: ARMORY_PRICES[tier] ?? 999, level: 1,
+    notes: `${itemBonusText(bonusType, bonusAmt)}.`,
+  }));
+  return [...equipment, ...gadgets];
+}
 
 export default async function ArmoryPage() {
   const session = await getServerSession(authOptions);
   if (!session?.user) redirect("/");
 
   const pilot = await getOrCreatePilotState(session.user.id, session.user.name, { inventory: true });
-  const godCard = await pilotBypassesEquipRequirements(session.user.id);
-
-  const catalog = ITEM_TEMPLATES.map((t) => ({
-    name: t.name,
-    type: t.type,
-    tier: t.tier,
-    bonusType: t.bonusType,
-    bonusAmt: t.bonusAmt,
-    price: ITEM_PRICES[t.tier] ?? 999,
-  }));
-
-  const vendorWeapons = getVendorCatalog("weapon");
-  const vendorArmor = getVendorCatalog("armor");
+  const isUnrestricted = await pilotBypassesEquipRequirements(session.user.id);
+  const { characterSlug: slug, strength, atkSplit, level } = pilot;
 
   return (
     <>
       <TopBar session={session} pilot={pilot} />
-      <main className="min-h-screen bg-black px-3 py-4">
-        <div className="mx-auto max-w-5xl space-y-3">
-          <div className="flex items-center gap-2 rounded-md border border-slate-800 bg-[#0a0d11] px-4 py-2.5">
-            <Link href="/lobby" className="text-[11px] text-slate-500 hover:text-cyan-300">← Bridge</Link>
-            <span className="text-slate-700">/</span>
-            <Link href="/station" className="text-[11px] text-slate-500 hover:text-cyan-300">← Station</Link>
-            <span className="text-slate-700">/</span>
-            <span className="text-[11px] text-cyan-400">Armory</span>
+      <main className="min-h-screen px-3 py-5 sm:px-6">
+        <div className="mx-auto max-w-7xl">
+          <div className="mb-4 flex items-baseline justify-between gap-4">
+            <h1 className="font-display text-2xl uppercase tracking-[0.04em] text-ink sm:text-3xl">Armory</h1>
+            <Link href="/station" className="inline-flex min-h-[44px] items-center text-[14px] font-semibold text-accent underline underline-offset-4">Back to the Station</Link>
           </div>
-
-          <PixelBanner scene="armory" title="Armory" subtitle="Purchase weapons, armor, shields, and engines. Equipped items boost your combat and field performance." />
-
-          {/* ── Equipment Vendor (Weapons & Armor) ── */}
-          <div className="rounded-md border border-slate-700 bg-[#0b0f14] p-4">
-            <h2 className="text-sm font-bold uppercase tracking-widest text-slate-200">Equipment Vendor</h2>
-            <p className="mt-0.5 text-[10px] text-slate-500">
-              Clearance-rated weapons and armor. Gray through Blue clearance available for purchase. Hover <span className="text-cyan-400">?</span> or click Inspect for details.
-            </p>
-          </div>
-          <EquipmentVendor
-            weapons={vendorWeapons}
-            armor={vendorArmor}
-            pilotLevel={pilot.level}
-            initialCredits={pilot.credits}
-            inventoryCount={pilot.inventory.length}
-            hasGodCard={godCard}
-          />
-
-          {/* ── Field Gadgets (Legacy items) ── */}
-          <div className="mt-6 rounded-md border border-slate-700 bg-[#0b0f14] p-4">
-            <h2 className="text-sm font-bold uppercase tracking-widest text-slate-200">Field Gadgets</h2>
-            <p className="mt-0.5 text-[10px] text-slate-500">
-              Utility items that boost credit gains, XP, hull protection, and fuel efficiency during field operations.
-            </p>
-          </div>
-          <ArmoryClient
-            catalog={catalog}
-            initialCredits={pilot.credits}
-            inventoryCount={pilot.inventory.length}
+          <Armory
+            offers={offers()}
+            owned={pilot.inventory.map(({ id, name, type, tier, bonusType, bonusAmt, equipped }) => ({ id, name, type, tier, bonusType, bonusAmt, equipped }))}
+            slotMax={INVENTORY_CAP}
+            credits={pilot.credits}
+            pilot={{ slug, strength, atkSplit, level }}
+            isUnrestricted={isUnrestricted}
           />
         </div>
       </main>

@@ -1,5 +1,6 @@
 import { authOptions } from "@/auth";
 import { Bridge } from "@/components/game/bridge/bridge";
+import { GardenCard } from "@/components/game/bridge/garden-card";
 import { PilotCard } from "@/components/game/bridge/pilot-card";
 import { Places } from "@/components/game/bridge/places";
 import { StationClock } from "@/components/game/bridge/station-clock";
@@ -15,6 +16,7 @@ import { getOrCreatePilotState } from "@/lib/game-state";
 import { lobbyLink } from "@/lib/navigation";
 import { prisma } from "@/lib/prisma";
 import { getAccountAgeDays } from "@/lib/station-locks";
+import { wornBy } from "@/lib/wardrobe/outfit";
 import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
 
@@ -66,7 +68,7 @@ export default async function BridgePage() {
   if (!session?.user) redirect("/");
 
   const userId = session.user.id;
-  const pilot = await getOrCreatePilotState(userId, session.user.name);
+  const pilot = await getOrCreatePilotState(userId, session.user.name, { inventory: true });
   if (pilot.appearanceNeedsSetup) redirect("/onboarding/appearance");
 
   const now = new Date();
@@ -77,7 +79,7 @@ export default async function BridgePage() {
     loadBridgeFleet({ userId, pilotId: pilot.id }, now),
   ]);
 
-  const pilotCard = <PilotCard callsign={pilot.callsign} characterSlug={pilot.characterSlug} level={pilot.level} />;
+  const pilotCard = <PilotCard callsign={pilot.callsign} characterSlug={pilot.characterSlug} level={pilot.level} worn={wornBy(pilot.inventory)} />;
 
   return (
     <>
@@ -102,6 +104,7 @@ export default async function BridgePage() {
             rail={
               <>
                 <div className="max-lg:hidden">{pilotCard}</div>
+                <GardenCard />
                 <Places accountAgeDays={getAccountAgeDays(pilot.createdAt, now)} isAdmin={session.user.role === "admin"} />
                 <TownHall lines={chat} />
                 <Leaderboard compact />

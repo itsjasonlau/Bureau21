@@ -3,8 +3,16 @@
 import Image from "next/image";
 import { useState, type ReactNode } from "react";
 import { PilotFigure, pilotColour } from "@/components/game/pilot/pilot-art";
+import { PilotStage } from "@/components/game/pilot/pilot-stage";
+import type { WornItem } from "@/lib/wardrobe/types";
 import { getStarterCharacter, pilotPortraitSrc, starterCharacters } from "@/lib/starter-characters";
 import styles from "./pilot.module.css";
+
+/** What every new pilot is issued. */
+const ISSUED: readonly WornItem[] = [
+  { name: "Trainee Vest", type: "armor", equipped: true },
+  { name: "Standard Baton", type: "weapon", equipped: true },
+];
 
 interface PilotPickerProps {
   /** Name of the radio group, for screen readers. */
@@ -12,6 +20,8 @@ interface PilotPickerProps {
   selectedSlug: string;
   /** The look the pilot has now, marked in the row. */
   currentSlug?: string;
+  /** What the pilot has on. A new pilot wears the issued kit. */
+  worn?: readonly WornItem[];
   onSelect: (slug: string) => void;
   /** The picture is the first thing on the page. */
   eager?: boolean;
@@ -20,7 +30,7 @@ interface PilotPickerProps {
 }
 
 /** One pilot standing large, and all seven to choose from. */
-export function PilotPicker({ label, selectedSlug, currentSlug, onSelect, eager = false, children }: PilotPickerProps) {
+export function PilotPicker({ label, selectedSlug, currentSlug, worn = ISSUED, onSelect, eager = false, children }: PilotPickerProps) {
   const selected = getStarterCharacter(selectedSlug);
   // Pictures asked for so far. Pointing at a pilot fetches it, so choosing it shows it at once.
   const [wanted, setWanted] = useState<readonly string[]>([selected.slug]);
@@ -31,16 +41,18 @@ export function PilotPicker({ label, selectedSlug, currentSlug, onSelect, eager 
     <div className={styles.picker} style={pilotColour(selected.slug)}>
       <div className={styles.pickerStage}>
         <div aria-hidden="true" className={styles.ground} />
-        <div className={styles.stack}>
-          {shown.map((slug) => {
-            const isShown = slug === selected.slug;
-            return (
-              <div key={slug} data-shown={isShown} aria-hidden={!isShown}>
-                <PilotFigure slug={slug} sizes="(max-width: 767px) 216px, 460px" eager={eager || slug !== shown[0]} />
-              </div>
-            );
-          })}
-        </div>
+        <PilotStage slug={selected.slug} worn={worn} isTurnable className={styles.pickerLive}>
+          <div className={styles.stack}>
+            {shown.map((slug) => {
+              const isShown = slug === selected.slug;
+              return (
+                <div key={slug} data-shown={isShown} aria-hidden={!isShown}>
+                  <PilotFigure slug={slug} sizes="(max-width: 767px) 216px, 460px" eager={eager || slug !== shown[0]} />
+                </div>
+              );
+            })}
+          </div>
+        </PilotStage>
       </div>
       <div className={styles.details}>
         <div aria-live="polite" aria-atomic="true" className="md:min-h-[9.5rem]">

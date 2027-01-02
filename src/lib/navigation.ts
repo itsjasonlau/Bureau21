@@ -14,6 +14,7 @@ export const NAV_LABELS = {
   chat: "Town Hall",
   shipyard: "Shipyard",
   war: "Fleet Command",
+  garden: "Garden",
 } as const;
 
 export const lobbyLink: BureauNavLink = { href: "/lobby", label: NAV_LABELS.lobby };
@@ -45,6 +46,7 @@ export const sideRailLinks: BureauNavLink[] = [
   { href: "/station/armory", label: "Armory" },
   { href: "/station/bazaar", label: "Bazaar" },
   { href: "/station/academy", label: "The Academy" },
+  { href: "/garden", label: NAV_LABELS.garden },
   { href: "/station/hydroponics", label: "Hydroponics Bay" },
   { href: "/station/syndicate-row", label: "Syndicate Row" },
   { href: "/station/docking-bay", label: "Docking Bay" },

@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { outfitOf } from "@/lib/wardrobe/outfit";
+import type { WornItem } from "@/lib/wardrobe/types";
 import type { GardenView } from "@/lib/garden/predict";
 import { placeLabels, type LabelNodes } from "./labels";
 import type { LandmarkId } from "./world/landmarks";
@@ -17,6 +19,8 @@ interface StageInput extends Omit<StageEvents, "onFrame"> {
   isSowing: boolean;
   /** Which of the seven pilots this player is. */
   pilot: string;
+  /** The gear that pilot has equipped. */
+  worn: readonly WornItem[];
 }
 
 /** Loads the 3D garden after the page is up, and keeps it in step with the save. */
@@ -42,14 +46,14 @@ export function useStage(input: StageInput) {
       ((...args: unknown[]) => (latest.current[name] as (...a: unknown[]) => void)(...args)) as StageEvents[K];
 
     import("./world/stage").then(({ GardenStage: Stage }) => {
-      const { view: current, clockOffset: offset, pilot } = latest.current;
+      const { view: current, clockOffset: offset, pilot, worn } = latest.current;
       if (!isCurrent || !current) return;
       made = new Stage(node, {
         onBed: call("onBed"), onSweepPick: call("onSweepPick"), onSweepSow: call("onSweepSow"), onLandmark: call("onLandmark"),
         onNextDome: call("onNextDome"), onYard: call("onYard"), onNothing: call("onNothing"), onLanded: call("onLanded"),
         onPlanted: call("onPlanted"), onRipe: call("onRipe"),
         onFrame: (world) => placeLabels(world, labels),
-      }, { calm, pilot });
+      }, { calm, pilot, outfit: outfitOf(worn) });
       made.sync(current.state, offset);
       const isFirst = window.localStorage.getItem(SEEN_KEY) === null;
       window.localStorage.setItem(SEEN_KEY, "1");

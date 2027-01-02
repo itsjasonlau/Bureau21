@@ -29,6 +29,7 @@ export const PLACE_GROUPS: readonly PlaceGroup[] = [
     places: [
       { href: "/primaris/mining-rig", label: "Mining Rig" },
       { href: "/bank", label: "Bank" },
+      { href: "/garden", label: NAV_LABELS.garden },
       { href: "/station/hydroponics", label: "Hydroponics Bay" },
       { href: "/primaris/refinery", label: "Refinery" },
       { href: "/primaris/salvage-yard", label: "Salvage Yard" },

@@ -1,0 +1,50 @@
+/* The live pilot over its still picture. The parent gives the size. */
+.box {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.turnable[data-live="true"] {
+  cursor: grab;
+  touch-action: pan-y;
+}
+.turnable[data-live="true"]:active {
+  cursor: grabbing;
+}
+.turnable:focus-visible {
+  outline: 2px solid rgb(var(--t-accent));
+  outline-offset: -4px;
+}
+.canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 320ms ease-out;
+}
+.picture {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  transition: opacity 240ms ease-out 80ms;
+}
+.picture > * {
+  height: 94%;
+  max-width: 100%;
+  margin-bottom: 2%;
+}
+.box[data-live="true"] .canvas {
+  opacity: 1;
+}
+.box[data-live="true"] .picture {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .canvas,
+  .picture {
+    transition: none;
+  }
+}

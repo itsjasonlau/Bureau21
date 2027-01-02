@@ -1,4 +1,5 @@
 /** Runs the garden in a canvas: frame pacing, picture quality and fingers. */
+import type { Outfit } from "@/lib/wardrobe/types";
 import type { HydroponicsGameState } from "@/lib/hydroponics/types";
 import { isRipe } from "@/lib/garden/growth";
 import type { Point } from "@/lib/garden/layout";
@@ -59,10 +60,10 @@ export class GardenStage {
   /** Recent milliseconds between drawn frames, for measuring. */
   readonly frameTimes: number[] = [];
 
-  constructor(private readonly canvas: HTMLCanvasElement, private readonly events: StageEvents, options: { calm: boolean; pilot: string }) {
+  constructor(private readonly canvas: HTMLCanvasElement, private readonly events: StageEvents, options: { calm: boolean; pilot: string; outfit: Outfit }) {
     const phone = window.matchMedia("(pointer: coarse)").matches;
     this.bestRatio = Math.min(window.devicePixelRatio || 1, phone ? 1.6 : 2);
-    this.world = new GardenWorld(canvas, { ...events, onFrame: () => events.onFrame(this.world) }, { lowPower: phone, pilot: options.pilot });
+    this.world = new GardenWorld(canvas, { ...events, onFrame: () => events.onFrame(this.world) }, { lowPower: phone, pilot: options.pilot, outfit: options.outfit });
     this.calm = options.calm;
     this.world.setCalm(options.calm);
     this.pictures = cropPictures(this.world.renderer);
