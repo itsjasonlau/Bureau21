@@ -63,11 +63,14 @@ export function HydroponicsOrchestrator() {
   const [now, setNow] = useState(() => Date.now());
   // Server clock minus browser clock, so countdowns agree with the server's timers.
   const clockOffsetRef = useRef(0);
+  // The newest state the server sent, for messages written right after an action.
+  const latestRef = useRef<HydroponicsGameState | null>(null);
   // Actions are sent one at a time, in click order.
   const queueRef = useRef<Promise<unknown>>(Promise.resolve());
 
   const applySnapshot = useCallback((data: ServerSnapshot): boolean => {
     if (!data.state || typeof data.credits !== "number") return false;
+    latestRef.current = data.state;
     setState(data.state);
     setCredits(data.credits);
     if (typeof data.serverNow === "number") {
@@ -147,13 +150,13 @@ export function HydroponicsOrchestrator() {
   // ── Handlers: each one is a single server-validated action ──
 
   /** Sends the action, keeps its button waiting, then says what happened where it was pressed. */
-  const run = (key: string, from: Area, action: HydroponicsAction, success: string | null): Promise<boolean> => {
+  const run = (key: string, from: Area, action: HydroponicsAction, success: string | null | (() => string)): Promise<boolean> => {
     setBusy((keys) => [...keys, key]);
     setArea(from);
     setNews(null);
     return act(action).then((ok) => {
       setBusy((keys) => keys.filter((other) => other !== key));
-      if (ok) setNews(success);
+      if (ok) setNews(typeof success === "function" ? success() : success);
       return ok;
     });
   };
@@ -168,9 +171,11 @@ export function HydroponicsOrchestrator() {
     void run(`plot:${plotId}`, "plots", { action: "harvest", plotId }, `${picked} went to your store, ready to sell.`);
   };
   const handleHarvestAll = () => {
-    const picked = (selectedProp?.plots ?? []).filter((plot) => isRipe(plot, now)).reduce((sum, plot) => sum + plot.yieldAmount, 0);
-    const fits = inventoryTotal(state.inventory) + picked <= getInventoryCap(state.techUnlocked);
-    void run("harvestAll", "plots", { action: "harvestAll", propertyId: selectedPropId }, fits ? "Your harvest went to your store, ready to sell." : "Your store filled up. Sell some, then harvest the rest.");
+    const propertyId = selectedPropId;
+    void run("harvestAll", "plots", { action: "harvestAll", propertyId }, () => {
+      const isSomeLeft = latestRef.current?.properties.find((place) => place.id === propertyId)?.plots.some((plot) => isRipe(plot, now));
+      return isSomeLeft ? "Your store filled up. Sell some, then harvest the rest." : "Your harvest went to your store, ready to sell.";
+    });
   };
   const handleReplantAll = () => { void run("replantAll", "plots", { action: "replantAll", propertyId: selectedPropId }, "Your new seeds are growing."); };
   const handleSell = (cropId: string, tier: number, amount: number) => {

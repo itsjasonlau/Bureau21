@@ -61,7 +61,12 @@ export function useAct<T extends Performer>(castKey: string, make: Make<T>): Liv
         onShown: () => { if (!isGone) setIsLive(true); },
         onFail: startOver,
       });
-      await house.warm(act);
+      try {
+        await house.warm(act);
+      } catch (error) {
+        act.dispose();
+        throw error;
+      }
       if (isGone) {
         act.dispose();
         return;

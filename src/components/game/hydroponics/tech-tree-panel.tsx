@@ -38,7 +38,7 @@ export function TechTreePanel({ state, isBusy, onUnlock }: Props) {
               return (
                 <FarmRow key={tech.id} title={tech.name} action={done.has(tech.id) ? <p className="text-[16px] font-semibold text-success">Done</p> : (
                   <ActionButton block onClick={() => onUnlock(tech.id)} disabled={!canStart} loading={isBusy(`research:${tech.id}`)} aria-label={`${tech.name}: ${needs ? `needs ${needs} first` : canStart ? `research for ${tech.rpCost} points` : `needs ${tech.rpCost} points`}`}>
-                    {canStart ? `Research for ${countOf(tech.rpCost, "point")}` : `Needs ${countOf(tech.rpCost, "point")}`}
+                    {canStart ? `Research for ${countOf(tech.rpCost, "point")}` : needs ? `After ${needs}` : `Needs ${countOf(tech.rpCost, "point")}`}
                   </ActionButton>
                 )}>
                   {RESTING_RESEARCH.has(tech.id) ? "Does nothing right now." : `${researchGain(tech)}.`}{needs ? ` Comes after ${needs}.` : ""}

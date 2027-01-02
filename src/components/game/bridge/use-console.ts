@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "@/components/ui/toaster";
 import { nextHktMidnight } from "@/lib/bridge/fleet-action";
 import { withPayload, type ConsoleData, type ConsolePayload } from "@/lib/bridge/console-data";
@@ -94,6 +94,8 @@ export function useConsole(initialContracts: DailyContractView[]) {
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [offsetMs, setOffsetMs] = useState(0);
+  /** How many commands were sent. */
+  const actions = useRef(0);
   const [bump, setBump] = useState<Bump>({ stats: new Set(), tick: 0 });
 
   const accept = useCallback((reply: Reply) => {
@@ -127,18 +129,28 @@ export function useConsole(initialContracts: DailyContractView[]) {
 
   const refresh = useCallback(async () => {
     setLoadStatus((current) => (current === "error" ? "loading" : current));
-    showLoad(await loadConsole());
+    const startedAfter = actions.current;
+    const reply = await loadConsole();
+    // A command sent meanwhile has newer numbers than this reply.
+    if (startedAfter === actions.current) showLoad(reply);
+  }, [showLoad]);
+
+  // A failed refresh behind a working console keeps what is on screen and says nothing.
+  const refreshQuietly = useCallback(async () => {
+    const startedAfter = actions.current;
+    const reply = await loadConsole();
+    if (reply.ok && startedAfter === actions.current) showLoad(reply);
   }, [showLoad]);
 
   // Coming back to the tab loads what changed elsewhere, such as a fight in another tab.
   useEffect(() => {
     if (busy) return;
     const reloadWhenSeen = () => {
-      if (document.visibilityState === "visible") void refresh();
+      if (document.visibilityState === "visible") void refreshQuietly();
     };
     document.addEventListener("visibilitychange", reloadWhenSeen);
     return () => document.removeEventListener("visibilitychange", reloadWhenSeen);
-  }, [busy, refresh]);
+  }, [busy, refreshQuietly]);
 
   // Contracts change at midnight Hong Kong time, so a page left open fetches the new ones.
   useEffect(() => {
@@ -146,13 +158,13 @@ export function useConsole(initialContracts: DailyContractView[]) {
     const wait = () => {
       const now = Date.now() + offsetMs;
       timer = setTimeout(() => {
-        void refresh();
+        void refreshQuietly();
         wait();
       }, nextHktMidnight(now) - now + MIDNIGHT_GRACE_MS);
     };
     wait();
     return () => clearTimeout(timer);
-  }, [offsetMs, refresh]);
+  }, [offsetMs, refreshQuietly]);
 
   function celebrate(after: ConsolePilot | null | undefined) {
     if (!data.state || !after) return;
@@ -161,6 +173,7 @@ export function useConsole(initialContracts: DailyContractView[]) {
   }
 
   async function run(work: () => Promise<void>) {
+    actions.current += 1;
     setBusy(true);
     await work();
     setBusy(false);
