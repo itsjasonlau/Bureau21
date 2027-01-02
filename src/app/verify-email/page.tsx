@@ -1,10 +1,16 @@
 "use client";
 
 import { Suspense, useState } from "react";
-import { useSearchParams } from "next/navigation";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { FieldProblem } from "@/components/auth/auth-field";
+import { AuthSheet, SheetResult } from "@/components/auth/auth-sheet";
+import { CONNECTION_PROBLEM } from "@/components/auth/form-problems";
+import { ActionButton, actionButtonClass } from "@/components/ui/action-button";
 
-type Status = "idle" | "loading" | "error" | "done";
+const LINK_REFUSED = 400;
+
+type Status = "idle" | "loading" | "refused" | "done";
 
 /**
  * The link only lands here; confirming takes a click that POSTs the token.
@@ -13,72 +19,65 @@ type Status = "idle" | "loading" | "error" | "done";
 function VerifyEmailForm() {
   const token = useSearchParams().get("token") ?? "";
   const [status, setStatus] = useState<Status>("idle");
-  const [errorMsg, setErrorMsg] = useState("");
+  const [problem, setProblem] = useState<string | null>(null);
 
   async function confirm() {
     setStatus("loading");
-    setErrorMsg("");
+    setProblem(null);
     try {
       const response = await fetch("/api/auth/verify-email", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ token }),
       });
-      if (!response.ok) {
-        const payload = (await response.json().catch(() => null)) as { error?: string } | null;
-        setErrorMsg(payload?.error ?? "Verification failed. The link may have expired.");
-        setStatus("error");
+      if (response.ok) {
+        setStatus("done");
         return;
       }
-      setStatus("done");
+      if (response.status === LINK_REFUSED) {
+        setStatus("refused");
+        return;
+      }
+      const payload = (await response.json().catch(() => null)) as { error?: string } | null;
+      setProblem(payload?.error ?? "Your email was not confirmed. Try again.");
     } catch {
-      setErrorMsg("Connection error. Try again.");
-      setStatus("error");
+      setProblem(CONNECTION_PROBLEM);
     }
+    setStatus("idle");
   }
 
-  if (!token) {
-    return <p className="mt-6 text-sm text-red-400">This link is incomplete. Sign in and resend it from the banner.</p>;
+  if (!token || status === "refused") {
+    return (
+      <SheetResult title="This link does not work" stamp={{ text: "Void", isGood: false }} isNew={status === "refused"}>
+        <p>{token ? "It is not valid, or it has expired." : "Part of it is missing."} Sign in, then ask for a new one in the notice at the top of the page.</p>
+        <Link href="/" className={actionButtonClass({ variant: "primary", block: true })}>Go to sign in</Link>
+      </SheetResult>
+    );
   }
 
   if (status === "done") {
     return (
-      <p className="mt-6 text-sm text-emerald-300">
-        Email confirmed.{" "}
-        <Link href="/lobby" className="underline hover:text-emerald-200">
-          Return to the Bridge
-        </Link>
-      </p>
+      <SheetResult title="Your email is confirmed" stamp={{ text: "Confirmed", isGood: true }} isNew>
+        <Link href="/lobby" className={actionButtonClass({ variant: "primary", block: true })}>Go to the Bridge</Link>
+      </SheetResult>
     );
   }
 
   return (
-    <div className="mt-6 space-y-4">
-      <p className="text-sm text-slate-300">Confirm this email address for your Bureau 21 pilot.</p>
-      {errorMsg && <p className="text-sm text-red-400">{errorMsg}</p>}
-      <button
-        type="button"
-        onClick={confirm}
-        disabled={status === "loading"}
-        className="w-full rounded-xl bg-cyan-400 px-4 py-3 text-sm font-semibold uppercase tracking-[0.15em] text-slate-950 transition hover:bg-cyan-300 disabled:cursor-not-allowed disabled:opacity-60"
-      >
-        {status === "loading" ? "Confirming..." : "Confirm Email"}
-      </button>
-    </div>
+    <SheetResult title="Confirm your email">
+      <p>Press the button to show that this email address is yours.</p>
+      <FieldProblem isOnPaper message={problem} />
+      <ActionButton variant="primary" block onClick={confirm} loading={status === "loading"} loadingLabel="Confirming">Confirm my email</ActionButton>
+    </SheetResult>
   );
 }
 
 export default function VerifyEmailPage() {
   return (
-    <main className="relative flex min-h-screen items-center justify-center px-4 py-10">
-      <div className="absolute inset-0 -z-10 bg-[radial-gradient(circle_at_50%_40%,rgba(34,211,238,0.14),transparent_50%)]" />
-      <div className="w-full max-w-md rounded-3xl border border-cyan-300/25 bg-slate-950/70 p-7 shadow-[0_0_40px_rgba(8,145,178,0.18)] backdrop-blur-xl">
-        <p className="text-xs uppercase tracking-[0.35em] text-cyan-300/80">Bureau 21</p>
-        <h1 className="font-display mt-2 text-2xl uppercase text-slate-100">Confirm Email</h1>
-        <Suspense fallback={<p className="mt-6 text-sm text-slate-400">Loading…</p>}>
-          <VerifyEmailForm />
-        </Suspense>
-      </div>
-    </main>
+    <AuthSheet form="Form 16" subject="Email check" hasBackLink={false}>
+      <Suspense fallback={<p className="text-[16px]">Loading</p>}>
+        <VerifyEmailForm />
+      </Suspense>
+    </AuthSheet>
   );
 }

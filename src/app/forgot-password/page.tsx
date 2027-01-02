@@ -1,77 +1,61 @@
 "use client";
 
-import { FormEvent, useState } from "react";
-import Link from "next/link";
+import { useState, type FormEvent } from "react";
+import { AuthField, FieldProblem } from "@/components/auth/auth-field";
+import { AuthSheet, SheetResult } from "@/components/auth/auth-sheet";
+import { CONNECTION_PROBLEM, emailProblem } from "@/components/auth/form-problems";
+import { ActionButton } from "@/components/ui/action-button";
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
   const [status, setStatus] = useState<"idle" | "loading" | "done">("idle");
+  const [fieldProblem, setFieldProblem] = useState<string | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
 
-  async function handleSubmit(event: FormEvent) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (status === "loading") return;
+    const input = event.currentTarget.elements.namedItem("email") as HTMLInputElement;
+    const found = emailProblem(input);
+    setFieldProblem(found);
+    setProblem(null);
+    if (found) {
+      input.focus();
+      return;
+    }
     setStatus("loading");
-
-    await fetch("/api/auth/forgot-password", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email }),
-    });
-
-    // Always show success to prevent email enumeration
-    setStatus("done");
+    try {
+      await fetch("/api/auth/forgot-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email }),
+      });
+      // Every answer looks the same, so this page never says who has an account.
+      setStatus("done");
+    } catch {
+      setProblem(CONNECTION_PROBLEM);
+      setStatus("idle");
+    }
   }
 
   return (
-    <main className="relative flex min-h-screen items-center justify-center px-4 py-10">
-      <div className="absolute inset-0 -z-10 bg-[radial-gradient(circle_at_50%_40%,rgba(34,211,238,0.15),transparent_50%)]" />
-      <div className="w-full max-w-md rounded-3xl border border-cyan-300/25 bg-slate-950/70 p-7 shadow-[0_0_40px_rgba(8,145,178,0.18)] backdrop-blur-xl">
-        <p className="text-xs uppercase tracking-[0.35em] text-cyan-300/80">Bureau 21</p>
-        <h1 className="font-display mt-2 text-2xl uppercase text-slate-100">Reset Access Credentials</h1>
-
-        {status === "done" ? (
-          <div className="mt-6 space-y-4">
-            <p className="text-sm text-slate-300 leading-relaxed">
-              If an account exists for <span className="text-cyan-300">{email}</span>, a reset link has been dispatched. Check your inbox — and your spam folder.
-            </p>
-            <p className="text-xs text-slate-500">
-              In development, the reset link is printed to the server console.
-            </p>
-            <Link
-              href="/"
-              className="mt-4 block text-center text-xs uppercase tracking-[0.2em] text-cyan-400 hover:text-cyan-300 transition"
-            >
-              ← Return to sign in
-            </Link>
+    <AuthSheet form="Form 11" subject="Lost password">
+      {status === "done" ? (
+        <SheetResult title="Check your email" isNew>
+          <p>If an account exists for <strong className="[overflow-wrap:anywhere]">{email}</strong>, we have sent it a link to set a new password.</p>
+          <p>Nothing there? Look in your spam folder. The link works for one hour.</p>
+        </SheetResult>
+      ) : (
+        <form onSubmit={submit} noValidate className="space-y-4">
+          <div>
+            <h1 className="text-[22px] font-semibold leading-tight">Forgot your password?</h1>
+            <p className="mt-1 text-[16px] leading-relaxed">We can email you a link to set a new one.</p>
           </div>
-        ) : (
-          <form onSubmit={handleSubmit} className="mt-6 space-y-4">
-            <label htmlFor="forgot-email" className="block text-sm text-slate-300">
-              Pilot Email
-              <input id="forgot-email" name="email" autoComplete="email"
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="captain@private-mail.com"
-                className="mt-1 w-full rounded-xl border border-slate-700 bg-slate-900 px-4 py-3 text-base sm:text-sm text-slate-100 outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70 transition placeholder:text-slate-500 focus:border-cyan-400"
-                required
-              />
-            </label>
-            <button
-              type="submit"
-              disabled={status === "loading"}
-              className="w-full rounded-xl bg-cyan-400 px-4 py-3 text-sm font-semibold uppercase tracking-[0.15em] text-slate-950 transition hover:bg-cyan-300 disabled:opacity-60 disabled:cursor-not-allowed"
-            >
-              {status === "loading" ? "Dispatching..." : "Send Reset Link"}
-            </button>
-            <Link
-              href="/"
-              className="block text-center text-xs uppercase tracking-[0.2em] text-slate-500 hover:text-slate-300 transition"
-            >
-              ← Back to sign in
-            </Link>
-          </form>
-        )}
-      </div>
-    </main>
+          <AuthField isOnPaper id="forgot-email" name="email" type="email" label="Email" hint="The one you signed up with." autoComplete="email" required value={email} error={fieldProblem} onChange={(value) => { setEmail(value); setFieldProblem(null); }} />
+          <FieldProblem isOnPaper message={problem} />
+          <ActionButton type="submit" variant="primary" block loading={status === "loading"} loadingLabel="Sending">Send the link</ActionButton>
+        </form>
+      )}
+    </AuthSheet>
   );
 }

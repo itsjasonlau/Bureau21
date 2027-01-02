@@ -1,128 +1,101 @@
 "use client";
 
-import { FormEvent, Suspense, useState } from "react";
-import { useSearchParams, useRouter } from "next/navigation";
+import { Suspense, useState, type FormEvent } from "react";
 import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { AuthField, FieldProblem } from "@/components/auth/auth-field";
+import { AuthSheet, SheetResult } from "@/components/auth/auth-sheet";
+import { CONNECTION_PROBLEM, PASSWORD_MIN, passwordProblem } from "@/components/auth/form-problems";
+import { ActionButton, actionButtonClass } from "@/components/ui/action-button";
+
+const REDIRECT_MS = 2500;
+
+interface Problems { password?: string | null; confirm?: string | null; form?: string | null }
+
+/** Resolves to what went wrong, or null when the password is changed. */
+async function resetPassword(body: { email: string; token: string; password: string }): Promise<string | null> {
+  try {
+    const response = await fetch("/api/auth/reset-password", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    if (response.ok) return null;
+    const payload = (await response.json().catch(() => null)) as { error?: string } | null;
+    return payload?.error ?? "Reset failed. The link may have expired.";
+  } catch {
+    return CONNECTION_PROBLEM;
+  }
+}
 
 function ResetPasswordForm() {
   const params = useSearchParams();
   const router = useRouter();
   const token = params.get("token") ?? "";
   const email = params.get("email") ?? "";
-
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
-  const [status, setStatus] = useState<"idle" | "loading" | "error" | "done">("idle");
-  const [errorMsg, setErrorMsg] = useState("");
+  const [status, setStatus] = useState<"idle" | "loading" | "done">("idle");
+  const [problems, setProblems] = useState<Problems>({});
 
-  async function handleSubmit(event: FormEvent) {
+  async function submit(event: FormEvent) {
     event.preventDefault();
-    setErrorMsg("");
-
-    if (password.length < 8) {
-      setErrorMsg("Password must be at least 8 characters.");
+    if (status === "loading") return;
+    const short = passwordProblem(password);
+    const found: Problems = { password: short, confirm: !short && password !== confirm ? "The two passwords are not the same." : null };
+    setProblems(found);
+    if (found.password || found.confirm) {
+      document.getElementById(found.password ? "reset-password" : "reset-password-confirm")?.focus();
       return;
     }
-
-    if (password !== confirm) {
-      setErrorMsg("Passwords do not match.");
-      return;
-    }
-
     setStatus("loading");
-
-    const response = await fetch("/api/auth/reset-password", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, token, password }),
-    });
-
-    if (!response.ok) {
-      const payload = (await response.json().catch(() => null)) as { error?: string } | null;
-      setErrorMsg(payload?.error ?? "Reset failed. The link may have expired.");
-      setStatus("error");
+    const refusal = await resetPassword({ email, token, password });
+    if (refusal) {
+      setProblems({ form: refusal });
+      setStatus("idle");
       return;
     }
-
     setStatus("done");
-    setTimeout(() => router.push("/"), 2500);
+    setTimeout(() => router.push("/"), REDIRECT_MS);
   }
 
   if (!token || !email) {
     return (
-      <p className="mt-6 text-sm text-red-400">
-        Invalid reset link. Please request a new one from the{" "}
-        <Link href="/forgot-password" className="underline hover:text-red-300">
-          forgot password
-        </Link>{" "}
-        page.
-      </p>
+      <SheetResult title="This link does not work" stamp={{ text: "Void", isGood: false }}>
+        <p>Part of it is missing. Ask for a new one and open it from your email.</p>
+        <Link href="/forgot-password" className={actionButtonClass({ variant: "primary", block: true })}>Get a new link</Link>
+      </SheetResult>
+    );
+  }
+
+  if (status === "done") {
+    return (
+      <SheetResult title="Your new password is saved" stamp={{ text: "Saved", isGood: true }} isNew>
+        <p>Taking you to sign in.</p>
+      </SheetResult>
     );
   }
 
   return (
-    <>
-      {status === "done" ? (
-        <div className="mt-6 space-y-3">
-          <p className="text-sm text-emerald-300">
-            Password updated. Redirecting to sign in…
-          </p>
-        </div>
-      ) : (
-        <form onSubmit={handleSubmit} className="mt-6 space-y-4">
-          <label htmlFor="reset-password" className="block text-sm text-slate-300">
-            New Password
-            <input id="reset-password" name="password" autoComplete="new-password"
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="At least 8 characters"
-              className="mt-1 w-full rounded-xl border border-slate-700 bg-slate-900 px-4 py-3 text-base sm:text-sm text-slate-100 outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70 transition placeholder:text-slate-500 focus:border-cyan-400"
-              required
-            />
-          </label>
-          <label htmlFor="reset-password-confirm" className="block text-sm text-slate-300">
-            Confirm Password
-            <input id="reset-password-confirm" name="confirm" autoComplete="new-password"
-              type="password"
-              value={confirm}
-              onChange={(e) => setConfirm(e.target.value)}
-              placeholder="Repeat new password"
-              className="mt-1 w-full rounded-xl border border-slate-700 bg-slate-900 px-4 py-3 text-base sm:text-sm text-slate-100 outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70 transition placeholder:text-slate-500 focus:border-cyan-400"
-              required
-            />
-          </label>
-          {errorMsg && <p role="alert" className="text-sm text-red-400">{errorMsg}</p>}
-          <button
-            type="submit"
-            disabled={status === "loading"}
-            className="w-full rounded-xl bg-cyan-400 px-4 py-3 text-sm font-semibold uppercase tracking-[0.15em] text-slate-950 transition hover:bg-cyan-300 disabled:opacity-60 disabled:cursor-not-allowed"
-          >
-            {status === "loading" ? "Updating..." : "Set New Password"}
-          </button>
-        </form>
-      )}
-    </>
+    <form onSubmit={submit} noValidate className="space-y-4">
+      <h1 className="text-[22px] font-semibold leading-tight">Set a new password</h1>
+      {/* Tells a password manager which account this is for. */}
+      <input type="email" name="email" autoComplete="username" value={email} readOnly hidden />
+      <AuthField isOnPaper id="reset-password" name="password" type="password" label="New password" hint={`At least ${PASSWORD_MIN} characters.`} autoComplete="new-password" required value={password} error={problems.password} onChange={(value) => { setPassword(value); setProblems({}); }} />
+      <AuthField isOnPaper id="reset-password-confirm" name="confirm" type="password" label="New password again" autoComplete="new-password" required value={confirm} error={problems.confirm} onChange={(value) => { setConfirm(value); setProblems({}); }} />
+      <FieldProblem isOnPaper message={problems.form} />
+      <ActionButton type="submit" variant="primary" block loading={status === "loading"} loadingLabel="Saving">Save new password</ActionButton>
+      {problems.form ? <Link href="/forgot-password" className="inline-flex min-h-[44px] items-center text-[15px] underline underline-offset-4">Get a new link</Link> : null}
+    </form>
   );
 }
 
 export default function ResetPasswordPage() {
   return (
-    <main className="relative flex min-h-screen items-center justify-center px-4 py-10">
-      <div className="absolute inset-0 -z-10 bg-[radial-gradient(circle_at_50%_40%,rgba(34,211,238,0.14),transparent_50%)]" />
-      <div className="w-full max-w-md rounded-3xl border border-cyan-300/25 bg-slate-950/70 p-7 shadow-[0_0_40px_rgba(8,145,178,0.18)] backdrop-blur-xl">
-        <p className="text-xs uppercase tracking-[0.35em] text-cyan-300/80">Bureau 21</p>
-        <h1 className="font-display mt-2 text-2xl uppercase text-slate-100">Set New Password</h1>
-        <Suspense fallback={<p className="mt-6 text-sm text-slate-400">Loading…</p>}>
-          <ResetPasswordForm />
-        </Suspense>
-        <Link
-          href="/"
-          className="mt-5 block text-center text-xs uppercase tracking-[0.2em] text-slate-500 hover:text-slate-300 transition"
-        >
-          ← Back to sign in
-        </Link>
-      </div>
-    </main>
+    <AuthSheet form="Form 13" subject="New password">
+      <Suspense fallback={<p className="text-[16px]">Loading</p>}>
+        <ResetPasswordForm />
+      </Suspense>
+    </AuthSheet>
   );
 }

@@ -20,19 +20,14 @@ export default async function AppearanceOnboardingPage() {
   const askCallsign = !user?.hashedPassword;
 
   return (
-    <main className="relative min-h-screen overflow-hidden px-4 py-8">
-      <div
-        className="absolute inset-0 -z-20 bg-cover bg-center"
-        style={{ backgroundImage: "url('/landing/station-arrival.webp')" }}
-      />
-      <div className="absolute inset-0 -z-10 bg-slate-950/80" />
-
-      <section className="mx-auto max-w-5xl space-y-4 rounded-xl border border-cyan-900/40 bg-[#0a0d11]/90 p-4 sm:p-6">
-        <h1 className="font-display text-3xl text-slate-100 sm:text-4xl">Create your pilot</h1>
-        <p className="max-w-2xl text-sm text-slate-300">
-          {askCallsign ? "Pick who you play as, then make up a pilot name." : "Pick who you play as."}
-        </p>
-
+    <main className="min-h-screen px-3 pb-10 pt-6">
+      <div className="mx-auto max-w-5xl space-y-5">
+        <header>
+          <h1 className="font-display text-2xl text-ink sm:text-3xl">Create your pilot</h1>
+          <p className="mt-1.5 text-[16px] leading-relaxed text-ink-muted">
+            {askCallsign ? "Pick who you play as, then make up a pilot name." : "Pick who you play as."}
+          </p>
+        </header>
         <AppearanceSelector
           currentSlug={pilot.characterSlug}
           initialCredits={pilot.credits}
@@ -41,7 +36,7 @@ export default async function AppearanceOnboardingPage() {
           setupMode
           askCallsign={askCallsign}
         />
-      </section>
+      </div>
     </main>
   );
 }

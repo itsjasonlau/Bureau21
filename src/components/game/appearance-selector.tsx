@@ -1,8 +1,9 @@
 "use client";
 
+import { AuthField } from "@/components/auth/auth-field";
+import { inPlainWords, isNameProblem } from "@/components/auth/form-problems";
 import { ConfirmDialog } from "@/components/game/fleet/fleet-dialog";
 import { PilotPicker } from "@/components/game/pilot/pilot-picker";
-import { PANEL_FIELD } from "@/components/game/comms/field";
 import { ActionButton } from "@/components/ui/action-button";
 import { getStarterCharacter } from "@/lib/starter-characters";
 import { useRouter } from "next/navigation";
@@ -47,6 +48,8 @@ export function AppearanceSelector({
   const hasChanged = selectedSlug !== currentSlug;
   const blocker = !canAfford ? `A new look costs ${CHANGE_COST} credits.` : !setupMode && !hasChanged ? "Pick a different look to save it." : null;
 
+  const nameError = askCallsign && error && isNameProblem(error) ? error : null;
+
   async function saveAppearance() {
     setError(null);
     setNotice(null);
@@ -81,7 +84,7 @@ export function AppearanceSelector({
         | null;
 
       if (!res.ok || !data) {
-        setError(data?.error ?? "Your new look was not saved.");
+        setError(data?.error ? inPlainWords(data.error) : "Your new look was not saved.");
         return;
       }
 
@@ -111,33 +114,30 @@ export function AppearanceSelector({
   return (
     <div className="space-y-4">
       <PilotPicker
-        label="Alien model"
+        label="Pick your look"
         selectedSlug={selectedSlug}
         currentSlug={setupMode ? undefined : currentSlug}
         onSelect={setSelectedSlug}
         eager={setupMode}
       />
 
-      {/* ── Pilot Identity (setup mode only) ── */}
       {setupMode && (
         <div className="grid gap-4 sm:grid-cols-2 rounded-panel border border-edge bg-surface-raised p-4">
           {askCallsign ? (
-            <label className="block">
-              <span className="text-[14px] font-semibold text-ink">Pilot name</span>
-              <input
-                type="text"
-                value={callsign}
-                onChange={(e) => setCallsign(e.target.value)}
-                placeholder="Make up a pilot name"
-                aria-describedby="callsign-hint"
-                maxLength={24}
-                className={`${PANEL_FIELD} mt-1.5`}
-              />
-              <p id="callsign-hint" className="mt-1 text-[14px] text-ink-muted">
-                Every player can see this. Do not use your real name.
-              </p>
-              <p className="mt-1 text-[14px] text-ink-muted">{callsign.length}/24 characters</p>
-            </label>
+            <AuthField
+              id="setup-name"
+              type="text"
+              label="Pilot name"
+              hint="Every player can see it, so do not use your real name."
+              autoComplete="off"
+              maxLength={24}
+              value={callsign}
+              error={nameError}
+              onChange={(value) => {
+                setCallsign(value);
+                setError(null);
+              }}
+            />
           ) : (
             <div>
               <p className="text-[14px] font-semibold text-ink">Pilot name</p>
@@ -185,7 +185,7 @@ export function AppearanceSelector({
           {currentCost === 0 ? `Your first look is free. A new one later costs ${CHANGE_COST} credits.` : `You have ${credits.toLocaleString("en-US")} credits.`}
         </p>
         {notice ? <p role="status" className="text-[14px] text-success">{notice}</p> : null}
-        {error && !confirming ? <p role="alert" className="text-[14px] text-danger">{error}</p> : null}
+        {error && !nameError && !confirming ? <p role="alert" className="text-[14px] text-danger">{error}</p> : null}
       </div>
 
       {confirming && (

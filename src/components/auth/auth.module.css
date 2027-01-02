@@ -1,0 +1,18 @@
+/* The front page is always dark, so the sign-in panel keeps the Original colours even when a player has another theme saved. */
+.onLanding {
+  --t-surface: 10 18 24;
+  --t-surface-raised: 16 27 35;
+  --t-surface-sunken: 4 10 14;
+  --t-edge: 39 56 61;
+  --t-edge-strong: 74 101 110;
+  --t-ink: 234 241 238;
+  --t-ink-muted: 178 194 198;
+  --t-ink-faint: 136 155 161;
+  --t-accent: 190 239 223;
+  --t-accent-ink: 3 20 26;
+  --t-glow: 190 239 223;
+  --t-danger: 248 113 113;
+}
+/* The front page sets its own link colour and focus ring. Both are lost on paper. */
+.onLanding a.link { color: rgb(var(--t-ink)); text-decoration: underline; text-underline-offset: 4px; }
+.onLanding .sheet :is(input, button):focus-visible { outline: 2px solid rgb(var(--t-paper-ink)); outline-offset: 2px; }
