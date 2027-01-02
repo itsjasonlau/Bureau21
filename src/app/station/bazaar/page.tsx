@@ -5,21 +5,36 @@ import { itemTierLabel } from "@/lib/item-labels";
 import { pawnValue } from "@/lib/pawn";
 import { prisma } from "@/lib/prisma";
 import { ItemPicture } from "@/components/game/gear/item-picture";
+import { actionButtonClass } from "@/components/ui/action-button";
+import { Breadcrumb } from "@/components/ui/breadcrumb";
+import { Panel } from "@/components/ui/panel";
+import { SectionHeader } from "@/components/ui/section-header";
 import { getServerSession } from "next-auth";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { STATION_DISTRICT, districtLockedMessage } from "@/lib/station-locks";
 import { PixelBanner } from "@/components/layout/pixel-banner";
 
-const TIER_COLORS: Record<number, string> = {
-  1: "text-slate-300",
-  2: "text-cyan-300",
-  3: "text-amber-300",
-};
-
 /** What the Pawn Shop pays, the only place that buys gear. */
 function formatPawnValue(value: number | null): string {
-  return value === null ? "Cannot be sold" : `Sells for ${value.toLocaleString("en-US")} Cr`;
+  return value === null ? "Cannot be sold" : `Sells for ${value.toLocaleString("en-US")} credits`;
+}
+
+interface ItemLineProps {
+  item: { name: string; type: string; tier: number };
+  note: string;
+}
+
+function ItemLine({ item, note }: ItemLineProps) {
+  return (
+    <li className="flex min-w-0 items-center gap-3">
+      <ItemPicture name={item.name} type={item.type} tier={item.tier} size={56} />
+      <span className="min-w-0">
+        <span className="block text-[14px] font-semibold leading-tight text-ink">{item.name}</span>
+        <span className="mt-0.5 block text-[13px] leading-snug text-ink-muted">{note}</span>
+      </span>
+    </li>
+  );
 }
 
 export default async function BazaarPage() {
@@ -34,85 +49,47 @@ export default async function BazaarPage() {
   const recentItems = await prisma.inventoryItem.findMany({
     orderBy: { createdAt: "desc" },
     take: 12,
-    include: { pilot: { select: { callsign: true, characterSlug: true } } },
+    include: { pilot: { select: { callsign: true } } },
   });
 
   return (
     <>
       <TopBar session={session} pilot={pilot} />
-      <main className="min-h-screen bg-black px-3 py-4">
+      <main className="min-h-screen px-3 py-4">
         <div className="mx-auto max-w-5xl space-y-3">
-          <div className="flex items-center gap-2 rounded-md border border-slate-800 bg-[#0a0d11] px-4 py-2.5">
-            <Link href="/lobby" className="text-[13px] text-slate-500 hover:text-cyan-300">← Bridge</Link>
-            <span className="text-slate-700">/</span>
-            <Link href="/station" className="text-[13px] text-slate-500 hover:text-cyan-300">← Station</Link>
-            <span className="text-slate-700">/</span>
-            <span className="text-[13px] text-cyan-400">Bazaar</span>
-          </div>
+          <Breadcrumb items={[{ label: "Bridge", href: "/lobby" }, { label: "Station", href: "/station" }, { label: "Bazaar" }]} />
 
-          <PixelBanner scene="bazaar" title="Bazaar" subtitle="The network marketplace. Browse loot carried by active pilots. Full P2P trading arrives in a future update." />
+          <PixelBanner scene="bazaar" title="Bazaar" subtitle="See what other pilots have found. Trading between pilots comes later." />
 
-          {/* Sell your items */}
-          <div className="rounded-md border border-slate-800 bg-[#0a0d11] p-4">
-            <div className="mb-2 flex items-center justify-between">
-              <p className="text-[12px] uppercase tracking-[0.15em] text-slate-500">Your Inventory</p>
-              <Link href="/inventory" className="text-[12px] text-cyan-600 hover:text-cyan-300">
-                Manage →
-              </Link>
-            </div>
+          <Panel>
+            <SectionHeader
+              title="Your gear"
+              className="mb-3"
+              action={<Link href="/primaris/pawn-shop" className={actionButtonClass({ size: "sm" })}>Sell at the Pawn Shop</Link>}
+            />
             {pilot.inventory.length === 0 ? (
-              <p className="text-[13px] text-slate-400">No items in inventory. Head to the Armory or earn drops from field ops.</p>
+              <p className="text-[14px] text-ink-muted">Nothing yet. Buy gear at the Armory, or find some on patrol.</p>
             ) : (
-              <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              <ul className="grid gap-x-6 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
                 {pilot.inventory.map((item) => (
-                  <div
-                    key={item.id}
-                    className="flex items-center justify-between rounded border border-slate-800 bg-slate-900/40 px-2 py-2"
-                  >
-                    <ItemPicture name={item.name} type={item.type} tier={item.tier} size={44} className="mr-3" />
-                    <div className="min-w-0 flex-1">
-                      <p className={`text-[13px] font-medium ${TIER_COLORS[item.tier]}`}>
-                        {item.name}
-                      </p>
-                      <p className="text-[12px] text-slate-400">
-                        {itemTierLabel(item)} · {item.equipped ? "Equipped" : "Unequipped"}
-                      </p>
-                    </div>
-                    <span className="text-[13px] text-amber-500">{formatPawnValue(pawnValue(item))}</span>
-                  </div>
+                  <ItemLine key={item.id} item={item} note={`${itemTierLabel(item)}${item.equipped ? ", worn" : ""}. ${formatPawnValue(pawnValue(item))}`} />
                 ))}
-              </div>
+              </ul>
             )}
-          </div>
+          </Panel>
 
-          {/* Network marketplace */}
-          <div className="rounded-md border border-slate-800 bg-[#0a0d11] p-4">
-            <p className="mb-3 text-[12px] uppercase tracking-[0.15em] text-slate-500">
-              Network Drop Feed (Latest 12)
-            </p>
+          <Panel>
+            <SectionHeader title="Newest finds on the station" className="mb-3" />
             {recentItems.length === 0 ? (
-              <p className="text-[13px] text-slate-400">No items in circulation yet.</p>
+              <p className="text-[14px] text-ink-muted">Nobody has found anything yet.</p>
             ) : (
-              <div className="grid gap-1.5 sm:grid-cols-2 lg:grid-cols-3">
+              <ul className="grid gap-x-6 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
                 {recentItems.map((item) => (
-                  <div
-                    key={item.id}
-                    className="flex items-center gap-2 rounded border border-slate-800/60 bg-slate-900/30 px-3 py-2"
-                  >
-                    <ItemPicture name={item.name} type={item.type} tier={item.tier} size={44} />
-                    <div className="min-w-0">
-                      <p className={`text-[13px] font-medium ${TIER_COLORS[item.tier]}`}>
-                        {item.name}
-                      </p>
-                      <p className="text-[12px] text-slate-500">
-                        {itemTierLabel(item)} · held by {item.pilot.callsign}
-                      </p>
-                    </div>
-                  </div>
+                  <ItemLine key={item.id} item={item} note={`${itemTierLabel(item)}, owned by ${item.pilot.callsign}`} />
                 ))}
-              </div>
+              </ul>
             )}
-          </div>
+          </Panel>
         </div>
       </main>
     </>

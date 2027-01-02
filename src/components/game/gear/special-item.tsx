@@ -53,7 +53,7 @@ function CardVisual({
       </div>
       {/* Card content */}
       <div className="absolute inset-0 flex flex-col items-center justify-center pt-4">
-        <Image src={pictureSrc(item.name)} alt="" width={88} height={88} className="-mt-2 mb-1" />
+        <Image src={pictureSrc(item.name)} alt="" width={64} height={64} className="-mt-7" />
         <div className={`text-[11px] font-bold uppercase tracking-[0.25em] ${isGodCard ? "text-purple-400" : "text-yellow-400"}`}>{item.name}</div>
       </div>
       {/* Bottom details */}
@@ -154,7 +154,7 @@ export function SpecialItemOverlay({
               {item.name}
             </h3>
             <p className={`mt-0.5 text-[11px] uppercase tracking-[0.2em] ${accentDim}`}>
-              One of a kind
+              Exclusive
             </p>
           </div>
 

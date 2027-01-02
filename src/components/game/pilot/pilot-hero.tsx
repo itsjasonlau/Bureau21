@@ -21,7 +21,7 @@ export function PilotHero({ slug, callsign, worn, online = false, facts, childre
     <section aria-label={callsign} className={styles.hero} style={pilotColour(slug)}>
       <div className={styles.heroStage}>
         <div aria-hidden="true" className={styles.ground} />
-        <PilotStage slug={slug} worn={worn} isTurnable className={styles.heroLive}>
+        <PilotStage slug={slug} worn={worn} isTurnable>
           <PilotFigure slug={slug} sizes="(max-width: 767px) 232px, 330px" eager />
         </PilotStage>
       </div>

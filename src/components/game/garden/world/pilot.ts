@@ -24,6 +24,8 @@ const TEND_SECONDS = 3.4;
 const TURN_SPEED = 12;
 const FADE = 0.16;
 const GROUND = 0.14;
+/** The garden's sun already lights the gear, so the reflected room is turned down. */
+const GARDEN_REFLECTION = 0.4;
 const WALK_CLIP_SECONDS = 0.8;
 /** A little larger than life, so the player can find themselves on a phone. */
 const PILOT_SCALE = 1.5;
@@ -232,6 +234,10 @@ export class Pilot {
     this.room = studioLight(this.renderer, getStarterCharacter(this.slug).glow);
     this.dresser = new Dresser(pilot, this.slug, wardrobe, this.room.texture);
     this.dresser.wear(this.outfit, { stowed: true });
+    pilot.traverse((o) => {
+      if (!(o instanceof THREE.Mesh)) return;
+      for (const m of [o.material].flat()) if (m instanceof THREE.MeshPhysicalMaterial && m.name.startsWith("worn-")) m.envMapIntensity *= GARDEN_REFLECTION;
+    });
   }
 
   get busy(): boolean { return this.active !== null || this.jobs.length > 0 || this.cheer > 0; }

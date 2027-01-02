@@ -11,7 +11,7 @@ export default async function DockingBayPage() {
   if (!session?.user) redirect("/");
 
   return (
-    <div className="min-h-screen bg-[#0a0d11] text-slate-100">
+    <div className="min-h-screen text-ink">
       <TopBar session={session} />
       <main className="mx-auto max-w-3xl px-4 py-8">
         <div className="mb-6 flex items-center gap-2 text-sm text-slate-500">

@@ -313,13 +313,6 @@ export function BattleHub({ initialLogs, you, watchlistCount, initialTarget }: P
           </ul>
         </Panel>
       )}
-
-      {/* ── Back ── */}
-      <div className="text-center">
-        <Link href="/lobby" className="inline-flex min-h-[44px] items-center text-[12px] text-accent hover:underline">
-          ← Back
-        </Link>
-      </div>
     </div>
   );
 }

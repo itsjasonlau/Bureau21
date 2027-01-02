@@ -23,5 +23,5 @@ const LOOT_NAMES: Record<number, string> = { 1: "Common", 2: "Rare", 3: "Legenda
 export function itemRank(name: string, type: string, tier: number): string {
   const equipment = findEquipment(name);
   if (equipment) return `${equipment.tier.charAt(0)}${equipment.tier.slice(1).toLowerCase()} clearance`;
-  return type === "special" ? "One of a kind" : (LOOT_NAMES[tier] ?? "Common");
+  return type === "special" ? "Exclusive" : (LOOT_NAMES[tier] ?? "Common");
 }

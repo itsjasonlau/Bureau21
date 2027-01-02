@@ -20,7 +20,7 @@ export default async function OuterRingPage() {
   const godCard = await pilotHasGodCard(session.user.id);
 
   return (
-    <div className="min-h-screen bg-[#0a0d11] text-slate-100">
+    <div className="min-h-screen text-ink">
       <TopBar session={session} pilot={pilot} />
       <main className="mx-auto max-w-3xl px-4 py-8">
         <div className="mb-6 flex items-center gap-2 text-sm text-slate-500">

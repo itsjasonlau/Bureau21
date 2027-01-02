@@ -12,7 +12,7 @@ export const PLACE_GROUPS: readonly PlaceGroup[] = [
     places: [
       { href: "/house", label: "House" },
       { href: "/gym", label: "Gym" },
-      { href: "/inventory", label: "Inventory" },
+      { href: "/inventory", label: NAV_LABELS.gear },
       { href: "/heroes", label: NAV_LABELS.heroes },
       { href: "/station/armory", label: "Armory" },
       { href: "/station/academy", label: "The Academy" },

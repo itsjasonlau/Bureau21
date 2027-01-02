@@ -17,7 +17,7 @@ export default async function AcademyPage() {
   const { weaponBonus, armorBonus } = getCombatBonuses(pilot.inventory);
 
   return (
-    <div className="min-h-screen bg-[#0a0d11] text-slate-100">
+    <div className="min-h-screen text-ink">
       <TopBar session={session} pilot={pilot} />
       <main className="mx-auto max-w-4xl px-4 py-8">
         {/* Breadcrumb */}

@@ -146,7 +146,8 @@ export function Armory({ offers, owned: firstOwned, slotMax, credits: firstCredi
               <GearTile
                 key={o.id}
                 item={o}
-                caption={`${itemBonusText(o.bonusType, o.bonusAmt)}. ${priceText(o.price)}`}
+                caption={itemBonusText(o.bonusType, o.bonusAmt)}
+                price={priceText(o.price)}
                 mark={isLocked(o) ? `Level ${o.level}` : undefined}
                 isDimmed={isLocked(o)}
                 isSelected={o.id === selectedId}

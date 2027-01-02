@@ -1,11 +1,11 @@
 import { authOptions } from "@/auth";
 import { TopBar } from "@/components/layout/top-bar";
 import { getOrCreatePilotState } from "@/lib/game-state";
-import { starterCharacters } from "@/lib/starter-characters";
 import { buyAppearance, TATTOO_COST } from "@/lib/tattoo-parlor";
+import { Breadcrumb } from "@/components/ui/breadcrumb";
+import { wornBy } from "@/lib/wardrobe/outfit";
 import { getServerSession } from "next-auth";
 import { revalidatePath } from "next/cache";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { TattooGrid } from "@/components/game/tattoo-grid";
 import { PixelBanner } from "@/components/layout/pixel-banner";
@@ -13,9 +13,7 @@ import { PixelBanner } from "@/components/layout/pixel-banner";
 export default async function TattooParlor() {
   const session = await getServerSession(authOptions);
   if (!session?.user) redirect("/");
-  const pilot = await getOrCreatePilotState(session.user.id, session.user.name);
-
-  const currentChar = starterCharacters.find((c) => c.slug === pilot.characterSlug);
+  const pilot = await getOrCreatePilotState(session.user.id, session.user.name, { inventory: true });
 
   async function changeAppearance(slug: string): Promise<boolean> {
     "use server";
@@ -31,28 +29,16 @@ export default async function TattooParlor() {
   return (
     <>
       <TopBar session={session} pilot={pilot} />
-      <main className="min-h-screen bg-black px-3 py-4">
+      <main className="min-h-screen px-3 py-4">
         <div className="mx-auto max-w-5xl space-y-3">
-          <div className="flex items-center gap-2 rounded-md border border-slate-800 bg-[#0a0d11] px-4 py-2.5">
-            <Link href="/primaris" className="text-[11px] text-slate-500 hover:text-cyan-300">← Primaris</Link>
-            <span className="text-slate-700">/</span>
-            <span className="text-[11px] text-pink-400">Tattoo Parlor</span>
-          </div>
-          <PixelBanner scene="tattoo-parlor" title="Tattoo Parlor" subtitle="Customize your pilot's appearance and flair." />
+          <Breadcrumb items={[{ label: "Primaris", href: "/primaris" }, { label: "Tattoo Parlor" }]} />
+          <PixelBanner scene="tattoo-parlor" title="Tattoo Parlor" subtitle="Change which pilot you are." />
 
-          <div className="rounded-md border border-slate-800 bg-[#0a0d11] p-4">
-            <p className="text-[12px] text-slate-400">
-              Want a new look? The Tattoo Parlor can reshape your entire chassis. Each transformation costs{" "}
-              <span className="text-amber-300">{TATTOO_COST} credits</span>. Only
-              Unit 627 changes how you fight.
-            </p>
-            <p className="mt-2 text-[11px] text-slate-500">
-              Current appearance: <span className="font-bold text-cyan-300">{currentChar?.name || pilot.characterSlug}</span>
-              {currentChar && <span className="text-slate-400">, {currentChar.title}</span>}
-            </p>
-          </div>
+          <p className="max-w-[65ch] py-2 text-[15px] leading-relaxed text-ink-muted">
+            A new body costs <span className="font-semibold text-warning">{TATTOO_COST} credits</span>. Your gear moves over with you. Only Unit 627 changes how you fight.
+          </p>
 
-          <TattooGrid currentSlug={pilot.characterSlug} credits={pilot.credits} cost={TATTOO_COST} buy={changeAppearance} />
+          <TattooGrid currentSlug={pilot.characterSlug} worn={wornBy(pilot.inventory)} credits={pilot.credits} cost={TATTOO_COST} buy={changeAppearance} />
         </div>
       </main>
     </>

@@ -2,6 +2,7 @@ import { authOptions } from "@/auth";
 import { HydroponicsOrchestrator } from "@/components/game/hydroponics/orchestrator";
 import { TopBar } from "@/components/layout/top-bar";
 import { actionButtonClass } from "@/components/ui/action-button";
+import { Breadcrumb } from "@/components/ui/breadcrumb";
 import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
 import Link from "next/link";
@@ -12,16 +13,10 @@ export default async function HydroponicsPage() {
   if (!session?.user) redirect("/");
 
   return (
-    <div className="min-h-screen bg-[#0a0d11] text-slate-100">
+    <div className="min-h-screen text-ink">
       <TopBar session={session} />
       <main className="mx-auto max-w-4xl px-4 py-8">
-        <div className="mb-6 flex items-center gap-2 text-sm text-slate-500">
-          <Link href="/lobby" className="hover:text-cyan-300 transition-colors">← Bridge</Link>
-          <span>/</span>
-          <Link href="/station" className="hover:text-cyan-400 transition-colors">← Station</Link>
-          <span>/</span>
-          <span className="text-slate-300">Hydroponics Bay</span>
-        </div>
+        <div className="mb-4"><Breadcrumb items={[{ label: "Bridge", href: "/lobby" }, { label: "Station", href: "/station" }, { label: "Hydroponics Bay" }]} /></div>
 
         <PixelBanner scene="hydroponics" title="Hydroponics Bay" subtitle="Grow alien plants and sell each harvest on the station market for credits." />
 

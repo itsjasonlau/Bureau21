@@ -54,12 +54,19 @@ export default async function BattlePage({
   return (
     <>
       <TopBar session={session} pilot={pilot} />
-      <main className="min-h-screen bg-black px-3 py-4">
+      <main className="min-h-screen px-3 py-4">
         <div className="mx-auto max-w-3xl space-y-3">
           <Breadcrumb tone="danger" items={[{ label: "Bridge", href: "/lobby" }, { label: "Battle Arena" }]} />
 
           {/* ── Combat Arena Banner ── */}
-          <PixelBanner scene="battle" title="Battle Arena" subtitle="Tactical Engagement & Target Acquisition Hub" />
+          <PixelBanner scene="battle" title="Battle Arena" subtitle="Pick a pilot and fight for XP and credits." />
+
+          <BattleHub
+            initialLogs={recentLogs.map((l) => ({ id: l.id, opponentName: l.opponentName, result: l.result, xpGained: l.xpGained, creditsGained: l.creditsGained, roundsCount: l.roundsCount, createdAt: l.createdAt.toISOString() }))}
+            you={{ callsign: pilot.callsign, slug: pilot.characterSlug, worn: wornBy(pilot.inventory) }}
+            watchlistCount={watchlistCount}
+            initialTarget={params.target ?? ""}
+          />
 
           <ActiveCorps heroes={activeHeroes} />
 
@@ -72,13 +79,6 @@ export default async function BattlePage({
               confidenceCap={getConfidenceCap(pilot.characterSlug)}
             />
           )}
-
-          <BattleHub
-            initialLogs={recentLogs.map((l) => ({ id: l.id, opponentName: l.opponentName, result: l.result, xpGained: l.xpGained, creditsGained: l.creditsGained, roundsCount: l.roundsCount, createdAt: l.createdAt.toISOString() }))}
-            you={{ callsign: pilot.callsign, slug: pilot.characterSlug, worn: wornBy(pilot.inventory) }}
-            watchlistCount={watchlistCount}
-            initialTarget={params.target ?? ""}
-          />
         </div>
       </main>
     </>

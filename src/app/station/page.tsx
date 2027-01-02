@@ -150,7 +150,7 @@ export default async function StationPage() {
   return (
     <>
       <TopBar session={session} pilot={pilot} />
-      <main className="min-h-screen bg-black px-3 py-4">
+      <main className="min-h-screen px-3 py-4">
         <div className="mx-auto max-w-5xl space-y-3">
           <Breadcrumb items={[{ label: lobbyLink.label, href: lobbyLink.href }, { label: "Station" }]} />
 

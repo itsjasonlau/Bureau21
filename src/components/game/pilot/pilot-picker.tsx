@@ -41,7 +41,7 @@ export function PilotPicker({ label, selectedSlug, currentSlug, worn = ISSUED, o
     <div className={styles.picker} style={pilotColour(selected.slug)}>
       <div className={styles.pickerStage}>
         <div aria-hidden="true" className={styles.ground} />
-        <PilotStage slug={selected.slug} worn={worn} isTurnable className={styles.pickerLive}>
+        <PilotStage slug={selected.slug} worn={worn} isTurnable>
           <div className={styles.stack}>
             {shown.map((slug) => {
               const isShown = slug === selected.slug;

@@ -4,17 +4,19 @@ import { ConfirmDialog } from "@/components/game/fleet/fleet-dialog";
 import { PilotPicker } from "@/components/game/pilot/pilot-picker";
 import { ActionButton } from "@/components/ui/action-button";
 import { getStarterCharacter, type StarterCharacter } from "@/lib/starter-characters";
+import type { WornItem } from "@/lib/wardrobe/types";
 import { useEffect, useRef, useState, useTransition } from "react";
 
 interface TattooGridProps {
   currentSlug: string;
+  worn: readonly WornItem[];
   credits: number;
   cost: number;
   /** Charges the pilot and changes the look. Resolves to false when nothing was charged. */
   buy: (slug: string) => Promise<boolean>;
 }
 
-export function TattooGrid({ currentSlug, credits, cost, buy }: TattooGridProps) {
+export function TattooGrid({ currentSlug, worn, credits, cost, buy }: TattooGridProps) {
   const [selectedSlug, setSelectedSlug] = useState(getStarterCharacter(currentSlug).slug);
   const selected = getStarterCharacter(selectedSlug);
   // A pilot with an unknown stored look sees the first one, and may still buy it.
@@ -66,7 +68,7 @@ export function TattooGrid({ currentSlug, credits, cost, buy }: TattooGridProps)
       >
         {receipt}
       </p>
-      <PilotPicker label="New look" selectedSlug={selectedSlug} currentSlug={currentSlug} onSelect={select} eager>
+      <PilotPicker label="New look" selectedSlug={selectedSlug} currentSlug={currentSlug} worn={worn} onSelect={select} eager>
         <ActionButton variant="primary" disabled={isCurrent || credits < cost} onClick={() => setChosen(selected)}>
           {isCurrent ? "Your current look" : `Change to ${selected.name} for ${cost} credits`}
         </ActionButton>

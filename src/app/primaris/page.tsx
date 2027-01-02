@@ -53,7 +53,7 @@ const DISTRICTS: District[] = [
       { name: "Bazaar", href: "/station/bazaar", description: "See the loot other pilots carry. Trading is not open yet.", status: "live" },
       { name: "Bank", href: "/bank", description: "Deposit credits, buy bonds, trade Sovereigns.", status: "live" },
       { name: "Fabrication", href: "/station/fabrication", description: "Mine ore with the drill and craft gear from it.", status: "live" },
-      { name: "Inventory", href: "/inventory", description: "Manage your gear and equipment loadout.", status: "live" },
+      { name: "Gear Room", href: "/inventory", description: "Try on your gear and choose what your pilot wears.", status: "live" },
       { name: "Pawn Shop", href: "/primaris/pawn-shop", description: "Sell unwanted gear for quick credits.", status: "live" },
     ],
   },
@@ -121,7 +121,7 @@ export default async function PrimarisPage() {
   return (
     <>
       <TopBar session={session} pilot={pilot} />
-      <main className="min-h-screen bg-black px-3 py-4">
+      <main className="min-h-screen px-3 py-4">
         <div className="mx-auto max-w-6xl">
           {/* Banner */}
           <PixelBanner scene="primaris" title="Primaris Core" subtitle={`Bureau 21 · ${totalLive} active locations`}>

@@ -32,7 +32,7 @@ export default async function StudyHallPage() {
   return (
     <>
       <TopBar session={session} />
-      <main className="min-h-screen bg-black px-3 py-4">
+      <main className="min-h-screen px-3 py-4">
         <div className="mx-auto max-w-4xl space-y-3">
           <div className="flex items-center gap-2 rounded-md border border-slate-800 bg-[#0a0d11] px-4 py-2.5">
             <Link href="/lobby" className="text-[11px] text-slate-500 hover:text-cyan-300">← Bridge</Link>

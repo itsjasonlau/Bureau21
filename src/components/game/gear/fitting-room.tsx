@@ -6,7 +6,7 @@ import { PilotStage } from "@/components/game/pilot/pilot-stage";
 import pilotStyles from "@/components/game/pilot/pilot.module.css";
 import { cx } from "@/components/ui/cx";
 import { itemRank } from "@/lib/wardrobe/picture";
-import { GEAR_SLOTS, loadout, SLOT_NAMES, type FightNumbers, type GearItem } from "@/lib/wardrobe/try-on";
+import { GEAR_SLOTS, isWearable, loadout, SLOT_NAMES, type FightNumbers, type GearItem } from "@/lib/wardrobe/try-on";
 import styles from "./gear.module.css";
 import { ItemPicture } from "./item-picture";
 
@@ -105,13 +105,14 @@ export function ShelfFilter<T extends string>({ label, tabs, current, onChange }
 interface TileProps {
   item: Pick<GearItem, "name" | "type" | "tier">;
   caption: string;
+  price?: string;
   mark?: string;
   isSelected: boolean;
   isDimmed?: boolean;
   onSelect: () => void;
 }
 
-export function GearTile({ item, caption, mark, isSelected, isDimmed = false, onSelect }: TileProps) {
+export function GearTile({ item, caption, price, mark, isSelected, isDimmed = false, onSelect }: TileProps) {
   return (
     <li>
       <button type="button" className={styles.tile} aria-pressed={isSelected} data-dimmed={isDimmed} onClick={onSelect}>
@@ -119,6 +120,7 @@ export function GearTile({ item, caption, mark, isSelected, isDimmed = false, on
         <span className={styles.tileText}>
           <span className={styles.tileName}>{item.name}</span>
           <span className={styles.tileCaption}>{caption}</span>
+          {price ? <span className={styles.tilePrice}>{price}</span> : null}
         </span>
         {mark ? <span className={styles.mark}>{mark}</span> : null}
       </button>
@@ -146,7 +148,7 @@ export function ItemDetail({ item, hint, effect, message, children }: DetailProp
       {item ? (
         <div className="min-w-0">
           <h2 className={styles.detailName}>{item.name}</h2>
-          <p className={styles.detailRank}>{`${itemRank(item.name, item.type, item.tier)} ${item.type}`}</p>
+          <p className={styles.detailRank}>{`${itemRank(item.name, item.type, item.tier)} ${isWearable(item.type) ? item.type : "item"}`}</p>
           {effect ? <p className={styles.detailEffect}>{effect}</p> : null}
         </div>
       ) : (

@@ -40,7 +40,7 @@ export default async function AccountPage() {
   return (
     <>
       <TopBar session={session} pilot={pilot} />
-      <main className="min-h-screen bg-black px-3 py-4">
+      <main className="min-h-screen px-3 py-4">
         <div className="mx-auto max-w-3xl space-y-3">
           {/* Breadcrumb */}
           <PixelBanner scene="station" title="Account" subtitle="Manage your Bureau 21 account." />
@@ -96,7 +96,7 @@ export default async function AccountPage() {
                 { label: "XP", value: pilot.xp.toLocaleString("en-US") },
                 { label: "Credits", value: `${pilot.credits} cr` },
                 { label: "Sovereigns", value: pilot.tokens },
-                { label: "Inventory", value: `${inventoryCount}/20` },
+                { label: "Gear Room", value: `${inventoryCount}/20` },
                 { label: "Kill Count", value: pilot.kills ?? 0 },
               ].map(({ label, value }) => (
                 <div key={label} className="rounded border border-slate-800 bg-slate-900/30 px-2 py-2 text-center">
@@ -123,7 +123,7 @@ export default async function AccountPage() {
             <div className="flex flex-wrap gap-2">
               {[
                 { label: "Character Sheet", href: "/house" },
-                { label: "Inventory", href: "/inventory" },
+                { label: "Gear Room", href: "/inventory" },
                 { label: "Battle Arena", href: "/battle" },
                 { label: "Gym", href: "/gym" },
                 { label: "Bank", href: "/bank" },

@@ -20,7 +20,7 @@ export default async function AppearanceOnboardingPage() {
   const askCallsign = !user?.hashedPassword;
 
   return (
-    <main className="relative min-h-screen overflow-hidden bg-black px-4 py-8">
+    <main className="relative min-h-screen overflow-hidden px-4 py-8">
       <div
         className="absolute inset-0 -z-20 bg-cover bg-center"
         style={{ backgroundImage: "url('/landing/station-arrival.webp')" }}
