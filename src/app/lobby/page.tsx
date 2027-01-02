@@ -95,7 +95,7 @@ export default async function BridgePage() {
             header={
               <>
                 <div className="flex items-baseline justify-between gap-4">
-                  <h1 className="font-display pt-1 text-2xl uppercase tracking-[0.04em] text-ink sm:text-3xl">{lobbyLink.label}</h1>
+                  <h1 className="font-display pt-1 text-2xl text-ink sm:text-3xl">{lobbyLink.label}</h1>
                   <StationClock />
                 </div>
                 <div className="lg:hidden">{pilotCard}</div>
@@ -107,7 +107,7 @@ export default async function BridgePage() {
                 <GardenCard />
                 <Places accountAgeDays={getAccountAgeDays(pilot.createdAt, now)} isAdmin={session.user.role === "admin"} />
                 <TownHall lines={chat} />
-                <Leaderboard compact />
+                <Leaderboard />
               </>
             }
           />

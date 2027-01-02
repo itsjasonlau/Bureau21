@@ -50,9 +50,9 @@ export async function TopBar({ session, pilot: pilotProp }: TopBarProps) {
       pilotSlot={
         <Link href="/house" className="hidden max-w-[14rem] shrink-0 items-center gap-2 text-right sm:flex">
           <span className="min-w-0">
-            <span className="block truncate text-[11px] text-ink-muted">{pilot?.callsign ?? session.user.name ?? session.user.email}</span>
-            <span className={`block text-[11px] uppercase tracking-wider ${isAdmin ? "text-warning" : "text-accent"}`}>
-              Lv.{pilot?.level ?? 1} · {session.user.role}
+            <span className="block truncate text-[14px] font-semibold text-ink">{pilot?.callsign ?? session.user.name ?? session.user.email}</span>
+            <span className={`block text-[13px] ${isAdmin ? "text-warning" : "text-accent"}`}>
+              Level {pilot?.level ?? 1}{isAdmin ? ", admin" : ""}
             </span>
           </span>
           <PilotAvatar slug={pilot?.characterSlug} size={36} decorative />

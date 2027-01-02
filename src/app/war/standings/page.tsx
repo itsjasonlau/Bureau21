@@ -19,7 +19,7 @@ export default async function StandingsPage() {
           <Breadcrumb
             items={[{ label: lobbyLink.label, href: lobbyLink.href }, { label: NAV_LABELS.war, href: "/war" }, { label: "Season standings" }]}
           />
-          <h1 className="font-display pt-1 text-2xl uppercase tracking-[0.04em] text-ink sm:text-3xl">{NAV_LABELS.war}</h1>
+          <h1 className="font-display pt-1 text-2xl text-ink sm:text-3xl">{NAV_LABELS.war}</h1>
           <WarViews current="standings" />
           <StandingsClient />
         </div>

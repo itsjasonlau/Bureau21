@@ -57,7 +57,7 @@ export function FleetDialog({ title, onClose, focusAfter, isWide = false, startA
       className={`!m-auto max-h-[92dvh] w-[calc(100vw-1.5rem)] overflow-y-auto overscroll-contain rounded-panel border border-edge-strong bg-surface-raised p-0 text-ink backdrop:bg-black/75 ${isWide ? "max-w-3xl" : "max-w-xl"}`}
     >
       <div className="p-4 sm:p-6">
-        <h2 id={titleId} ref={titleRef} tabIndex={-1} className="outline-none font-display text-base uppercase leading-snug tracking-[0.06em] text-ink">
+        <h2 id={titleId} ref={titleRef} tabIndex={-1} className="outline-none text-[18px] font-semibold leading-snug text-ink">
           {title}
         </h2>
         {children}

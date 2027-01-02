@@ -12,7 +12,7 @@ export function TownHall({ lines }: { lines: readonly ChatLine[] }) {
   return (
     <section aria-labelledby="town-hall-title" className="ui-panel overflow-hidden">
       <div className="flex min-h-[52px] items-center justify-between gap-3 px-4">
-        <h2 id="town-hall-title" className="font-display text-sm uppercase tracking-[0.06em] text-ink">
+        <h2 id="town-hall-title" className="text-[18px] font-semibold text-ink">
           Town Hall
         </h2>
         <Link

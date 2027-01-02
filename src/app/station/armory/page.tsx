@@ -46,7 +46,7 @@ export default async function ArmoryPage() {
       <main className="min-h-screen px-3 py-5 sm:px-6">
         <div className="mx-auto max-w-7xl">
           <div className="mb-4 flex items-baseline justify-between gap-4">
-            <h1 className="font-display text-2xl uppercase tracking-[0.04em] text-ink sm:text-3xl">Armory</h1>
+            <h1 className="font-display text-2xl text-ink sm:text-3xl">Armory</h1>
             <Link href="/station" className="inline-flex min-h-[44px] items-center text-[14px] font-semibold text-accent underline underline-offset-4">Back to the Station</Link>
           </div>
           <Armory

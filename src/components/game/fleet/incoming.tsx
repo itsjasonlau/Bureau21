@@ -74,7 +74,7 @@ export function IncomingAlert({ attacks, holdings, onDefend }: Omit<IncomingList
   if (attacks.length === 0) return null;
   return (
     <section aria-labelledby="incoming-title" className="ui-panel ui-panel--danger p-4 sm:p-5">
-      <h2 id="incoming-title" className="mb-3 flex items-center gap-2 font-display text-sm uppercase tracking-[0.06em] text-danger">
+      <h2 id="incoming-title" className="mb-3 flex items-center gap-2 text-[18px] font-semibold text-danger">
         <AlarmMark className="h-5 w-5 shrink-0" />
         {attacks.every((attack) => attack.isPirates) ? "Pirates are coming for your land" : "Your land is under attack"}
       </h2>

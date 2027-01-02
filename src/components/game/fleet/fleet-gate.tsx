@@ -19,7 +19,7 @@ interface FleetGateProps {
 function Notice({ title, message, children }: { title: string; message: string; children: ReactNode }) {
   return (
     <Panel padding="lg" className="max-w-xl">
-      <h2 className="font-display text-base uppercase tracking-[0.06em]">{title}</h2>
+      <h2 className="text-[18px] font-semibold">{title}</h2>
       <p className="mt-2 text-sm leading-relaxed text-ink-muted">{message}</p>
       <div className="mt-5 flex flex-wrap gap-2">{children}</div>
     </Panel>

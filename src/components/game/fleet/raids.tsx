@@ -208,7 +208,7 @@ export function Raids(props: RaidsProps) {
   return (
     <section id="raids" aria-labelledby="raids-title" className="ui-panel scroll-mt-28 p-4 sm:p-5">
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h2 id="raids-title" className="font-display text-sm uppercase tracking-[0.06em]">
+        <h2 id="raids-title" className="text-[18px] font-semibold">
           Pirate raids
         </h2>
         <RaidsLeft left={props.state.raidsLeft} />

@@ -24,9 +24,9 @@ interface StatTileProps {
 export function StatTile({ label, value, tone = "default", hint, className, valueClassName }: StatTileProps) {
   return (
     <div className={cx("ui-tile px-3 py-2", className)}>
-      <p className="text-[11px] uppercase tracking-[0.14em] text-ink-faint">{label}</p>
+      <p className="text-[13px] text-ink-muted">{label}</p>
       <p className={cx("mt-0.5 text-base font-semibold tabular-nums", VALUE_TONE[tone], valueClassName)}>{value}</p>
-      {hint ? <p className="mt-0.5 text-[11px] text-ink-muted">{hint}</p> : null}
+      {hint ? <p className="mt-0.5 text-[13px] text-ink-muted">{hint}</p> : null}
     </div>
   );
 }

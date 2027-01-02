@@ -143,7 +143,7 @@ export default async function HousePage() {
       <TopBar session={session} pilot={pilot} />
       <main className="min-h-screen px-3 py-5 sm:px-6">
         <div className="mx-auto max-w-6xl space-y-5">
-          <h1 className="font-display text-2xl uppercase tracking-[0.04em] text-ink sm:text-3xl">Character Sheet</h1>
+          <h1 className="font-display text-2xl text-ink sm:text-3xl">Character Sheet</h1>
 
           <PilotHero
             slug={pilot.characterSlug}
@@ -302,13 +302,13 @@ export default async function HousePage() {
                       >
                         <div className="min-w-0">
                           <span
-                            className={`mr-2 rounded-chip px-1.5 py-0.5 text-[12px] font-bold uppercase ${
+                            className={`mr-2 rounded-chip px-1.5 py-0.5 text-[13px] font-semibold ${
                               log.result === "win"
                                 ? "bg-success/10 text-success"
                                 : "bg-danger/10 text-danger"
                             }`}
                           >
-                            {log.result}
+                            {log.result === "win" ? "Won" : "Lost"}
                           </span>
                           <span className="text-[14px] text-ink">
                             vs {log.opponentName}

@@ -68,7 +68,7 @@ export function LandRules({ state, onSelect }: { state: FleetState; onSelect: (k
     <section aria-labelledby="land-rules-title" className={`ui-panel ${isBlocked ? "" : "hidden xl:block"}`}>
       {target ? <FirstTarget holding={target} onSelect={onSelect} /> : null}
       <div className="px-5 pb-3 pt-5">
-        <h2 id="land-rules-title" className="font-display text-sm uppercase tracking-[0.06em]">Pick a place on the map</h2>
+        <h2 id="land-rules-title" className="text-[18px] font-semibold">Pick a place on the map</h2>
         {isBlocked ? (
           <div className="mt-3 text-[13px] leading-relaxed">
             <strong className="text-ink">Before you take land</strong>

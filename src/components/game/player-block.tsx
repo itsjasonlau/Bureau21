@@ -51,7 +51,7 @@ export function BlockButton({ userId, name, blocked = false, onChange }: BlockBu
         {blocked ? "Unblock" : "Block"}
       </ActionButton>
       {error && (
-        <p role="alert" className="basis-full text-[12px] text-danger">
+        <p role="alert" className="basis-full text-[14px] text-danger">
           {error}
         </p>
       )}
@@ -103,7 +103,7 @@ export function BlockedPilots({ justBlocked, onUnblocked }: BlockedPilotsProps) 
   return (
     <Panel as="div" variant="inset" padding="sm">
       {justBlocked && (
-        <p role="status" className="mb-2 break-words text-[12px] text-ink">
+        <p role="status" className="mb-2 break-words text-[14px] text-ink">
           You blocked {justBlocked}. Their messages are hidden, they cannot reach you by quick post, and they are not told.
         </p>
       )}
@@ -113,15 +113,15 @@ export function BlockedPilots({ justBlocked, onUnblocked }: BlockedPilotsProps) 
       {open && (
         <div className="mt-2 space-y-1">
           {error && (
-            <p role="alert" className="text-[12px] text-danger">
+            <p role="alert" className="text-[14px] text-danger">
               {error}
             </p>
           )}
-          {!error && !pilots && <p className="text-[12px] text-ink-muted">Loading...</p>}
-          {pilots?.length === 0 && <p className="text-[12px] text-ink-muted">You have not blocked anyone.</p>}
+          {!error && !pilots && <p className="text-[14px] text-ink-muted">Loading</p>}
+          {pilots?.length === 0 && <p className="text-[14px] text-ink-muted">You have not blocked anyone.</p>}
           {pilots?.map((pilot) => (
             <div key={pilot.userId} className="flex flex-wrap items-center justify-between gap-2">
-              <span className="min-w-0 flex-1 break-words text-[13px] text-ink">{pilot.callsign}</span>
+              <span className="min-w-0 flex-1 break-words text-[15px] text-ink">{pilot.callsign}</span>
               <BlockButton
                 userId={pilot.userId}
                 name={pilot.callsign}

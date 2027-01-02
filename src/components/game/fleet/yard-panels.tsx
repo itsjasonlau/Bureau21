@@ -13,7 +13,7 @@ import { SHIP_KEYS, type FleetState } from "@/lib/fleet/types";
 import { formatNumber, formatTons } from "@/lib/fleet-view/format";
 import { maxSmelt } from "@/lib/fleet-view/preview";
 
-const TITLE_CLASS = "font-display text-sm uppercase tracking-[0.06em]";
+const TITLE_CLASS = "text-[18px] font-semibold";
 
 export function Gauge({ label, used, max, unit }: { label: string; used: number; max: number; unit: string }) {
   const share = max > 0 ? Math.min(1, used / max) : 0;

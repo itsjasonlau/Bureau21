@@ -64,7 +64,7 @@ export function DockPanel({ state, send }: DockPanelProps) {
 
   return (
     <section id="dock" aria-labelledby="dock-title" className="scroll-mt-28 space-y-4 px-1">
-      <h2 id="dock-title" className="border-b border-edge pb-2 font-display text-sm uppercase tracking-[0.06em]">
+      <h2 id="dock-title" className="border-b border-edge pb-2 text-[18px] font-semibold">
         Dock
       </h2>
       <Gauge label="Dock space" used={state.dockUsed} max={state.dockMax} unit="tons" />

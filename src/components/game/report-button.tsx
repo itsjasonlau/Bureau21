@@ -11,7 +11,7 @@ import {
 } from "@/lib/report-options";
 
 const FIELD_CLASS =
-  "w-full rounded-control border border-edge bg-surface-sunken px-3 py-2 text-base text-ink placeholder:text-ink-faint focus:border-accent/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 sm:text-[13px]";
+  "w-full rounded-control border border-edge bg-surface-sunken px-3 py-2 text-[16px] text-ink placeholder:text-ink-faint focus:border-accent/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/60";
 
 interface Props {
   contentType: ReportContentType;
@@ -62,7 +62,7 @@ export function ReportButton({ contentType, contentId, name }: Props) {
 
   if (done) {
     return (
-      <p role="status" className="basis-full text-[12px] text-success">
+      <p role="status" className="basis-full text-[14px] text-success">
         Report received. Our admins will review it. The pilot is not told.
       </p>
     );
@@ -75,7 +75,7 @@ export function ReportButton({ contentType, contentId, name }: Props) {
       </ActionButton>
       {open && (
         <form ref={formRef} onSubmit={submit} className="basis-full space-y-2">
-          <label htmlFor={`${fieldId}-reason`} className="block text-[12px] text-ink-muted">
+          <label htmlFor={`${fieldId}-reason`} className="block text-[14px] text-ink-muted">
             What is wrong?
           </label>
           <select
@@ -92,7 +92,7 @@ export function ReportButton({ contentType, contentId, name }: Props) {
               </option>
             ))}
           </select>
-          <label htmlFor={`${fieldId}-note`} className="block text-[12px] text-ink-muted">
+          <label htmlFor={`${fieldId}-note`} className="block text-[14px] text-ink-muted">
             Anything else we should know? (optional)
           </label>
           <textarea
@@ -104,7 +104,7 @@ export function ReportButton({ contentType, contentId, name }: Props) {
             className={FIELD_CLASS}
           />
           {error && (
-            <p role="alert" className="text-[12px] text-danger">
+            <p role="alert" className="text-[14px] text-danger">
               {error}
             </p>
           )}

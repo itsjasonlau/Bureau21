@@ -22,7 +22,7 @@ export default async function ShipyardPage() {
               { label: NAV_LABELS.shipyard },
             ]}
           />
-          <h1 className="font-display pt-1 text-2xl uppercase tracking-[0.04em] text-ink sm:text-3xl">{NAV_LABELS.shipyard}</h1>
+          <h1 className="font-display pt-1 text-2xl text-ink sm:text-3xl">{NAV_LABELS.shipyard}</h1>
           <ShipyardClient />
         </div>
       </main>

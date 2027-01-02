@@ -24,7 +24,7 @@ export default async function InventoryPage() {
       <TopBar session={session} pilot={pilot} />
       <main className="min-h-screen px-3 py-5 sm:px-6">
         <div className="mx-auto max-w-7xl">
-          <h1 className="mb-4 font-display text-2xl uppercase tracking-[0.04em] text-ink sm:text-3xl">Gear Room</h1>
+          <h1 className="mb-4 font-display text-2xl text-ink sm:text-3xl">Gear Room</h1>
           <GearRoom initialItems={items} slotMax={INVENTORY_CAP} pilot={{ id, callsign, slug, strength, atkSplit }} />
         </div>
       </main>

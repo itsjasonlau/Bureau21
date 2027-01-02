@@ -137,7 +137,7 @@ export function StandingsClient() {
   if (load.phase === "failed") {
     return (
       <Panel padding="lg" className="max-w-xl">
-        <h2 className="font-display text-base uppercase tracking-[0.06em]">Standings could not load</h2>
+        <h2 className="text-[18px] font-semibold">Standings could not load</h2>
         <p role="alert" className="mt-2 text-sm leading-relaxed text-ink-muted">{load.message}</p>
         <ActionButton variant="primary" className="mt-5" onClick={retry}>
           Try again

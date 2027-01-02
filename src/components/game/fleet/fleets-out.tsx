@@ -83,7 +83,7 @@ export function FleetsOut({ state, send }: { state: FleetState; send: FleetLink[
   const nameOf = (key: string) => state.holdings.find((holding) => holding.key === key)?.name ?? "unknown land";
   return (
     <section aria-labelledby="fleets-title" className="px-1 pt-1">
-      <h2 id="fleets-title" className="mb-2 border-b border-edge pb-2 font-display text-sm uppercase tracking-[0.06em]">
+      <h2 id="fleets-title" className="mb-2 border-b border-edge pb-2 text-[18px] font-semibold">
         Fleets out
       </h2>
       {moving.length === 0 ? (

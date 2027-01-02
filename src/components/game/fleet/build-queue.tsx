@@ -77,7 +77,7 @@ export function BuildQueue({ state }: { state: FleetState }) {
       className={`scroll-mt-28 ${current ? "fleet-space fleet-bay overflow-hidden rounded-panel ring-1 ring-edge" : "border-t border-edge px-1"}`}
     >
       <div className={`relative flex items-baseline justify-between gap-3 py-4 ${current ? "px-4 sm:px-6" : ""}`}>
-        <h2 id="queue-title" className="font-display text-sm uppercase tracking-[0.06em]">
+        <h2 id="queue-title" className="text-[18px] font-semibold">
           Build queue
         </h2>
         <p className="text-[13px] tabular-nums text-ink-muted">

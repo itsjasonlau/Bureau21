@@ -64,7 +64,7 @@ export function Places({ accountAgeDays, isAdmin }: { accountAgeDays: number; is
   const hubs = isAdmin ? [...HUB_PLACES, { href: "/admin", label: "Admin" }] : HUB_PLACES;
   return (
     <nav aria-labelledby="places-title" className="ui-panel overflow-hidden">
-      <h2 id="places-title" className="flex min-h-[52px] items-center px-4 font-display text-sm uppercase tracking-[0.06em] text-ink">
+      <h2 id="places-title" className="flex min-h-[52px] items-center px-4 text-[18px] font-semibold text-ink">
         Go to
       </h2>
       <div className="divide-y divide-edge border-t border-edge">

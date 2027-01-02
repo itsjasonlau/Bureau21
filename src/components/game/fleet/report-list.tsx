@@ -49,7 +49,7 @@ function ReportRow({ report, onOpen }: { report: BattleReportView; onOpen: () =>
 export function ReportList({ reports, onOpen }: { reports: BattleReportView[]; onOpen: (report: BattleReportView) => void }) {
   return (
     <section id="reports" aria-labelledby="reports-title" className="scroll-mt-28 px-1 pt-1">
-      <h2 id="reports-title" tabIndex={-1} className="border-b border-edge pb-2 outline-none font-display text-sm uppercase tracking-[0.06em]">
+      <h2 id="reports-title" tabIndex={-1} className="border-b border-edge pb-2 outline-none text-[18px] font-semibold">
         Battle reports
       </h2>
       {reports.length === 0 ? (

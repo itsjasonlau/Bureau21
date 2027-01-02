@@ -84,7 +84,7 @@ export function StandingsBoard({ kind, board }: { kind: StandingKey; board: Stan
   const isBelow = board.you.place !== null && !board.top.some((row) => row.isYou);
   return (
     <section aria-labelledby="board-title">
-      <h2 id="board-title" className="px-1 font-display text-lg uppercase tracking-[0.04em]">
+      <h2 id="board-title" className="px-1 text-[20px] font-semibold">
         {title}
       </h2>
       <p className="mb-4 mt-1 max-w-[75ch] px-1 text-[13px] leading-relaxed text-ink-muted">{rule}</p>

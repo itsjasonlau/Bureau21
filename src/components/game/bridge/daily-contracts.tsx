@@ -82,7 +82,7 @@ export function DailyContracts({ contracts, pilot, busy, onClaim, onRetry }: Dai
   return (
     <section id="contracts" aria-labelledby="contracts-title" className="ui-panel scroll-mt-28 overflow-hidden">
       <div className="flex min-h-[52px] flex-wrap items-center justify-between gap-x-4 px-4 py-2.5">
-        <h2 id="contracts-title" className="font-display text-sm uppercase tracking-[0.06em] text-ink">
+        <h2 id="contracts-title" className="text-[18px] font-semibold text-ink">
           Today&apos;s contracts
         </h2>
         <p className="text-[13px] text-ink-muted">

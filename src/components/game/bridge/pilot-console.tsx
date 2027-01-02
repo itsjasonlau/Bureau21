@@ -60,7 +60,7 @@ export function PilotConsole({ game }: { game: Console }) {
   return (
     <section id="console" aria-labelledby="console-title" className="ui-panel scroll-mt-28 overflow-hidden">
       <div className="flex flex-wrap items-center gap-x-6 gap-y-1 border-b border-edge px-4 pt-1.5">
-        <h2 id="console-title" className="py-2.5 font-display text-sm uppercase tracking-[0.06em] text-ink">
+        <h2 id="console-title" className="py-2.5 text-[18px] font-semibold text-ink">
           Pilot Console
         </h2>
         <div className="-ml-2 flex flex-1 items-center justify-between gap-2 sm:ml-0">

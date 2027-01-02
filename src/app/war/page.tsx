@@ -17,7 +17,7 @@ export default async function WarPage() {
       <main className="min-h-screen px-3 py-4">
         <div className="mx-auto max-w-7xl space-y-3">
           <Breadcrumb items={[{ label: lobbyLink.label, href: lobbyLink.href }, { label: NAV_LABELS.war }]} />
-          <h1 className="font-display pt-1 text-2xl uppercase tracking-[0.04em] text-ink sm:text-3xl">{NAV_LABELS.war}</h1>
+          <h1 className="font-display pt-1 text-2xl text-ink sm:text-3xl">{NAV_LABELS.war}</h1>
           <WarViews current="map" />
           <WarClient />
         </div>

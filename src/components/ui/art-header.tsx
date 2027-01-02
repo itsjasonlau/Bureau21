@@ -39,7 +39,7 @@ export function ArtHeader({ title, eyebrow, description, children, className, ti
       />
       <div className="relative flex min-h-[150px] flex-col justify-end px-4 py-5 sm:min-h-[200px] sm:px-6 sm:py-6">
         {eyebrow ? (
-          <p className="mb-2 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.24em] text-glow">
+          <p className="mb-2 flex items-center gap-2 text-[14px] font-semibold text-glow">
             <span aria-hidden="true" className="h-px w-6 bg-glow/70" />
             {eyebrow}
           </p>

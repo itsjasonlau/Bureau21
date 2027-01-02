@@ -6,7 +6,7 @@ type HeaderTone = "default" | "accent" | "danger" | "warning";
 
 interface SectionHeaderProps {
   title: ReactNode;
-  /** Small uppercase label above the title. */
+  /** Small label above the title. */
   eyebrow?: ReactNode;
   description?: ReactNode;
   /** Right-aligned slot, e.g. a link or a count. */

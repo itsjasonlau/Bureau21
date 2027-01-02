@@ -31,7 +31,7 @@ export function TopBarFrame({ isAdmin, quicklinks, pilotSlot, banner = null }: T
             >
               Bureau 21
             </Link>
-            <nav className="hidden min-w-0 items-center gap-1 overflow-x-auto whitespace-nowrap py-1 text-[11px] [scrollbar-width:thin] font-semibold uppercase tracking-[0.08em] text-ink-muted lg:flex">
+            <nav className="hidden min-w-0 items-center gap-1 overflow-x-auto whitespace-nowrap py-1 text-[13px] [scrollbar-width:thin] font-semibold xl:text-[14px] text-ink-muted lg:flex">
               <TopNavLinks />
               {quicklinks.length > 0 && (
                 <>

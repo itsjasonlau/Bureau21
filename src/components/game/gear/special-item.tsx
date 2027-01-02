@@ -150,10 +150,10 @@ export function SpecialItemOverlay({
 
           {/* Item info */}
           <div className="mb-4 text-center">
-            <h3 className={`font-display text-lg font-black uppercase tracking-wide ${accentText}`}>
+            <h3 className={`text-[20px] font-semibold ${accentText}`}>
               {item.name}
             </h3>
-            <p className={`mt-0.5 text-[11px] uppercase tracking-[0.2em] ${accentDim}`}>
+            <p className={`mt-0.5 text-[14px] ${accentDim}`}>
               Exclusive
             </p>
           </div>
@@ -164,7 +164,7 @@ export function SpecialItemOverlay({
 
           <div className="mt-4 text-center">
             <div className={`inline-flex items-center gap-1.5 rounded-chip border px-3 py-1.5 ${isGodCard ? "border-purple-500/30 bg-purple-500/10" : "border-success/30 bg-success/10"}`}>
-              <span className={`text-[11px] font-semibold ${isGodCard ? VIOLET_DIM : "text-success"}`}>{isGodCard ? "All Level & Area Restrictions Bypassed" : "Wealth Management Access Granted"}</span>
+              <span className={`text-[14px] font-semibold ${isGodCard ? VIOLET_DIM : "text-success"}`}>{isGodCard ? "Wear any gear at any level" : "Opens the Wealth tab at the bank"}</span>
             </div>
           </div>
         </div>
