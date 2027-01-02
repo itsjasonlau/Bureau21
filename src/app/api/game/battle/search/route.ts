@@ -1,4 +1,5 @@
 import {
+  ARENA_PUBLIC_FIELDS,
   ARENA_SEARCH_LIMIT,
   ARENA_SEARCH_MAX,
   ARENA_SEARCH_MIN,
@@ -13,11 +14,6 @@ import { z } from "zod";
 
 /** No control characters: Postgres rejects NUL, and no callsign holds the others. */
 const querySchema = z.string().trim().min(ARENA_SEARCH_MIN).max(ARENA_SEARCH_MAX).regex(/^\P{Cc}*$/u);
-
-const PUBLIC_FIELDS = {
-  id: true, userId: true, callsign: true, characterSlug: true, level: true,
-  inventory: { where: { equipped: true }, select: { name: true, type: true, equipped: true } },
-} as const;
 
 export async function GET(request: Request) {
   const auth = await requireUser();
@@ -35,10 +31,10 @@ export async function GET(request: Request) {
 
   const where = arenaSearchWhere(auth.userId, parsed.data);
   const [exact, partial] = await Promise.all([
-    prisma.pilotState.findMany({ where: where.exact, select: PUBLIC_FIELDS, take: 2 }),
+    prisma.pilotState.findMany({ where: where.exact, select: ARENA_PUBLIC_FIELDS, take: 2 }),
     prisma.pilotState.findMany({
       where: where.partial,
-      select: PUBLIC_FIELDS,
+      select: ARENA_PUBLIC_FIELDS,
       orderBy: [{ callsign: "asc" }, { id: "asc" }],
       take: ARENA_SEARCH_LIMIT + 1,
     }),

@@ -52,17 +52,20 @@ export function arenaSearchWhere(searcherUserId: string, query: string) {
   } satisfies Record<string, Prisma.PilotStateWhereInput>;
 }
 
+/** All that other players may see of a pilot here. */
+export const ARENA_PUBLIC_FIELDS = {
+  id: true, userId: true, callsign: true, characterSlug: true, level: true,
+  inventory: { where: { equipped: true }, select: { name: true, type: true, equipped: true } },
+} satisfies Prisma.PilotStateSelect;
+
+export function toArenaMatch({ id, userId, callsign, characterSlug, level, inventory }: ArenaSearchRow): ArenaMatch {
+  return { userId, callsign, characterSlug, level, pilotId: id.slice(-PILOT_ID_LENGTH).toUpperCase(), worn: wornBy(inventory) };
+}
+
 export function arenaSearchResult(exact: ArenaSearchRow[], partial: ArenaSearchRow[]): ArenaSearchResult {
   const unique = [...new Map([...exact, ...partial].map((row) => [row.userId, row])).values()];
   return {
-    matches: unique.slice(0, ARENA_SEARCH_LIMIT).map(({ id, userId, callsign, characterSlug, level, inventory }) => ({
-      userId,
-      callsign,
-      characterSlug,
-      level,
-      pilotId: id.slice(-PILOT_ID_LENGTH).toUpperCase(),
-      worn: wornBy(inventory),
-    })),
+    matches: unique.slice(0, ARENA_SEARCH_LIMIT).map(toArenaMatch),
     hasMore: unique.length > ARENA_SEARCH_LIMIT,
   };
 }

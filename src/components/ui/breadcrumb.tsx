@@ -10,7 +10,7 @@ export interface Crumb {
 export function Breadcrumb({ items, tone = "accent" }: { items: Crumb[]; tone?: "accent" | "danger" }) {
   const currentClass = tone === "danger" ? "text-danger" : "text-accent";
   return (
-    <nav aria-label="Breadcrumb" className="ui-panel ui-panel--inset flex min-h-[44px] items-center gap-2 px-4 py-2 text-[12px]">
+    <nav aria-label="Breadcrumb" className="flex min-h-[44px] flex-wrap items-center gap-x-2 text-[14px]">
       {items.map((item, index) => {
         const isLast = index === items.length - 1;
         return (
@@ -21,7 +21,7 @@ export function Breadcrumb({ items, tone = "accent" }: { items: Crumb[]; tone?: 
               </span>
             ) : null}
             {item.href && !isLast ? (
-              <Link href={item.href} className="text-ink-muted transition-colors hover:text-accent">
+              <Link href={item.href} className="inline-flex min-h-[44px] items-center text-ink-muted underline-offset-4 transition-colors hover:text-accent hover:underline">
                 {index === 0 ? `← ${item.label}` : item.label}
               </Link>
             ) : (

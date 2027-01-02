@@ -1,242 +1,28 @@
 import { authOptions } from "@/auth";
 import { TopBar } from "@/components/layout/top-bar";
 import { ArtHeader } from "@/components/ui/art-header";
-import { Breadcrumb } from "@/components/ui/breadcrumb";
-import { Panel } from "@/components/ui/panel";
-import { SectionHeader } from "@/components/ui/section-header";
-import { StatTile } from "@/components/ui/stat-tile";
-import { GAME_CONSTANTS } from "@/lib/constants";
+import { PlaceGroups } from "@/components/ui/place-groups";
 import { getOrCreatePilotState } from "@/lib/game-state";
-import { lobbyLink } from "@/lib/navigation";
-import { formatUnlocksIn, getAccountAgeDays, getRouteLock } from "@/lib/station-locks";
+import { STATION_PLACES, withLocks } from "@/lib/places";
+import { getAccountAgeDays } from "@/lib/station-locks";
 import { getServerSession } from "next-auth";
-import Link from "next/link";
 import { redirect } from "next/navigation";
-
-type DistrictTone = "accent" | "warning" | "danger" | "success" | "neutral";
-
-/** Hover edge per district, from theme tokens so every theme (and Daylight) reads. */
-const TONE_HOVER: Record<DistrictTone, string> = {
-  accent: "hover:border-accent/60 focus-within:border-accent/60",
-  warning: "hover:border-warning/60 focus-within:border-warning/60",
-  danger: "hover:border-danger/60 focus-within:border-danger/60",
-  success: "hover:border-success/60 focus-within:border-success/60",
-  neutral: "hover:border-edge-strong focus-within:border-edge-strong",
-};
-
-const TONE_ICON: Record<DistrictTone, string> = {
-  accent: "bg-accent/10 text-accent",
-  warning: "bg-warning/10 text-warning",
-  danger: "bg-danger/10 text-danger",
-  success: "bg-success/10 text-success",
-  neutral: "bg-surface-sunken text-ink-muted",
-};
-
-interface District {
-  name: string;
-  href: string;
-  description: string;
-  icon: string;
-  status: "live" | "planned";
-  tone: DistrictTone;
-}
-
-const DISTRICTS: District[] = [
-  {
-    name: "Shipyard",
-    href: "/station/shipyard",
-    description: "Smelt ore into alloy and build warships for Fleet Command.",
-    icon: "⚓",
-    status: "live",
-    tone: "accent",
-  },
-  {
-    name: "Armory",
-    href: "/station/armory",
-    description: "Purchase weapons, shields, and engines. Every tier boosts your field performance.",
-    icon: "⚔",
-    status: "live",
-    tone: "accent",
-  },
-  {
-    name: "Bazaar",
-    href: "/station/bazaar",
-    description: "The network marketplace. Browse loot in circulation and manage your own haul.",
-    icon: "🏪",
-    status: "live",
-    tone: "warning",
-  },
-  {
-    name: "Syndicate Row",
-    href: "/station/syndicate-row",
-    description: "Found a syndicate, or join one with its tag.",
-    icon: "⬡",
-    status: "live",
-    tone: "accent",
-  },
-  {
-    name: "The Academy",
-    href: "/station/academy",
-    description: "Learn how each combat stat works and set your ATK/DEF split.",
-    icon: "📡",
-    status: "live",
-    tone: "success",
-  },
-  {
-    name: "Fabrication",
-    href: "/station/fabrication",
-    description: "Mine ore with the drill and craft weapons, shields and engines from it.",
-    icon: "🔧",
-    status: "live",
-    tone: "neutral",
-  },
-  {
-    name: "Hydroponics Bay",
-    href: "/station/hydroponics",
-    description: "Grow alien plants and sell the harvest for credits.",
-    icon: "🌿",
-    status: "live",
-    tone: "success",
-  },
-  {
-    name: "Docking Bay",
-    href: "/station/docking-bay",
-    description: "Take one contract an hour for credits and XP.",
-    icon: "🚀",
-    status: "live",
-    tone: "accent",
-  },
-  {
-    name: "Outer Ring",
-    href: "/station/outer-ring",
-    description: "Fight elite targets at or above your level. Opens on day 15, from level 15.",
-    icon: "🌌",
-    status: "live",
-    tone: "neutral",
-  },
-];
-
-function DistrictIcon({ icon, tone }: { icon: string; tone: DistrictTone }) {
-  return (
-    <span
-      aria-hidden="true"
-      className={`inline-flex h-10 w-10 items-center justify-center rounded-control text-lg ${TONE_ICON[tone]}`}
-    >
-      {icon}
-    </span>
-  );
-}
 
 export default async function StationPage() {
   const session = await getServerSession(authOptions);
   if (!session?.user) redirect("/");
 
   const pilot = await getOrCreatePilotState(session.user.id, session.user.name);
-  const accountAgeDays = getAccountAgeDays(pilot.createdAt, new Date());
-  const unlockSchedule = [
-    { label: "Shipyard · Armory · Academy · Hydroponics · Docking Bay", unlockDay: null, display: "Day 1 (always open)" },
-    {
-      label: "Bazaar · Syndicate Row",
-      unlockDay: GAME_CONSTANTS.UNLOCK_BAZAAR_DAY,
-      display: `Day ${GAME_CONSTANTS.UNLOCK_BAZAAR_DAY}`,
-    },
-    {
-      label: "Full Station Access",
-      unlockDay: GAME_CONSTANTS.UNLOCK_FULL_STATION_DAY,
-      display: `Day ${GAME_CONSTANTS.UNLOCK_FULL_STATION_DAY}`,
-    },
-  ] as const;
+  const groups = withLocks(STATION_PLACES, getAccountAgeDays(pilot.createdAt, new Date()));
+  const hasClosed = groups.some((group) => group.places.some((place) => place.closed));
 
   return (
     <>
       <TopBar session={session} pilot={pilot} />
       <main className="min-h-screen px-3 py-4">
-        <div className="mx-auto max-w-5xl space-y-3">
-          <Breadcrumb items={[{ label: lobbyLink.label, href: lobbyLink.href }, { label: "Station" }]} />
-
-          <ArtHeader
-            eyebrow="Station · Operations hub"
-            title="Null Station"
-            description="The main trading and operations hub. Districts unlock as your account ages."
-          >
-            <div className="grid max-w-xs grid-cols-2 gap-2">
-              <StatTile label="Account age" value={`${accountAgeDays}d`} tone="accent" />
-              <StatTile label="Pilot level" value={pilot.level} tone="accent" />
-            </div>
-          </ArtHeader>
-
-          <section aria-labelledby="districts-title">
-            <h2 id="districts-title" className="sr-only">
-              Districts
-            </h2>
-            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-              {DISTRICTS.map((d) => {
-                const lock = getRouteLock(d.href, accountAgeDays);
-                const locked = lock.locked;
-                const isPlanned = d.status === "planned";
-                const inactive = locked || isPlanned;
-
-                return (
-                  <div
-                    key={d.name}
-                    className={`ui-panel relative transition-colors ${inactive ? "opacity-70" : TONE_HOVER[d.tone]}`}
-                  >
-                    {locked && (
-                      <div className="absolute right-3 top-3 rounded-chip border border-warning/40 bg-warning/10 px-1.5 py-0.5 text-[10px] uppercase tracking-widest text-warning">
-                        {formatUnlocksIn(lock.daysRemaining)}
-                      </div>
-                    )}
-                    {isPlanned && !locked && (
-                      <div className="absolute right-3 top-3 rounded-chip border border-edge bg-surface-sunken px-1.5 py-0.5 text-[10px] uppercase tracking-widest text-ink-muted">
-                        Soon
-                      </div>
-                    )}
-                    {inactive ? (
-                      <div className="p-4">
-                        <DistrictIcon icon={d.icon} tone="neutral" />
-                        <p className="mt-2 text-[13px] font-semibold text-ink-muted">{d.name}</p>
-                        <p className="mt-1 text-[12px] text-ink-faint">{d.description}</p>
-                      </div>
-                    ) : (
-                      <Link
-                        href={d.href}
-                        className="group block rounded-panel p-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                      >
-                        <DistrictIcon icon={d.icon} tone={d.tone} />
-                        <p className="mt-2 text-[13px] font-semibold text-ink">{d.name}</p>
-                        <p className="mt-1 text-[12px] text-ink-muted">{d.description}</p>
-                        <p className="mt-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-accent">
-                          Enter{" "}
-                          <span
-                            aria-hidden="true"
-                            className="inline-block transition-transform motion-safe:group-hover:translate-x-0.5"
-                          >
-                            →
-                          </span>
-                        </p>
-                      </Link>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          </section>
-
-          <Panel>
-            <SectionHeader level={3} title="District Unlock Schedule" className="mb-3" />
-            <div className="grid gap-1.5 text-[12px] sm:grid-cols-2">
-              {unlockSchedule.map(({ label, unlockDay, display }) => {
-                const isUnlocked = unlockDay === null || accountAgeDays >= unlockDay;
-
-                return (
-                  <div key={label} className="ui-tile flex justify-between gap-3 px-3 py-1.5">
-                    <span className="text-ink-muted">{label}</span>
-                    <span className={`shrink-0 ${isUnlocked ? "text-success" : "text-warning"}`}>{display}</span>
-                  </div>
-                );
-              })}
-            </div>
-          </Panel>
+        <div className="mx-auto max-w-6xl space-y-6">
+          <ArtHeader title="Station" description={`Shops, work and warships.${hasClosed ? " More places open as your account gets older." : ""}`} />
+          <PlaceGroups groups={groups} />
         </div>
       </main>
     </>

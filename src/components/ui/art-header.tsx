@@ -30,25 +30,25 @@ export function ArtHeader({ title, eyebrow, description, children, className, ti
           loading="eager"
           fetchPriority="high"
           className="ui-art-drift object-cover object-[72%_50%]"
-          style={{ opacity: "var(--t-art-dim)" }}
+          style={{ opacity: "calc(var(--t-art-dim) + 0.5)" }}
         />
       </div>
       <div
         aria-hidden="true"
-        className="absolute inset-0 -z-10 bg-gradient-to-r from-backdrop via-backdrop/75 to-backdrop/10"
+        className="absolute inset-0 -z-10 bg-gradient-to-r from-backdrop via-backdrop/60 to-transparent"
       />
-      <div className="relative px-4 py-5 sm:px-6 sm:py-7">
+      <div className="relative flex min-h-[150px] flex-col justify-end px-4 py-5 sm:min-h-[200px] sm:px-6 sm:py-6">
         {eyebrow ? (
           <p className="mb-2 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.24em] text-glow">
             <span aria-hidden="true" className="h-px w-6 bg-glow/70" />
             {eyebrow}
           </p>
         ) : null}
-        <h1 id={titleId} className="font-display text-2xl uppercase leading-tight tracking-[0.04em] text-ink sm:text-3xl">
+        <h1 id={titleId} className="font-display text-2xl leading-tight text-ink sm:text-3xl">
           {title}
         </h1>
         {description ? (
-          <p className="mt-2 max-w-xl text-[13px] leading-relaxed text-ink-muted sm:text-sm">{description}</p>
+          <p className="mt-1.5 max-w-xl text-[16px] leading-relaxed text-ink">{description}</p>
         ) : null}
         {children ? <div className="mt-4">{children}</div> : null}
       </div>

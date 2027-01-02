@@ -215,9 +215,9 @@
   --t-ink: 15 23 42;
   --t-ink-muted: 51 65 85;
   --t-ink-faint: 71 85 105;
-  --t-accent: 79 70 229;
+  --t-accent: 13 96 84;
   --t-accent-ink: 255 255 255;
-  --t-glow: 79 70 229;
+  --t-glow: 13 96 84;
   --t-danger: 185 28 28;
   --t-success: 4 120 87;
   --t-warning: 180 83 9;
@@ -521,11 +521,9 @@ body::before {
   padding: 0 1rem;
   border: 1px solid transparent;
   border-radius: var(--t-radius-control);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  line-height: 1.1;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.2;
   text-align: center;
   transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
 }
@@ -545,7 +543,7 @@ body::before {
   box-shadow: none;
   cursor: not-allowed;
 }
-.ui-btn--sm { padding: 0 0.75rem; font-size: 11px; }
+.ui-btn--sm { padding: 0 0.75rem; font-size: 14px; }
 .ui-btn--block { width: 100%; }
 .ui-btn--primary {
   background: rgb(var(--t-glow));

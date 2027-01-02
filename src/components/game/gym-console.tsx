@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { PilotFigure, pilotColour } from "@/components/game/pilot/pilot-art";
-import { PilotStage, type StageMove } from "@/components/game/pilot/pilot-stage";
+import { PilotBay } from "@/components/game/pilot-bay";
+import type { StageMove } from "@/components/game/pilot/pilot-stage";
 import { ActionButton } from "@/components/ui/action-button";
 import { Panel } from "@/components/ui/panel";
 import { Paper, Stamp } from "@/components/ui/paper";
@@ -142,21 +142,7 @@ export function GymConsole({ pilot, initial, serverNow }: Props) {
 
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,8fr)]">
-      <div className={styles.stage} style={pilotColour(pilot.slug)}>
-        <div className={styles.live}>
-          <PilotStage slug={pilot.slug} worn={pilot.worn} move={move} isTurnable>
-            <PilotFigure slug={pilot.slug} sizes="(max-width: 1023px) 60vw, 380px" eager />
-          </PilotStage>
-        </div>
-        <div className={styles.energy}>
-          <p className="flex items-baseline justify-between gap-3">
-            <span className="text-[14px] font-semibold">Energy</span>
-            <span className="tabular-nums"><strong className="text-[24px]">{state.gymEnergy}</strong> of {max}</span>
-          </p>
-          <div className={styles.bar}><span style={{ transform: `scaleX(${max > 0 ? Math.min(1, state.gymEnergy / max) : 0})` }} /></div>
-          <p className="mt-2 text-[14px] text-[#b2c2c6]">Full again in {timeLeft(state.hoursUntilReset)}</p>
-        </div>
-      </div>
+      <PilotBay pilot={pilot} label="Energy" left={state.gymEnergy} max={max} note={`Full again in ${timeLeft(state.hoursUntilReset)}`} move={move} />
 
       <div className="space-y-4">
         <Paper form="Form 12" subject="Training request">
@@ -191,7 +177,7 @@ export function GymConsole({ pilot, initial, serverNow }: Props) {
                   </div>
                   <ActionButton
                     variant="primary"
-                    className="col-span-2 sm:col-span-1 sm:w-44"
+                    className="col-span-2 sm:col-span-1 sm:w-48"
                     onClick={() => train(program)}
                     disabled={isShort}
                     loading={busy === program.key}

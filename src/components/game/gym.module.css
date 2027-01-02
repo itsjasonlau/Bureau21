@@ -1,21 +1,7 @@
-.stage {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  overflow: hidden;
-  border-radius: var(--t-radius-panel);
-  background: radial-gradient(75% 55% at 50% 48%, #26353a, #0d1518 75%);
-  color: #eaf1ee;
-}
-.live { position: relative; flex: 1; min-height: clamp(260px, 74vw, 400px); }
-.energy { position: relative; padding: 12px 16px 16px; }
-.bar { height: 10px; margin-top: 6px; overflow: hidden; border-radius: var(--t-radius-chip); background: #05090b; }
-.bar span { display: block; height: 100%; background: var(--pilot); transform-origin: left; transition: transform 420ms cubic-bezier(0.16, 1, 0.3, 1); }
 .bump { display: inline-block; animation: bump 420ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
 @keyframes bump { 35% { transform: scale(1.28); color: rgb(var(--t-stamp-good)); } }
 .days { display: grid; grid-template-columns: repeat(15, minmax(0, 1fr)); gap: 4px; margin-top: 12px; }
 .days span { height: 18px; border: 1px solid rgb(var(--t-edge)); border-radius: var(--t-radius-chip); }
 .days span[data-done="true"] { border-color: transparent; background: rgb(var(--t-accent)); }
 @media (min-width: 640px) { .days { grid-template-columns: repeat(30, minmax(0, 1fr)); } }
-@media (prefers-reduced-motion: reduce) { .bar span { transition: none; } .bump { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .bump { animation: none; } }

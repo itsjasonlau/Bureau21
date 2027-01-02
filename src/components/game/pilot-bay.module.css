@@ -1,0 +1,17 @@
+/* The pilot on a dark stage, with one thing it can spend below. */
+.bay {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  overflow: hidden;
+  border-radius: var(--t-radius-panel);
+  background: radial-gradient(75% 55% at 50% 48%, #26353a, #0d1518 75%);
+  color: #eaf1ee;
+}
+.live { position: relative; flex: 1; min-height: clamp(220px, 58vw, 400px); }
+.meter { position: relative; padding: 12px 16px 16px; }
+.bar { height: 10px; margin-top: 6px; overflow: hidden; border-radius: var(--t-radius-chip); background: #05090b; }
+.bar span { display: block; height: 100%; background: var(--pilot); transform-origin: left; transition: transform 420ms cubic-bezier(0.16, 1, 0.3, 1); }
+.note { margin-top: 8px; font-size: 14px; color: #b2c2c6; }
+@media (prefers-reduced-motion: reduce) { .bar span { transition: none; } }
