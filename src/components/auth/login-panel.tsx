@@ -18,7 +18,7 @@ const MODES: readonly { id: AuthMode; label: string }[] = [{ id: "signin", label
 const TAB_CLASS = "min-h-[48px] flex-1 border-b-2 px-3 text-[16px] font-semibold transition-colors";
 
 export function LoginPanel({ errorCode }: { errorCode: string | null }) {
-  const [mode, setMode] = useState<AuthMode>("signin");
+  const [mode, setMode] = useState<AuthMode>(errorCode ? "signin" : "onboarding");
   const [isBusy, setIsBusy] = useState(false);
   const [problem, setProblem] = useState(() => signInProblem(errorCode));
   // Kept here so that looking at the other tab loses nothing.

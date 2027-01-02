@@ -22,7 +22,7 @@ const orbitron = Orbitron({
 
 export const metadata: Metadata = {
   title: "Bureau 21",
-  description: "A browser-first sci-fi MMORPG",
+  description: "A free space game you play in your browser.",
 };
 
 // "cover" lets fixed bottom UI (the mobile tab bar) read env(safe-area-inset-*)
