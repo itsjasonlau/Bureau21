@@ -44,7 +44,7 @@ export function QuickPostForm({ to, onSubmitted }: QuickPostFormProps) {
   }
 
   return (
-    <Paper form="Form 32" subject="Private post">
+    <Paper subject="Private post">
       <form onSubmit={submit} className="space-y-4">
         <div>
           <label htmlFor="quickpost-to" className={PAPER_LABEL}>To</label>

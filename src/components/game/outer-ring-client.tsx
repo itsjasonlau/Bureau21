@@ -51,7 +51,6 @@ export function OuterRingClient({ you, initial, hasGodCard }: Props) {
             </div>
           </fieldset>
           <EntryForm
-            form="Form 41"
             subject="Outer Ring entry"
             blocked={entryBlock(purse)}
             action={`Fight ${target.name}`}
@@ -85,7 +84,7 @@ function TargetChoice({ target, level, isOpen, isPicked, onPick }: TargetChoiceP
 
 function Closed({ level }: { level: number }) {
   return (
-    <Paper form="Form 41" subject="Outer Ring entry">
+    <Paper subject="Outer Ring entry">
       <div className="flex items-start justify-between gap-4">
         <div>
           <h2 className="text-[18px] font-semibold">You need to be level {OUTER_RING_UNLOCK_LEVEL} to fight here.</h2>

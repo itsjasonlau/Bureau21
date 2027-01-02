@@ -37,7 +37,6 @@ export function FightPitClient({ you, initial }: { you: FightSide; initial: Figh
       <PilotBay pilot={you} label="Life Force" left={purse.lifeForce} max={displayMaxLifeForce(purse)} note="You keep the damage you take. It heals 1 every 2 minutes." />
       <div className="space-y-4">
         <EntryForm
-          form="Form 30"
           subject="Pit entry"
           blocked={blocked}
           action="Enter the pit"

@@ -3,7 +3,6 @@ import Link from "next/link";
 import { Paper, Stamp } from "@/components/ui/paper";
 
 interface AuthSheetProps {
-  form: string;
   subject: string;
   /** False where the sheet already has its own way out. */
   hasBackLink?: boolean;
@@ -11,12 +10,12 @@ interface AuthSheetProps {
 }
 
 /** One sheet on an empty desk: the pages a player reaches from an email link. */
-export function AuthSheet({ form, subject, hasBackLink = true, children }: AuthSheetProps) {
+export function AuthSheet({ subject, hasBackLink = true, children }: AuthSheetProps) {
   return (
     <main className="flex min-h-screen flex-col items-center px-3 pb-10 pt-10 sm:pt-[14vh]">
       <div className="w-full max-w-md">
         <Link href="/" className="font-display mb-4 inline-flex min-h-[44px] items-center text-[18px] font-semibold text-ink">Bureau 21</Link>
-        <Paper form={form} subject={subject}>{children}</Paper>
+        <Paper subject={subject}>{children}</Paper>
         {hasBackLink ? (
           <Link href="/" className="mt-3 inline-flex min-h-[44px] items-center text-[15px] text-ink-muted underline underline-offset-4 hover:text-ink">Back to sign in</Link>
         ) : null}

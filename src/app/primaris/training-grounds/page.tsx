@@ -33,7 +33,7 @@ export default async function TrainingGroundsPage() {
         <div className="mx-auto max-w-4xl space-y-6">
           <PageHeader title="Training Grounds" description="What each stat does, and where to train and fight." trail={[{ label: "Bridge", href: "/lobby" }, { label: "Primaris", href: "/primaris" }]} />
           <div className="grid items-start gap-x-8 gap-y-6 md:grid-cols-2">
-            <Paper form="Form 2" subject="What your stats do">
+            <Paper subject="What your stats do">
               <dl className="divide-y divide-[rgb(var(--t-paper-edge))]">
                 {STATS.map(({ name, does }) => (
                   <div key={name} className="py-3 first:pt-0 last:pb-0">

@@ -25,7 +25,7 @@ function BuyBond({ desk }: { desk: BankDesk }) {
   const reason = bondBlock(amount, bank);
 
   return (
-    <Paper form="Form 53" subject="Bond request">
+    <Paper subject="Bond request">
       <div className="space-y-5">
         <p className="text-[16px]">Lock credits from your vault for a set time and the bank pays you interest every day. You can have one bond at a time.</p>
         <ChoiceList
@@ -68,7 +68,7 @@ function Certificate({ desk, now }: BondTabProps) {
   }
 
   return (
-    <Paper form="Form 53" subject="Bond">
+    <Paper subject="Bond">
       <div className="flex items-start justify-between gap-4 pb-4">
         <div>
           <p className="text-[28px] font-semibold leading-tight tabular-nums">{whole(bondAmount)}</p>

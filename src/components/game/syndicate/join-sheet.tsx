@@ -16,7 +16,7 @@ interface JoinSheetProps { isBusy: boolean; error: string | null; onJoin: (tag: 
 export function JoinSheet({ isBusy, error, onJoin, onFound }: JoinSheetProps) {
   const [tag, setTag] = useState("");
   return (
-    <Paper form="Form 61" subject="Join a syndicate">
+    <Paper subject="Join a syndicate">
       <label htmlFor="join-tag" className={sheet.label}>Which tag?</label>
       <form
         className="mt-2 flex flex-col gap-2 sm:flex-row sm:items-stretch"

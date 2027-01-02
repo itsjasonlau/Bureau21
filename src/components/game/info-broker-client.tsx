@@ -110,7 +110,7 @@ function WhereToLook() {
 
 function PilotFile({ intel }: { intel: Intel }) {
   return (
-    <Paper form="Form 88" subject="Pilot file">
+    <Paper subject="Pilot file">
       <div className="flex items-start gap-4">
         <PilotAvatar slug={intel.characterSlug} size={88} />
         <div className="min-w-0 flex-1">

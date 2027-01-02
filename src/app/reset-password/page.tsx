@@ -92,7 +92,7 @@ function ResetPasswordForm() {
 
 export default function ResetPasswordPage() {
   return (
-    <AuthSheet form="Form 13" subject="New password">
+    <AuthSheet subject="New password">
       <Suspense fallback={<p className="text-[16px]">Loading</p>}>
         <ResetPasswordForm />
       </Suspense>

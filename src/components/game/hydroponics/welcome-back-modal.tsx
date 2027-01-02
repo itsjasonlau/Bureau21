@@ -34,7 +34,7 @@ export function WelcomeBackModal({ report, onClose }: { report: OfflineReport; o
   return (
     <FleetDialog title="Welcome back" onClose={onClose} focusAfter="farm-plots-title">
       <div className="mt-4">
-        <Paper form="Form 64" subject="Farm report">
+        <Paper subject="Farm report">
           <p className="pb-4 text-[20px] font-semibold leading-tight">{ripeWaiting > 0 ? `${countOf(ripeWaiting, "plot")} ready to harvest` : "Here is what your staff did"}</p>
           <Facts rows={awayRows(report)} />
           {restingStaff.length > 0 ? <p className="mt-3 text-[14px]">{restingStaff.join(", ")} did not work, because you could not pay the wages. You owe nothing. They start again when you can pay.</p> : null}

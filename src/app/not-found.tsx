@@ -10,7 +10,6 @@ export const metadata: Metadata = {
 export default function NotFound() {
   return (
     <StatusScreen
-      form="Notice 404"
       title="There is nothing here"
       actions={
         <>

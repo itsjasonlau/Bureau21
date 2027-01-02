@@ -23,7 +23,7 @@ export function VaultTab({ desk }: { desk: BankDesk }) {
 
   return (
     <>
-      <Paper form="Form 50" subject="Vault request">
+      <Paper subject="Vault request">
         <div className="space-y-5">
           <div className="grid gap-5 md:grid-cols-2 md:gap-8">
             <div className="space-y-5">

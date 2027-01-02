@@ -467,13 +467,10 @@ body::before {
   color: rgb(var(--t-paper-ink));
 }
 .ui-paper-strip {
-  display: flex;
-  justify-content: space-between;
-  gap: 1rem;
   padding: 0.5rem 1rem;
   border-bottom: 1px solid rgb(var(--t-paper-edge));
   color: rgb(var(--t-paper-faint));
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 600;
 }
 .ui-paper .ui-btn--secondary {
@@ -492,8 +489,8 @@ body::before {
   color: rgb(var(--t-paper));
 }
 .ui-paper .ui-btn:disabled {
-  border: 1px dashed rgb(var(--t-paper-faint));
-  background: transparent;
+  border: 1px solid rgb(var(--t-paper-edge));
+  background: rgb(var(--t-paper-ink) / 0.06);
   color: rgb(var(--t-paper-faint));
 }
 .ui-paper .ui-btn:focus-visible { outline-color: rgb(var(--t-paper-ink)); }

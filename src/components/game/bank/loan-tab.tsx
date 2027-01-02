@@ -21,7 +21,7 @@ function Borrow({ desk }: { desk: BankDesk }) {
   const reason = borrowBlock(amount, bank);
 
   return (
-    <Paper form="Form 52" subject="Loan request">
+    <Paper subject="Loan request">
       <div className="space-y-5">
         <p className="text-[16px]">You can borrow up to 5% of what is in your vault. You pay back 6.9% more than you borrow, and there is no deadline.</p>
         <div className="grid gap-5 md:grid-cols-2 md:gap-8">
@@ -47,7 +47,7 @@ function Repay({ desk }: { desk: BankDesk }) {
   const reason = repayBlock(amount, credits);
 
   return (
-    <Paper form="Form 52" subject="Loan">
+    <Paper subject="Loan">
       <div className="space-y-5">
         <div>
           <p className="text-[14px]">You owe</p>

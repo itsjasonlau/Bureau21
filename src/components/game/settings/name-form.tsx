@@ -38,7 +38,7 @@ export function NameForm({ current }: { current: string }) {
   }
 
   return (
-    <Paper form="Form 4" subject="Change of name">
+    <Paper subject="Change of name">
       <form onSubmit={submit}>
         <label htmlFor="settings-callsign" className="block text-[18px] font-semibold">Pilot name</label>
         <p id="name-help" className="mt-1 text-[15px]">Every player can see this, so do not use your real name.</p>

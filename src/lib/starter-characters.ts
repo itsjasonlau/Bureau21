@@ -75,7 +75,7 @@ export const starterCharacters: StarterCharacter[] = [
     look: "a gold head with a ring behind it, a yellow collar and a blue work suit, one fist raised",
     glow: "#ffd866",
     difference: {
-      label: "Slower Confidence bonus",
+      label: "its Confidence bonus grows half as fast",
       detail:
         "Confidence can grow to 100 instead of 50, but the critical hit bonus is only full at 100. Until then, the same Confidence gives half the bonus other units get.",
     },

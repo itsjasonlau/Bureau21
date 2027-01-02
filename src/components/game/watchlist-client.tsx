@@ -59,7 +59,7 @@ export function WatchlistClient({ initialEntries }: { initialEntries: WatchlistE
       <AddPilot onAdd={add} />
       <p role="status" className={status ? "text-[14px] font-semibold text-success" : "sr-only"}>{status}</p>
       {entries.length === 0 ? (
-        <Paper form="Form 22" subject="Watchlist" className="overflow-x-clip">
+        <Paper subject="Watchlist" className="overflow-x-clip">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
               <h2 className="text-[20px] font-semibold">Nobody on your list yet</h2>

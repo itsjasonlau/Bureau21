@@ -59,7 +59,6 @@ export function FishingHutClient({ motivation: firstMotivation, fish: firstFish,
   return (
     <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
       <ErrandSheet
-        form="Form 27"
         subject="Fishing permit"
         title="One line, one catch"
         intro="Whatever you catch is sold for you straight away."

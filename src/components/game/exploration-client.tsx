@@ -108,7 +108,6 @@ export function ExplorationClient({ motivation: firstMotivation, fuel: firstFuel
   return (
     <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
       <ErrandSheet
-        form="Form 31"
         subject="Expedition request"
         title="Send your ship out"
         intro="You cannot choose where it ends up. Every trip gives some XP."

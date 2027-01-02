@@ -23,7 +23,6 @@ export default function ErrorPage({ error, retry, reset }: ErrorPageProps) {
 
   return (
     <StatusScreen
-      form="Notice 500"
       title="Something broke on our end"
       actions={
         <>

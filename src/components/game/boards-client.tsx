@@ -139,7 +139,7 @@ export function BoardsClient({ initialPosts, currentUser, currentUserId, boardCa
           </ul>
         </Panel>
       ) : isWriting ? null : (
-        <Paper form="Notice 22" subject="Empty board">
+        <Paper subject="Empty board">
           <p className="text-[18px] font-semibold">Nobody has posted here yet.</p>
           <p className="mb-4 mt-1 text-[15px]">{canPost ? "Yours would be the first." : "The game team posts news here."}</p>
           {write}

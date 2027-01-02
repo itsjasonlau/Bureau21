@@ -81,7 +81,7 @@ export function StudyHallClient({ courses, progress, motivation: firstMotivation
 
   return (
     <div className="space-y-4">
-      <div ref={receiptRef} role="status" tabIndex={-1} className="scroll-mt-20 outline-none">{receipt ? <Paper form="Form 15" subject="Class results"><Receipt {...receipt} /></Paper> : null}</div>
+      <div ref={receiptRef} role="status" tabIndex={-1} className="scroll-mt-20 outline-none">{receipt ? <Paper subject="Class results"><Receipt {...receipt} /></Paper> : null}</div>
       <Panel padding="none">
         <ul className="divide-y divide-edge">
           {open.map((course) => (

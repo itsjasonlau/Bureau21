@@ -53,6 +53,7 @@ export function BattleHub({ logs, you, life, picks, initialTarget = "" }: Props)
         setRival(null);
         setRefusal({ text: data.error ?? "The fight did not start.", needsEmail: data.code === "email_unverified" });
         if (data.isFightClosed === true) restPilot(target.userId);
+        router.refresh();
         return;
       }
       setFought({ outcome: data.outcome, replay: replayOf(data.outcome) });

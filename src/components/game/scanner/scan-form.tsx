@@ -30,7 +30,7 @@ export function ScanForm({ filters, syndicates, isScanning, found, onChange, onS
   }
 
   return (
-    <Paper form="Form 21" subject="Scan request" className="overflow-x-clip">
+    <Paper subject="Scan request" className="overflow-x-clip">
       <form onSubmit={submit} noValidate>
         <h2 className="text-[18px] font-semibold">Who are you looking for?</h2>
         <p className="mb-2 mt-1 text-[14px] text-[rgb(var(--t-paper-faint))]">Leave every box empty to see all pilots.</p>

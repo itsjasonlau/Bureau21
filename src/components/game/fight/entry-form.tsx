@@ -5,7 +5,6 @@ import { Paper } from "@/components/ui/paper";
 export interface EntryLine { label: string; value: string; note?: string }
 
 interface EntryFormProps {
-  form: string;
   subject: string;
   lines: readonly EntryLine[];
   /** Why the fight cannot start, or null. */
@@ -17,9 +16,9 @@ interface EntryFormProps {
 }
 
 /** What a fight costs and pays, signed by pressing the button. */
-export function EntryForm({ form, subject, lines, blocked, action, isCalling, onEnter, children }: EntryFormProps) {
+export function EntryForm({ subject, lines, blocked, action, isCalling, onEnter, children }: EntryFormProps) {
   return (
-    <Paper form={form} subject={subject}>
+    <Paper subject={subject}>
       {children}
       <dl className="divide-y divide-[rgb(var(--t-paper-edge))]">
         {lines.map(({ label, value, note }) => (

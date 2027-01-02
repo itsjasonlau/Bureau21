@@ -145,7 +145,7 @@ export function GymConsole({ pilot, initial, serverNow }: Props) {
       <PilotBay pilot={pilot} label="Energy" left={state.gymEnergy} max={max} note={`Full again in ${timeLeft(state.hoursUntilReset)}`} move={move} />
 
       <div className="space-y-4">
-        <Paper form="Form 12" subject="Training request">
+        <Paper subject="Training request">
           {isSpent ? (
             <div className="mb-2 flex items-start justify-between gap-4 border-b border-[rgb(var(--t-paper-edge))] pb-4">
               <div>

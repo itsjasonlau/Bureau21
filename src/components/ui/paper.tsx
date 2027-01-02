@@ -2,19 +2,17 @@ import type { ReactNode } from "react";
 import { cx } from "./cx";
 
 interface PaperProps {
-  /** Printed top left, such as "Form 9". */
-  form: string;
-  /** Printed top right, such as what the form is for. */
+  /** Printed along the top: what the sheet is for. */
   subject?: string;
   className?: string;
   children: ReactNode;
 }
 
 /** A sheet of Bureau paperwork: results, notices and empty states. */
-export function Paper({ form, subject, className, children }: PaperProps) {
+export function Paper({ subject, className, children }: PaperProps) {
   return (
     <div className={cx("ui-paper", className)}>
-      <p className="ui-paper-strip"><span>{form}</span>{subject ? <span>{subject}</span> : null}</p>
+      {subject ? <p className="ui-paper-strip">{subject}</p> : null}
       <div className="p-4">{children}</div>
     </div>
   );

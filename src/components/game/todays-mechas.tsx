@@ -70,7 +70,6 @@ export function TodaysMechas({ offer, pickedToday, msUntilNextOffer, ownedSlugs,
   if (picked) {
     return (
       <ResultSheet
-        form="Form 63"
         subject="Mecha request"
         title={picked.isNew ? `${picked.mecha.name} is yours` : `${picked.mecha.name} gained ${picked.xpGain} XP`}
         stamp="Approved"
@@ -93,7 +92,7 @@ export function TodaysMechas({ offer, pickedToday, msUntilNextOffer, ownedSlugs,
   }
 
   return (
-    <Paper form="Form 63" subject="Mecha request">
+    <Paper subject="Mecha request">
       <h2 className={sheet.sheetTitle}>Pick one to keep. It is free.</h2>
       {isFull || error ? <div className="mt-2"><SheetNote error={error} reason={`You own ${HERO_MAX_ROSTER} mechas, which is the most allowed. Release one below first.`} /></div> : null}
       <ul className="mt-4 grid gap-x-6 gap-y-6 sm:grid-cols-3">

@@ -119,7 +119,7 @@ export function QuickPostClient({ initialReceived, initialSent }: Props) {
 
 function Empty({ title, text, children }: { title: string; text: string; children: React.ReactNode }) {
   return (
-    <Paper form="Notice 23" subject="No mail">
+    <Paper subject="No mail">
       <p className="text-[18px] font-semibold">{title}</p>
       <p className="mb-4 mt-1 text-[15px]">{text}</p>
       {children}

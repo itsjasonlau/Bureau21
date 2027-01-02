@@ -39,7 +39,7 @@ export default async function BoardsPage() {
                 </Panel>
               ))}
             </div>
-            <Paper form="Notice 21" subject="Pinned" className="lg:sticky lg:top-20">
+            <Paper subject="Pinned" className="lg:sticky lg:top-20">
               <h2 className="text-[18px] font-semibold">Before you post</h2>
               <ul className="mt-3 space-y-3 text-[15px] leading-relaxed">
                 <li>Every player can read the boards. Do not share your real name, address or password.</li>

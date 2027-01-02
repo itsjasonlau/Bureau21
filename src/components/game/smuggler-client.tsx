@@ -73,7 +73,7 @@ export function SmugglerClient({ motivation: firstMotivation, credits: firstCred
   return (
     <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:grid-rows-[auto_1fr]">
       <RunPicker pickedKey={pickedKey} isLocked={isBusy} onPick={pick} />
-      <Paper form="Form 0" subject="Delivery order" className="lg:row-span-2">
+      <Paper subject="Delivery order" className="lg:row-span-2">
         <div role="status">{receipt ? <Receipt {...receipt} /> : null}</div>
         {receipt ? null : (
           <>

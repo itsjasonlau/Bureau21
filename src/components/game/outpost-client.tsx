@@ -62,7 +62,7 @@ export function OutpostClient({ level, lastClaim, serverNow }: Props) {
   }
 
   return (
-    <Paper form="Form 40" subject="Supply slip">
+    <Paper subject="Supply slip">
       <div ref={receiptRef} role="status" tabIndex={-1} className="scroll-mt-20 outline-none">{receipt ? <Receipt {...receipt} /> : null}</div>
       {receipt ? null : (
         <>

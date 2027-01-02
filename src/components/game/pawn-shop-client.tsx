@@ -65,7 +65,7 @@ export function PawnShopClient({ credits: firstCredits, items: firstItems }: Pro
     <div className="space-y-4">
       <div ref={receiptRef} role="status" tabIndex={-1} className="scroll-mt-20 outline-none">
         {receipt ? (
-          <Paper form="Form 66" subject="Bill of sale">
+          <Paper subject="Bill of sale">
             <Receipt {...receipt} />
             <Link href="/station/armory" className={actionButtonClass({ className: "mt-4" })}>Buy new gear at the Armory</Link>
           </Paper>

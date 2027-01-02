@@ -47,7 +47,7 @@ export function FightRequest({ picks, initialTarget, refused, refusal, isBusy, o
 
   const problem = error ?? refusal?.text;
   return (
-    <Paper form="Form 8" subject="Request to fight">
+    <Paper subject="Request to fight">
       <div className="flex flex-wrap items-center justify-between gap-x-4">
         <h2 role="status" className="text-[18px] font-semibold">{offerTitle(found, picks.length)}</h2>
         {found ? <button type="button" onClick={() => setFound(null)} className="min-h-[44px] text-[14px] underline underline-offset-2">Back to pilots near your level</button> : null}

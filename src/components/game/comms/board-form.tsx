@@ -34,7 +34,7 @@ export function BoardForm({ onSubmit, onCancel }: BoardFormProps) {
   }
 
   return (
-    <Paper form="Form 24" subject="New post">
+    <Paper subject="New post">
       <form onSubmit={submit} className="space-y-4">
         <div>
           <label htmlFor="post-title" className={PAPER_LABEL}>Title</label>

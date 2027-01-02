@@ -99,7 +99,6 @@ export function DockingBayClient() {
   if (result) {
     return (
       <ResultSheet
-        form="Form 57"
         subject="Contract"
         title={`${result.job.label} done`}
         stamp="Paid"
@@ -121,7 +120,7 @@ export function DockingBayClient() {
 
   const isWaiting = left > 0;
   return (
-    <Paper form="Form 57" subject="Contract">
+    <Paper subject="Contract">
       <div className="space-y-5">
         {isWaiting ? (
           <div className="flex items-start justify-between gap-4">

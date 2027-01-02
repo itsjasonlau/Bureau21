@@ -32,7 +32,7 @@ export function FoundSheet({ credits, isBusy, error, onFound, onCancel }: FoundS
   const set = (change: Partial<Founding>) => setForm((before) => ({ ...before, ...change }));
 
   return (
-    <Paper form="Form 60" subject="New syndicate">
+    <Paper subject="New syndicate">
       <div className="space-y-5">
         <div className="grid gap-5 sm:grid-cols-[minmax(0,1fr)_12rem]">
           <div>

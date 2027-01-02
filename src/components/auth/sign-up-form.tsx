@@ -82,7 +82,7 @@ export function SignUpForm({ values, onChange, problem, onProblem, isBusy, onBus
 
   return (
     <div className={styles.sheet}>
-      <Paper form="Form 10" subject="New pilot">
+      <Paper subject="New pilot">
         <form onSubmit={submit} noValidate className="space-y-4">
           <AuthField isOnPaper id={FIELD_IDS.pilotName} name="alias" type="text" label="Pilot name" hint="Every player can see it, so do not use your real name." autoComplete="off" required value={values.pilotName} error={problems.pilotName} onChange={(pilotName) => set({ pilotName })} />
           <AuthField isOnPaper id={FIELD_IDS.email} name="email" type="email" label="Email" hint="Other players never see it." autoComplete="email" required value={values.email} error={problems.email} onChange={(email) => set({ email })} />

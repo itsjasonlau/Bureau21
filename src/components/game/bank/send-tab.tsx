@@ -18,7 +18,7 @@ export function SendTab({ desk }: { desk: BankDesk }) {
   const reason = sendBlock(amount, credits, name);
 
   return (
-    <Paper form="Form 51" subject="Send credits">
+    <Paper subject="Send credits">
       <div className="space-y-5">
         <div className="grid gap-5 md:grid-cols-2 md:gap-8">
           <div className="space-y-5">

@@ -58,7 +58,7 @@ export function RefineryClient({ credits: firstCredits, ore: firstOre, smelting 
 
   return (
     <div className="space-y-4">
-      <Paper form="Form 23" subject="Ore sale">
+      <Paper subject="Ore sale">
         <div role="status">{receipt ? <div className="mb-5"><Receipt {...receipt} /></div> : null}</div>
         {ore < 1 ? <NoOre hasSold={receipt !== null} /> : (
           <div className="grid gap-5 sm:grid-cols-2">

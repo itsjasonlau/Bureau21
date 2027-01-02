@@ -124,7 +124,6 @@ export function FabricationClient() {
 
       {made ? (
         <ResultSheet
-          form="Form 58"
           subject="Craft request"
           title={made.name}
           stamp="Made"
@@ -155,7 +154,7 @@ function CraftSheet({ recipes, ore, tier, onTier, busy, error, onCraft }: CraftS
   const recipe = recipes.find((option) => option.tier === tier) ?? recipes[0];
   const missing = recipe.oreCost - ore;
   return (
-    <Paper form="Form 58" subject="Craft request">
+    <Paper subject="Craft request">
       <ChoiceList
         legend="How good should it be?"
         name="tier"

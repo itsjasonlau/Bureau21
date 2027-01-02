@@ -23,7 +23,7 @@ export function SovereignsTab({ desk, buyRate, sellRate, hasVentureCard }: Sover
   const most = isBuying ? Math.floor(credits / buyRate) : tokens;
 
   return (
-    <Paper form="Form 54" subject="Sovereign exchange">
+    <Paper subject="Sovereign exchange">
       <div className="space-y-5">
         <p className="text-[16px]">
           Sovereigns are only used for investments. {hasVentureCard ? "You make those at the Wealth desk." : "You need a Centurion Venture Card to make one."}

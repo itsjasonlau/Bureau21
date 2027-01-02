@@ -95,7 +95,7 @@ export function SyndicateClient({ pilotId, credits: initialCredits, initialCurre
   return (
     <div className="space-y-4">
       {news ? (
-        <ResultSheet form="Form 62" subject="Syndicate notice" title={news.title} stamp={news.stamp} note={news.note}>
+        <ResultSheet subject="Syndicate notice" title={news.title} stamp={news.stamp} note={news.note}>
           <ActionButton variant="primary" onClick={() => setNews(null)}>{current ? "See your syndicate" : "Find another"}</ActionButton>
         </ResultSheet>
       ) : null}

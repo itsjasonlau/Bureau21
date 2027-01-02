@@ -74,7 +74,7 @@ function VerifyEmailForm() {
 
 export default function VerifyEmailPage() {
   return (
-    <AuthSheet form="Form 16" subject="Email check" hasBackLink={false}>
+    <AuthSheet subject="Email check" hasBackLink={false}>
       <Suspense fallback={<p className="text-[16px]">Loading</p>}>
         <VerifyEmailForm />
       </Suspense>

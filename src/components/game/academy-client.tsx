@@ -89,7 +89,7 @@ function StyleSheet({ strength, weaponBonus, armorBonus, level, initialSplit, sp
 
   const isSame = split === saved;
   return (
-    <Paper form="Form 59" subject="Fighting style">
+    <Paper subject="Fighting style">
       <div className="grid grid-cols-2 gap-4">
         <Score label="Attack" value={calculateATK(strength, split, weaponBonus)} note={`${split}% of your strength${weaponBonus > 0 ? `, +${weaponBonus} from gear` : ""}`} />
         <Score label="Defence" value={calculateDEF(strength, split, armorBonus)} note={`${100 - split}% of your strength${armorBonus > 0 ? `, +${armorBonus} from gear` : ""}`} isRight />

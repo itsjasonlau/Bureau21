@@ -39,7 +39,7 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    <AuthSheet form="Form 11" subject="Lost password">
+    <AuthSheet subject="Lost password">
       {status === "done" ? (
         <SheetResult title="Check your email" isNew>
           <p>If an account exists for <strong className="[overflow-wrap:anywhere]">{email}</strong>, we have sent it a link to set a new password.</p>

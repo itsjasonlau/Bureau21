@@ -35,7 +35,6 @@ export function MarketPanel({ state, credits, sale, error, isSelling = false, on
     <div className="space-y-4">
       {sale ? (
         <ResultSheet
-          form="Form 65"
           subject="Sale receipt"
           title={`You sold ${whole(sale.amount)} ${gradeName(sale.tier)} ${cropDisplayName(sale.cropId)}`}
           stamp="Paid"

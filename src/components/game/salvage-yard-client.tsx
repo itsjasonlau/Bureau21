@@ -79,7 +79,7 @@ export function SalvageYardClient({ motivation: firstMotivation, credits: firstC
     <div className="space-y-4">
       <div ref={noticeRef} role="status" tabIndex={-1} className="scroll-mt-20 outline-none">
         {receipt ? (
-          <Paper form="Form 36" subject="Salvage release">
+          <Paper subject="Salvage release">
             <Receipt {...receipt} />
             <Link href="/inventory" className={actionButtonClass({ variant: "primary", className: "mt-4" })}>Put it on in the Gear Room</Link>
           </Paper>

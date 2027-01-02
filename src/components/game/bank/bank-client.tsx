@@ -68,7 +68,7 @@ export function BankClient({ initial, buyRate, sellRate, hasVentureCard, serverN
       <BankTabs tabs={tabs} current={tab} isLocked={desk.busy !== null} onPick={open} />
       <div ref={panel} id={PANEL_ID} role="tabpanel" aria-labelledby={tabId(tab)} tabIndex={-1} className="focus:outline-none">
         {receipt ? (
-          <ResultSheet form="Form 56" subject="Receipt" title={receipt.title} stamp={receipt.stamp} rows={receipt.lines} note={receipt.note}>
+          <ResultSheet subject="Receipt" title={receipt.title} stamp={receipt.stamp} rows={receipt.lines} note={receipt.note}>
             <ActionButton variant="primary" onClick={() => goTo(tab)}>{TABS.find(({ key }) => key === tab)?.again}</ActionButton>
             {tab === "sovereigns" && hasVentureCard
               ? <ActionButton onClick={() => goTo("wealth")}>Invest them</ActionButton>

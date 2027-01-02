@@ -105,7 +105,6 @@ export function SheetNote({ error, reason }: { error?: string | null; reason?: s
 }
 
 interface ResultSheetProps {
-  form: string;
   subject: string;
   title: string;
   stamp: string;
@@ -116,11 +115,11 @@ interface ResultSheetProps {
 }
 
 /** What the Bureau hands back. Takes the focus, so keyboard and screen reader users land on the news. */
-export function ResultSheet({ form, subject, title, stamp, rows, note, children }: ResultSheetProps) {
+export function ResultSheet({ subject, title, stamp, rows, note, children }: ResultSheetProps) {
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => heading.current?.focus(), []);
   return (
-    <Paper form={form} subject={subject}>
+    <Paper subject={subject}>
       <div role="status" className="flex items-start justify-between gap-4 pb-4">
         <div className="min-w-0">
           <h2 ref={heading} tabIndex={-1} className={styles.sheetTitle}>{title}</h2>

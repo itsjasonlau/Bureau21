@@ -25,7 +25,7 @@ export function WealthTab({ desk, onGetSovereigns }: WealthTabProps) {
 
   if (positions.length >= WEALTH_SLOTS) {
     return (
-      <Paper form="Form 55" subject="Investment request">
+      <Paper subject="Investment request">
         <p className="text-[20px] font-semibold">You have {WEALTH_SLOTS} investments, which is the most allowed.</p>
         <p className="mt-1 text-[14px]">Collect or close one below to open another.</p>
         <SheetNote error={desk.error} />
@@ -34,7 +34,7 @@ export function WealthTab({ desk, onGetSovereigns }: WealthTabProps) {
   }
 
   return (
-    <Paper form="Form 55" subject="Investment request">
+    <Paper subject="Investment request">
       <div className="space-y-5">
         <p className="text-[16px]">Lock Sovereigns for a set time and they earn interest every day. You can have {WEALTH_SLOTS} at once, one of each kind.</p>
         <ChoiceList

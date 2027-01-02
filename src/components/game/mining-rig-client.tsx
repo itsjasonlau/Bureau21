@@ -62,7 +62,6 @@ export function MiningRigClient({ motivation: firstMotivation, ore: firstOre, se
   return (
     <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
       <ErrandSheet
-        form="Form 26"
         subject="Dig order"
         title={`${ORE_MIN} to ${ORE_MAX} ore, and ${CONTRACT_CREDITS_MIN} to ${CONTRACT_CREDITS_MAX} credits`}
         intro={`That is a normal dig. About 1 dig in ${LUCKY_ONE_IN} hits something richer.`}

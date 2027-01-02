@@ -31,7 +31,7 @@ interface FightReportProps {
 export function FightReport({ replay, rival, isPractice = false, lines, children }: FightReportProps) {
   const isWon = replay.winner === "you";
   return (
-    <Paper form={isPractice ? "Form 9 P" : "Form 9"} subject={isPractice ? "Practice report" : "Incident report"}>
+    <Paper subject={isPractice ? "Practice report" : "Incident report"}>
       <div className="flex items-start justify-between gap-4">
         <div>
           <h3 className="text-[18px] font-semibold leading-snug [overflow-wrap:anywhere]">{isWon ? `You beat ${rival}.` : `${atStart(rival)} beat you.`}</h3>

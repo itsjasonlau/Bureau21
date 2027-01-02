@@ -6,7 +6,6 @@ import { Paper } from "@/components/ui/paper";
 import { Lines, Receipt, type Line, type ReceiptData } from "./receipt";
 
 interface ErrandSheetProps {
-  form: string;
   subject: string;
   /** Before the first go: what this errand is, and what it takes. */
   title: string;
@@ -25,9 +24,9 @@ interface ErrandSheetProps {
 }
 
 /** One request form: it says the price, takes one press, and comes back stamped. */
-export function ErrandSheet({ form, subject, title, intro, costs, receipt, button, busyLabel, isBusy, blocked, error, onRun, children }: ErrandSheetProps) {
+export function ErrandSheet({ subject, title, intro, costs, receipt, button, busyLabel, isBusy, blocked, error, onRun, children }: ErrandSheetProps) {
   return (
-    <Paper form={form} subject={subject}>
+    <Paper subject={subject}>
       <div role="status">{receipt ? <Receipt {...receipt} /> : null}</div>
       {receipt ? null : (
         <>

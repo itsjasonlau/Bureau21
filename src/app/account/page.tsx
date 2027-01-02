@@ -62,7 +62,7 @@ export default async function AccountPage() {
         <div className="mx-auto max-w-4xl space-y-6">
           <PageHeader title="Account" description="Your details, and how your pilot looks." trail={[{ label: "Bridge", href: "/lobby" }]} />
 
-          <Paper form="Form 1" subject="Pilot record">
+          <Paper subject="Pilot record">
             <div className="flex items-start justify-between gap-4">
               <h2 className="min-w-0 text-[24px] font-semibold leading-tight [overflow-wrap:anywhere]">{pilot.callsign}</h2>
               <Stamp isGood={!user.suspended}>{user.suspended ? "Suspended" : "Active"}</Stamp>
