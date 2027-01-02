@@ -5,6 +5,7 @@ import { throttleUser } from "@/lib/rate-limit";
 import { requireUser } from "@/lib/require-user";
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { sameText } from "@/lib/same-text";
 
 const INTEL_COST = 150;
 
@@ -33,7 +34,7 @@ export async function POST(request: Request) {
   }
 
   const target = await prisma.pilotState.findFirst({
-    where: { callsign: { equals: parsed.data.targetCallsign, mode: "insensitive" } },
+    where: { callsign: sameText(parsed.data.targetCallsign) },
     include: {
       inventory: { where: { equipped: true } },
       syndicateMember: { include: { syndicate: { select: { name: true, tag: true } } } },

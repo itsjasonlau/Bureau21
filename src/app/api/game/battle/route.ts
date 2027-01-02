@@ -28,6 +28,7 @@ import { hasVerifiedEmail, PVP_UNVERIFIED_MESSAGE } from "@/lib/email-verificati
 import { requireUser } from "@/lib/require-user";
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { sameText } from "@/lib/same-text";
 
 /** Sent with a refusal that trying again at once will not change, so the fight button can rest. */
 const FIGHT_CLOSED = { isFightClosed: true };
@@ -355,7 +356,7 @@ export async function POST(request: Request) {
   let resolvedTargetUserId = parsed.data.targetUserId;
   if (!resolvedTargetUserId && parsed.data.targetCallsign) {
     const found = await prisma.pilotState.findFirst({
-      where: { callsign: { equals: parsed.data.targetCallsign, mode: "insensitive" } },
+      where: { callsign: sameText(parsed.data.targetCallsign) },
       select: { userId: true },
     });
     if (!found) return NextResponse.json({ error: "Pilot not found." }, { status: 404 });

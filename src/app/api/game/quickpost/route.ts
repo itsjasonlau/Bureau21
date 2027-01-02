@@ -5,6 +5,7 @@ import { durableRateLimit, tooManyRequests } from "@/lib/rate-limit";
 import { requireUser } from "@/lib/require-user";
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { sameText } from "@/lib/same-text";
 
 const SEND_WINDOW_MS = 60_000;
 const SEND_MAX_PER_WINDOW = 10;
@@ -36,7 +37,7 @@ async function resolveRecipient(toCallsign: string): Promise<RecipientLookup> {
   if (pilotLookup.status === "ambiguous") return pilotLookup;
 
   const pilotless = await prisma.user.findMany({
-    where: { name: { equals: normalizeCallsign(toCallsign), mode: "insensitive" }, pilotState: null },
+    where: { name: sameText(normalizeCallsign(toCallsign)), pilotState: null },
     select: { id: true },
     take: 2,
   });

@@ -2,6 +2,7 @@ import type { Prisma } from "@prisma/client";
 import { wornBy } from "@/lib/wardrobe/outfit";
 import type { WornItem } from "@/lib/wardrobe/types";
 import { FINDABLE_PILOT } from "@/lib/pilot-visibility";
+import { escapeLike, sameText } from "@/lib/same-text";
 
 /** Arena target search: by part of a callsign, or by the pilot ID the scanner shows. */
 
@@ -37,17 +38,12 @@ export interface ArenaSearchResult {
   hasMore: boolean;
 }
 
-/** Prisma passes these through to ILIKE, where "_" and "%" are wildcards. */
-function escapeLike(text: string): string {
-  return text.replace(/[\\%_]/g, "\\$&");
-}
-
 export function arenaSearchWhere(searcherUserId: string, query: string) {
   const visible = { userId: { not: searcherUserId }, ...FINDABLE_PILOT };
   const name = escapeLike(query);
   const byId = PILOT_ID_PATTERN.test(query) ? [{ id: { endsWith: query.toLowerCase() } }] : [];
   return {
-    exact: { ...visible, callsign: { equals: name, mode: "insensitive" } },
+    exact: { ...visible, callsign: sameText(query) },
     partial: { ...visible, OR: [{ callsign: { contains: name, mode: "insensitive" } }, ...byId] },
   } satisfies Record<string, Prisma.PilotStateWhereInput>;
 }

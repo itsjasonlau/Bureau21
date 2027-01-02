@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { Db } from "@/lib/economy";
 import { secureInt } from "@/lib/secure-random";
+import { sameText } from "@/lib/same-text";
 
 /**
  * Callsigns identify pilots to other players (transfers, quickposts, PVP
@@ -51,11 +52,11 @@ async function isCallsignTaken(tx: Db, callsign: string, exceptUserId?: string):
   const notSelf = exceptUserId ? { not: exceptUserId } : undefined;
   const [pilot, user] = await Promise.all([
     tx.pilotState.findFirst({
-      where: { callsign: { equals: callsign, mode: "insensitive" }, userId: notSelf },
+      where: { callsign: sameText(callsign), userId: notSelf },
       select: { id: true },
     }),
     tx.user.findFirst({
-      where: { name: { equals: callsign, mode: "insensitive" }, id: notSelf },
+      where: { name: sameText(callsign), id: notSelf },
       select: { id: true },
     }),
   ]);
@@ -101,7 +102,7 @@ export async function findPilotByCallsign(db: Db, rawCallsign: string): Promise<
   if (!callsign) return { status: "not_found" };
 
   const matches = await db.pilotState.findMany({
-    where: { callsign: { equals: callsign, mode: "insensitive" } },
+    where: { callsign: sameText(callsign) },
     select: { id: true, userId: true, callsign: true },
     take: 2,
   });

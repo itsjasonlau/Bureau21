@@ -4,6 +4,7 @@ import { throttleUser } from "@/lib/rate-limit";
 import { requireUser } from "@/lib/require-user";
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { sameText } from "@/lib/same-text";
 
 const addSchema = z.object({ targetCallsign: z.string().min(1).max(40) });
 const updateSchema = z.object({
@@ -53,7 +54,7 @@ export async function POST(request: Request) {
   const pilot = await getOrCreatePilotState(auth.userId, auth.name);
 
   const target = await prisma.pilotState.findFirst({
-    where: { callsign: { equals: parsed.data.targetCallsign, mode: "insensitive" } },
+    where: { callsign: sameText(parsed.data.targetCallsign) },
     select: { id: true, callsign: true },
   });
   if (!target) return NextResponse.json({ error: "Pilot not found." }, { status: 404 });
