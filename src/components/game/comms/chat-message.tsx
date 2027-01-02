@@ -31,7 +31,7 @@ interface ChatMessageProps {
 export function ChatDay({ date, children }: { date: string; children: ReactNode }) {
   return (
     <section className="mt-2 first:mt-0">
-      <p className="sticky top-0 z-10 -mx-3 -mb-2 bg-surface py-1.5 text-center text-[14px] text-ink-muted sm:-mx-4">{formatGameShortDate(date)}</p>
+      <p className="sticky -top-3 z-10 -mx-3 -mb-2 bg-surface py-1.5 text-center text-[14px] text-ink-muted sm:-mx-4">{formatGameShortDate(date)}</p>
       {children}
     </section>
   );

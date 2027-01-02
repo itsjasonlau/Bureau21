@@ -273,7 +273,7 @@ export function ChatClient({ initialMessages, initialCursor, currentUser, curren
           <h2 className="text-[16px] font-semibold text-ink">Stay safe</h2>
           <ul className="mt-2 space-y-2 text-[14px] leading-relaxed text-ink-muted">
             <li>Do not share your real name, address or password.</li>
-            <li>Press the three dots beside a message to report it or block the pilot.</li>
+            <li>Press the three dots on a message to report it or block the pilot.</li>
           </ul>
         </Panel>
         <BlockedPilots key={justBlocked} justBlocked={justBlocked} onUnblocked={handleUnblocked} />

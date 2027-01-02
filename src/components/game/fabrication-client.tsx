@@ -25,7 +25,7 @@ interface FabState {
 interface Made { name: string; type: string; tier: number; bonusType: string; bonusAmt: number; oreCost: number }
 
 const TIER_NAMES: Record<number, string> = { 1: "Common", 2: "Rare", 3: "Legendary" };
-const LOAD_FAILED = "The Fabrication Deck did not load. Reload the page to try again.";
+const LOAD_FAILED = "The Fabrication page did not load. Reload the page to try again.";
 const LOST_CONNECTION = "Connection error. Reload the page to check your ore before you try again.";
 
 async function readDeck(): Promise<FabState> {
@@ -105,7 +105,7 @@ export function FabricationClient() {
   if (!state) {
     return drillError
       ? <Panel><p role="alert" className="text-[16px] text-danger">{drillError}</p></Panel>
-      : <Panel><p role="status" className="sr-only">Loading the Fabrication Deck</p><Skeleton className="h-80 w-full" /></Panel>;
+      : <Panel><p role="status" className="sr-only">Loading Fabrication</p><Skeleton className="h-80 w-full" /></Panel>;
   }
 
   return (

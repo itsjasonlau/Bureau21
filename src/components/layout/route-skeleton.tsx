@@ -9,8 +9,6 @@ interface RouteSkeletonProps {
   /** Announced to screen readers, e.g. "Battle". */
   label: string;
   layout?: SkeletonLayout;
-  /** Has no effect. Every page has the same width. */
-  maxWidth?: string;
 }
 
 function Card({ className = "h-28" }: { className?: string }) {

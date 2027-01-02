@@ -28,13 +28,14 @@ interface Props {
 /** Few mechas stand larger, so the row is always full. */
 function bayGrid(count: number): string {
   const columns = count >= 4 ? "lg:grid-cols-4" : count === 3 ? "lg:grid-cols-3" : "";
-  return cx("mt-4 grid gap-x-5 gap-y-8", count > 1 && "sm:grid-cols-2", columns);
+  return cx("mt-4 grid gap-x-5 gap-y-8 sm:grid-cols-2", columns);
 }
 
-const emptyBays = (count: number) =>
-  Array.from({ length: count }, (_, index) => (
-    <li key={index} className="flex min-h-[96px] items-center justify-center rounded-control border border-dashed border-edge-strong text-[16px] text-ink-muted sm:h-80">Empty place</li>
-  ));
+function EmptyBay({ text }: { text: string }) {
+  return <li className="flex min-h-[96px] items-center justify-center rounded-control border border-dashed border-edge-strong p-4 text-center text-[16px] text-ink-muted sm:h-80">{text}</li>;
+}
+
+const emptyBays = (count: number) => Array.from({ length: count }, (_, index) => <EmptyBay key={index} text="Empty place" />);
 
 const post = (url: string, body: Record<string, unknown>) =>
   fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -118,7 +119,10 @@ export default function HeroesClient({ initialHeroes, offer, pickedToday, msUnti
             <p className="text-[16px] tabular-nums text-ink-muted">{heroes.length} of {HERO_MAX_ROSTER} mechas owned</p>
           </div>
           {isSquadFull ? <p className="mt-1 text-[14px] text-ink-muted">Your squad is full. Rest one to add another.</p> : null}
-          <ul className={bayGrid(reserve.length)}>{reserve.map(card)}</ul>
+          <ul className={bayGrid(Math.max(reserve.length, 2))}>
+            {reserve.map(card)}
+            {reserve.length === 1 ? <EmptyBay text="You can pick one more each day" /> : null}
+          </ul>
         </Panel>
       ) : null}
     </div>

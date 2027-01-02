@@ -12,7 +12,7 @@ const VIOLET_DIM = "text-purple-400 [[data-theme=light]_&]:text-purple-600";
 
 const SPECIAL_ITEM_INFO: Record<string, { description: string }> = {
   "Centurion Venture Card": {
-    description: "An exclusive black-and-gold membership card granting access to the Bureau Bank's private Wealth Management suite. Issued to select pilots of distinguished financial standing. This card is non-transferable and bound to the holder's identity.",
+    description: "An exclusive black-and-gold membership card granting access to the Bank's private Wealth Management suite. Issued to select pilots of distinguished financial standing. This card is non-transferable and bound to the holder's identity.",
   },
   "God Card": {
     description: "A mythic obsidian card pulsing with unstable energy. Bypasses all level and stat requirements for equipment and grants unrestricted access to every sector and facility aboard the station. Rumored to be forged in the core of a collapsed star.",
