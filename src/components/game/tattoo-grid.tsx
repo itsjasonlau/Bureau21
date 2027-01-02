@@ -2,10 +2,14 @@
 
 import { ConfirmDialog } from "@/components/game/fleet/fleet-dialog";
 import { PilotPicker } from "@/components/game/pilot/pilot-picker";
-import { ActionButton } from "@/components/ui/action-button";
+import { Receipt, resultId, type ReceiptData } from "@/components/game/errand/receipt";
+import { useArrival } from "@/components/game/errand/use-arrival";
+import { ActionButton, actionButtonClass } from "@/components/ui/action-button";
+import { Paper } from "@/components/ui/paper";
 import { getStarterCharacter, type StarterCharacter } from "@/lib/starter-characters";
 import type { WornItem } from "@/lib/wardrobe/types";
-import { useEffect, useRef, useState, useTransition } from "react";
+import Link from "next/link";
+import { useState, useTransition } from "react";
 
 interface TattooGridProps {
   currentSlug: string;
@@ -23,14 +27,9 @@ export function TattooGrid({ currentSlug, worn, credits, cost, buy }: TattooGrid
   const isCurrent = selectedSlug === currentSlug;
   const [chosen, setChosen] = useState<StarterCharacter | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [receipt, setReceipt] = useState<string | null>(null);
+  const [receipt, setReceipt] = useState<ReceiptData | null>(null);
   const [isPaying, startPaying] = useTransition();
-  const receiptRef = useRef<HTMLParagraphElement>(null);
-
-  // The button that opened the dialog is now disabled, so it cannot take focus back.
-  useEffect(() => {
-    if (receipt) receiptRef.current?.focus();
-  }, [receipt]);
+  const receiptRef = useArrival(receipt);
 
   function select(slug: string) {
     setReceipt(null);
@@ -51,7 +50,13 @@ export function TattooGrid({ currentSlug, worn, credits, cost, buy }: TattooGrid
           return;
         }
         close();
-        setReceipt(`Your look is now ${character.name}. You paid ${cost} credits.`);
+        setReceipt({
+          id: resultId(),
+          title: `You are now ${character.name}`,
+          stamp: "Done",
+          isGood: true,
+          lines: [{ label: "Paid", value: `${cost} credits` }],
+        });
       } catch {
         setError("Connection error. Check your credits before you try again.");
       }
@@ -60,19 +65,25 @@ export function TattooGrid({ currentSlug, worn, credits, cost, buy }: TattooGrid
 
   return (
     <>
-      <p
-        ref={receiptRef}
-        role="status"
-        tabIndex={-1}
-        className={receipt ? "rounded-md border border-emerald-800 bg-emerald-950/30 px-4 py-3 text-[13px] text-emerald-300" : "sr-only"}
-      >
-        {receipt}
-      </p>
+      <div ref={receiptRef} role="status" tabIndex={-1} className="scroll-mt-20 outline-none">
+        {receipt ? (
+          <Paper form="Form 64" subject="Change of appearance">
+            <Receipt {...receipt} />
+            <Link href="/house" className={actionButtonClass({ variant: "primary", className: "mt-4" })}>See yourself at your House</Link>
+          </Paper>
+        ) : null}
+      </div>
       <PilotPicker label="New look" selectedSlug={selectedSlug} currentSlug={currentSlug} worn={worn} onSelect={select} eager>
         <ActionButton variant="primary" disabled={isCurrent || credits < cost} onClick={() => setChosen(selected)}>
           {isCurrent ? "Your current look" : `Change to ${selected.name} for ${cost} credits`}
         </ActionButton>
-        {credits < cost ? <p className="mt-2 text-[13px] text-danger">Not enough credits for this change.</p> : null}
+        <p className="mt-2 text-[14px] text-ink-muted">
+          {isCurrent
+            ? "Pick another pilot to change."
+            : credits < cost
+              ? `You need ${(cost - credits).toLocaleString("en-US")} more credits.`
+              : `You have ${credits.toLocaleString("en-US")} credits.`}
+        </p>
       </PilotPicker>
 
       {chosen && (

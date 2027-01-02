@@ -1,14 +1,12 @@
 import { authOptions } from "@/auth";
-import { TopBar } from "@/components/layout/top-bar";
+import { PrimarisPlace } from "@/components/game/errand/primaris-place";
 import { getOrCreatePilotState } from "@/lib/game-state";
 import { buyAppearance, TATTOO_COST } from "@/lib/tattoo-parlor";
-import { Breadcrumb } from "@/components/ui/breadcrumb";
 import { wornBy } from "@/lib/wardrobe/outfit";
 import { getServerSession } from "next-auth";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { TattooGrid } from "@/components/game/tattoo-grid";
-import { PixelBanner } from "@/components/layout/pixel-banner";
 
 export default async function TattooParlor() {
   const session = await getServerSession(authOptions);
@@ -27,20 +25,8 @@ export default async function TattooParlor() {
   }
 
   return (
-    <>
-      <TopBar session={session} pilot={pilot} />
-      <main className="min-h-screen px-3 py-4">
-        <div className="mx-auto max-w-5xl space-y-3">
-          <Breadcrumb items={[{ label: "Primaris", href: "/primaris" }, { label: "Tattoo Parlor" }]} />
-          <PixelBanner scene="tattoo-parlor" title="Tattoo Parlor" subtitle="Change which pilot you are." />
-
-          <p className="max-w-[65ch] py-2 text-[15px] leading-relaxed text-ink-muted">
-            A new body costs <span className="font-semibold text-warning">{TATTOO_COST} credits</span>. Your gear moves over with you. Only Unit 627 changes how you fight.
-          </p>
-
-          <TattooGrid currentSlug={pilot.characterSlug} worn={wornBy(pilot.inventory)} credits={pilot.credits} cost={TATTOO_COST} buy={changeAppearance} />
-        </div>
-      </main>
-    </>
+    <PrimarisPlace session={session} pilot={pilot} title="Tattoo Parlor" description={`Change which pilot you are for ${TATTOO_COST} credits. You keep all your gear.`} isWide>
+      <TattooGrid currentSlug={pilot.characterSlug} worn={wornBy(pilot.inventory)} credits={pilot.credits} cost={TATTOO_COST} buy={changeAppearance} />
+    </PrimarisPlace>
   );
 }

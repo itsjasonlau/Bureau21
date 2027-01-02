@@ -1,8 +1,17 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
+import { count, plus, postErrand } from "@/components/game/errand/post";
+import { Receipt, resultId, type ReceiptData } from "@/components/game/errand/receipt";
+import { useArrival } from "@/components/game/errand/use-arrival";
+import { ItemPicture } from "@/components/game/gear/item-picture";
+import { ActionButton, actionButtonClass } from "@/components/ui/action-button";
+import { Panel } from "@/components/ui/panel";
+import { Paper } from "@/components/ui/paper";
+import { itemBonusText } from "@/lib/item-bonus";
 
-interface InventoryItem {
+interface PawnItem {
   id: string;
   name: string;
   type: string;
@@ -14,93 +23,119 @@ interface InventoryItem {
   pawnValue: number | null;
 }
 
-interface Props { credits: number; items: InventoryItem[]; }
+interface Sale { sold: string; creditsGained: number; credits: number }
 
-export function PawnShopClient({ credits: initCredits, items: initItems }: Props) {
-  const [credits, setCredits] = useState(initCredits);
-  const [items, setItems] = useState(initItems);
-  const [loading, setLoading] = useState<string | null>(null);
-  const [message, setMessage] = useState<string | null>(null);
+interface Props { credits: number; items: PawnItem[] }
 
-  const tierColor: Record<number, string> = { 1: "text-slate-300", 2: "text-purple-300", 3: "text-amber-300" };
+export function PawnShopClient({ credits: firstCredits, items: firstItems }: Props) {
+  const [credits, setCredits] = useState(firstCredits);
+  const [items, setItems] = useState(firstItems);
+  /** The item whose sale is being confirmed. */
+  const [askedId, setAskedId] = useState<string | null>(null);
+  const [isBusy, setIsBusy] = useState(false);
+  const [error, setError] = useState<{ id: string; text: string } | null>(null);
+  const [receipt, setReceipt] = useState<ReceiptData | null>(null);
+  const receiptRef = useArrival(receipt);
 
-  const sell = async (itemId: string) => {
-    setLoading(itemId);
-    setMessage(null);
-    try {
-      const res = await fetch("/api/game/pawn-shop", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ itemId }),
-      });
-      const data = await res.json();
-      if (!res.ok) { setMessage(data.error); return; }
-      setItems((prev) => prev.filter((i) => i.id !== itemId));
-      setCredits(data.credits);
-      setMessage(`Sold ${data.sold} for ${data.creditsGained} credits.`);
-    } catch { setMessage("Network error."); }
-    finally { setLoading(null); }
-  };
+  function ask(id: string | null) {
+    setAskedId(id);
+    setError(null);
+  }
+
+  async function sell(item: PawnItem) {
+    setIsBusy(true);
+    setError(null);
+    const reply = await postErrand<Sale>("/api/game/pawn-shop", { itemId: item.id });
+    setIsBusy(false);
+    if (!reply.ok) {
+      setError({ id: item.id, text: reply.error });
+      return;
+    }
+    const { sold, creditsGained, credits: total } = reply.data;
+    setItems((current) => current.filter(({ id }) => id !== item.id));
+    setCredits(total);
+    setAskedId(null);
+    setReceipt({ id: resultId(), title: sold, stamp: "Sold", isGood: true, lines: [{ label: "Credits", value: plus(creditsGained) }, { label: "Your credits", value: count(total) }] });
+  }
+
+  const wanted = items.filter((item) => item.pawnValue !== null);
+  const refused = items.filter((item) => item.pawnValue === null);
 
   return (
-    <div className="space-y-3">
-      <div className="rounded-md border border-slate-800 bg-[#0a0d11] p-4">
-        <p className="text-[12px] text-slate-400">
-          The Pawn Shop buys your unwanted, unequipped gear for quick credits.
-          No questions asked, no returns. Prices are non-negotiable.
-        </p>
-        <p className="mt-2 text-[11px] text-slate-300">
-          Credits: <span className="font-bold text-amber-300">{credits.toLocaleString("en-US")}</span>
-        </p>
+    <div className="space-y-4">
+      <div ref={receiptRef} role="status" tabIndex={-1} className="scroll-mt-20 outline-none">
+        {receipt ? (
+          <Paper form="Form 52" subject="Bill of sale">
+            <Receipt {...receipt} />
+            <Link href="/station/armory" className={actionButtonClass({ className: "mt-4" })}>Buy new gear at the Armory</Link>
+          </Paper>
+        ) : null}
       </div>
 
-      {message && (
-        <div className="rounded-md border border-cyan-900/40 bg-cyan-950/20 px-4 py-2 text-[11px] text-cyan-300">
-          {message}
-        </div>
+      {wanted.length > 0 ? (
+        <Panel padding="none">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 p-4">
+            <h2 className="text-[18px] font-semibold text-ink">What the shop will buy</h2>
+            <p className="text-[14px] text-ink-muted">You have <span className="font-semibold tabular-nums text-ink">{count(credits)} credits</span></p>
+          </div>
+          <ul className="divide-y divide-edge border-t border-edge">
+            {wanted.map((item) => (
+              <PawnRow
+                key={item.id}
+                item={item}
+                isAsked={askedId === item.id}
+                isBusy={isBusy}
+                error={error?.id === item.id ? error.text : null}
+                onAsk={ask}
+                onSell={() => void sell(item)}
+              />
+            ))}
+          </ul>
+        </Panel>
+      ) : (
+        <Panel className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h2 className="text-[18px] font-semibold text-ink">Nothing to sell</h2>
+            <p className="mt-1 text-[14px] text-ink-muted">Gear you are wearing cannot be sold. Take it off in the Gear Room first.</p>
+          </div>
+          <Link href="/inventory" className={actionButtonClass({ variant: "primary" })}>Open the Gear Room</Link>
+        </Panel>
       )}
 
-      {items.length === 0 ? (
-        <div className="rounded-md border border-slate-800 bg-[#0a0d11] p-4 text-[12px] text-slate-500">
-          No unequipped items to sell. Acquire gear from the Salvage Yard, Fabrication, or combat.
-        </div>
-      ) : (
-        <div className="rounded-md border border-slate-800 bg-[#0a0d11]">
-          <table className="w-full text-[12px]">
-            <thead>
-              <tr className="border-b border-slate-800 text-left text-[10px] uppercase tracking-wider text-slate-500">
-                <th className="px-3 py-2">Item</th>
-                <th className="px-3 py-2">Type</th>
-                <th className="px-3 py-2 text-right">Value</th>
-                <th className="px-3 py-2 text-right">Action</th>
-              </tr>
-            </thead>
-            <tbody>
-              {items.map((item) => (
-                <tr key={item.id} className="border-b border-slate-800/50 hover:bg-slate-900/30">
-                  <td className="px-3 py-1.5">
-                    <span className={`font-semibold ${tierColor[item.tier]}`}>{item.name}</span>
-                    <span className="ml-1 text-[10px] text-slate-500">({item.tierLabel})</span>
-                  </td>
-                  <td className="px-3 py-1.5 capitalize text-slate-400">{item.type}</td>
-                  <td className="px-3 py-1.5 text-right font-mono text-amber-300">
-                    {item.pawnValue === null ? <span className="text-slate-500">Not accepted</span> : `${item.pawnValue} cr`}
-                  </td>
-                  <td className="px-3 py-1.5 text-right">
-                    <button
-                      onClick={() => sell(item.id)}
-                      disabled={loading === item.id || item.pawnValue === null}
-                      className="rounded border border-red-800 bg-red-950/30 px-2 py-0.5 text-[10px] text-red-300 transition hover:bg-red-900/30 disabled:opacity-50"
-                    >
-                      {loading === item.id ? "..." : "Sell"}
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+      {refused.length > 0 ? (
+        <p className="text-[14px] text-ink-muted">
+          <span className="font-semibold text-ink">The shop will not buy:</span> {refused.map(({ name }) => name).join(", ")}.
+        </p>
+      ) : null}
     </div>
+  );
+}
+
+interface PawnRowProps { item: PawnItem; isAsked: boolean; isBusy: boolean; error: string | null; onAsk: (id: string | null) => void; onSell: () => void }
+
+function PawnRow({ item, isAsked, isBusy, error, onAsk, onSell }: PawnRowProps) {
+  const price = `${count(item.pawnValue ?? 0)} credits`;
+  return (
+    <li className="p-4">
+      <div className="grid grid-cols-[56px_minmax(0,1fr)] items-center gap-x-4 gap-y-3 sm:grid-cols-[56px_minmax(0,1fr)_auto]">
+        <ItemPicture name={item.name} type={item.type} tier={item.tier} size={56} />
+        <div className="min-w-0">
+          <h3 className="text-[16px] font-semibold text-ink [overflow-wrap:anywhere]">{item.name}</h3>
+          <p className="text-[14px] text-ink-muted">{item.tierLabel} {item.type}. {itemBonusText(item.bonusType, item.bonusAmt)}</p>
+        </div>
+        <div className="col-span-2 sm:col-span-1">
+          {isAsked ? (
+            <div className="grid grid-cols-2 gap-2 sm:flex">
+              <ActionButton onClick={() => onAsk(null)} disabled={isBusy}>Keep it</ActionButton>
+              <ActionButton variant="danger" autoFocus onClick={onSell} loading={isBusy} loadingLabel="Selling" aria-label={`Yes, sell ${item.name} for ${price}`}>Yes, sell it</ActionButton>
+            </div>
+          ) : (
+            <ActionButton className="w-full tabular-nums sm:w-52" onClick={() => onAsk(item.id)} disabled={isBusy} aria-label={`Sell ${item.name} for ${price}`}>Sell for {price}</ActionButton>
+          )}
+        </div>
+      </div>
+      {isAsked ? <p className="mt-3 text-[14px] text-ink-muted sm:text-right">You get {price}. You cannot undo this.</p> : null}
+      {error ? <p role="alert" className="mt-3 text-[14px] text-danger sm:text-right">{error}</p> : null}
+    </li>
   );
 }

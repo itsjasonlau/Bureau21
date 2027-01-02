@@ -2,86 +2,105 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { AmountField } from "@/components/game/errand/amount-field";
+import { SheetNotes } from "@/components/game/errand/errand-sheet";
+import { count, plus, postErrand } from "@/components/game/errand/post";
+import { Receipt, resultId, type ReceiptData } from "@/components/game/errand/receipt";
+import { ActionButton, actionButtonClass } from "@/components/ui/action-button";
+import { Panel } from "@/components/ui/panel";
+import { Paper } from "@/components/ui/paper";
+import { CREDITS_PER_ORE } from "@/lib/balance";
+import { refineryCredits } from "@/lib/course-effects";
 
-interface Props { credits: number; ore: number; }
+interface Sale { oreUsed: number; creditsGained: number; oreLeft: number; credits: number }
 
-export function RefineryClient({ credits: initCredits, ore: initOre }: Props) {
-  const [credits, setCredits] = useState(initCredits);
-  const [ore, setOre] = useState(initOre);
-  const [amount, setAmount] = useState(10);
-  const [loading, setLoading] = useState(false);
-  const [result, setResult] = useState<string | null>(null);
+/** `smelting` is the pilot's points in Ore Smelting, which raise the price. */
+interface Props { credits: number; ore: number; smelting: number }
 
-  const sellOre = async () => {
-    setLoading(true);
-    setResult(null);
-    try {
-      const res = await fetch("/api/game/refinery", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ amount }),
-      });
-      const data = await res.json();
-      if (!res.ok) { setResult(data.error); return; }
-      setOre(data.oreLeft);
-      setCredits(data.credits);
-      setResult(`Sold ${data.oreUsed} ore for ${data.creditsGained} credits.`);
-    } catch { setResult("Network error."); }
-    finally { setLoading(false); }
-  };
+/** The most the refinery takes in one sale. */
+const SALE_MAX = 9999;
+const FIRST_AMOUNT = 10;
+
+const toReceipt = ({ oreUsed, creditsGained, oreLeft, credits }: Sale): ReceiptData => ({
+  id: resultId(),
+  title: `${count(oreUsed)} ore sold`,
+  stamp: "Paid",
+  isGood: true,
+  lines: [{ label: "Credits", value: plus(creditsGained) }, { label: "Your credits", value: count(credits) }, { label: "Ore left", value: count(oreLeft) }],
+});
+
+export function RefineryClient({ credits: firstCredits, ore: firstOre, smelting }: Props) {
+  const [credits, setCredits] = useState(firstCredits);
+  const [ore, setOre] = useState(firstOre);
+  const [wanted, setWanted] = useState(FIRST_AMOUNT);
+  const [isBusy, setIsBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [receipt, setReceipt] = useState<ReceiptData | null>(null);
+
+  const most = Math.min(ore, SALE_MAX);
+  const amount = Math.min(wanted, most);
+  const quick = [{ label: "Half", value: Math.floor(most / 2) }, { label: ore > SALE_MAX ? "Most" : "All", value: most }].filter(({ value }) => value > 0);
+
+  async function sell() {
+    setIsBusy(true);
+    setError(null);
+    setReceipt(null);
+    const reply = await postErrand<Sale>("/api/game/refinery", { amount });
+    setIsBusy(false);
+    if (!reply.ok) {
+      setError(reply.error);
+      return;
+    }
+    setReceipt(toReceipt(reply.data));
+    setOre(reply.data.oreLeft);
+    setCredits(reply.data.credits);
+  }
 
   return (
-    <div className="space-y-3">
-      <div className="rounded-md border border-slate-800 bg-[#0a0d11] p-4">
-        <p className="text-[12px] text-slate-400">
-          The Refinery buys your ore for <span className="text-cyan-300">3 credits each</span>. The Ore Smelting course adds
-          up to 10%.
-        </p>
-        <p className="mt-2 text-[12px] text-slate-400">
-          Want to build ships? Do not sell it all. The{" "}
-          <Link href="/station/shipyard" className="text-cyan-300 underline underline-offset-2 hover:text-cyan-200">
-            Shipyard
-          </Link>{" "}
-          turns ore into alloy, and ships are built from alloy.
-        </p>
-        <div className="mt-3 flex gap-6 text-[11px]">
-          <div><span className="text-slate-500">Ore: </span><span className="font-bold text-slate-200">{ore.toLocaleString("en-US")}</span></div>
-          <div><span className="text-slate-500">Credits: </span><span className="font-bold text-amber-300">{credits.toLocaleString("en-US")}</span></div>
+    <div className="space-y-4">
+      <Paper form="Form 23" subject="Ore sale">
+        <div role="status">{receipt ? <div className="mb-5"><Receipt {...receipt} /></div> : null}</div>
+        {ore < 1 ? <NoOre hasSold={receipt !== null} /> : (
+          <div className="grid gap-5 sm:grid-cols-2">
+            <div>
+              <label htmlFor="ore-amount" className="text-[16px] font-semibold">{receipt ? "Sell more ore" : "How much ore?"}</label>
+              <div className="mt-2 flex gap-2">
+                <AmountField id="ore-amount" value={amount} min={1} max={most} onChange={setWanted} className="w-28 border-[rgb(var(--t-paper-faint))] bg-transparent" />
+                {quick.map(({ label, value }) => (
+                  <ActionButton key={label} className="!min-h-[48px]" onClick={() => setWanted(value)} aria-label={`${label}, ${count(value)} ore`}>{label}</ActionButton>
+                ))}
+              </div>
+              <p className="mt-2 text-[14px] tabular-nums">You have {count(ore)}.{ore > SALE_MAX ? ` One sale takes up to ${count(SALE_MAX)}.` : ""}</p>
+            </div>
+            <div className="sm:text-right">
+              <p className="text-[14px] text-[rgb(var(--t-paper-faint))]">You get</p>
+              <p className="text-[24px] font-semibold tabular-nums">{count(refineryCredits(amount, CREDITS_PER_ORE, smelting))} credits</p>
+              <p className="text-[14px] tabular-nums">On top of the {count(credits)} you have.</p>
+            </div>
+            <ActionButton variant="primary" className="sm:min-w-[13rem] sm:justify-self-start" onClick={sell} loading={isBusy} loadingLabel="Selling">Sell {count(amount)} ore</ActionButton>
+          </div>
+        )}
+        <SheetNotes blocked={null} error={error} />
+      </Paper>
+      <Panel className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h2 className="text-[18px] font-semibold text-ink">Building warships?</h2>
+          <p className="mt-1 text-[14px] text-ink-muted">Keep some ore. The Smelter turns it into alloy, and ships are built from alloy.</p>
         </div>
+        <Link href="/station/shipyard#smelter" className={actionButtonClass()}>Go to the Smelter</Link>
+      </Panel>
+    </div>
+  );
+}
+
+function NoOre({ hasSold }: { hasSold: boolean }) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <h2 className="text-[20px] font-semibold">{hasSold ? "That was all of it" : "You have no ore to sell"}</h2>
+        <p className="mt-1 text-[14px]">You dig it up at the Mining Rig.</p>
       </div>
-
-      <div className="rounded-md border border-slate-800 bg-[#0a0d11] p-4">
-        <label className="text-[11px] uppercase tracking-wider text-slate-500">Ore to sell</label>
-        <div className="mt-2 flex items-center gap-3">
-          <input aria-label="Ore to sell"
-            type="number"
-            min={1}
-            max={ore}
-            value={amount}
-            onChange={(e) => setAmount(Math.max(1, Math.min(ore, parseInt(e.target.value) || 1)))}
-            className="w-24 rounded border border-slate-700 bg-slate-900 px-3 py-1.5 text-center text-base sm:text-[12px] text-slate-200 focus:border-cyan-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70"
-          />
-          <span className="text-[11px] text-slate-400">→ {(amount * 3).toLocaleString("en-US")} credits</span>
-          <button
-            onClick={() => setAmount(ore)}
-            className="rounded border border-slate-700 bg-slate-800 px-2 py-0.5 text-[10px] text-slate-400 hover:border-cyan-700 hover:text-cyan-300"
-          >ALL</button>
-        </div>
-      </div>
-
-      <button
-        onClick={sellOre}
-        disabled={loading || ore < 1}
-        className="w-full rounded-md border border-amber-800 bg-amber-950/30 px-4 py-3 text-[12px] font-bold uppercase tracking-wider text-amber-300 transition hover:bg-amber-900/30 disabled:opacity-50"
-      >
-        {loading ? "Selling..." : "Sell ore"}
-      </button>
-
-      {result && (
-        <div className="rounded-md border border-cyan-900/40 bg-cyan-950/20 px-4 py-2 text-[11px] text-cyan-300">
-          {result}
-        </div>
-      )}
+      <Link href="/primaris/mining-rig" className={actionButtonClass({ variant: "primary" })}>Go to the Mining Rig</Link>
     </div>
   );
 }
