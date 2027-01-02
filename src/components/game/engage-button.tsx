@@ -11,6 +11,7 @@ import type { BattleOutcome } from "@/lib/battle-engine";
 import { replayOf } from "@/lib/fight/replay";
 
 interface Props {
+  targetUserId: string;
   target: FightSide;
   you: FightSide;
   winPct: number;
@@ -23,7 +24,7 @@ function oddsTone(winPct: number): string {
   return winPct >= 40 ? "bg-warning" : "bg-danger";
 }
 
-export function EngageButton({ target, you, winPct, avgRounds, avgLfRemaining }: Props) {
+export function EngageButton({ targetUserId, target, you, winPct, avgRounds, avgLfRemaining }: Props) {
   const router = useRouter();
   const [isCalling, setIsCalling] = useState(false);
   const [fight, setFight] = useState<{ outcome: BattleOutcome; replay: ReturnType<typeof replayOf> } | null>(null);
@@ -40,7 +41,7 @@ export function EngageButton({ target, you, winPct, avgRounds, avgLfRemaining }:
       const res = await fetch("/api/game/battle", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ targetCallsign: target.callsign }),
+        body: JSON.stringify({ targetUserId }),
       });
       const data = await res.json();
       if (!res.ok) {
